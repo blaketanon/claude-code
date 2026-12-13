@@ -21,7 +21,10 @@
   },
   "trail": {
     "title": "Something new in the Haven",
-    "structure": "{structure}, for {n} days of showing up",
+    "structure": {
+      "one": "{structure}, for {n} day of showing up",
+      "other": "{structure}, for {n} days of showing up"
+    },
     "yearRing": "A ring of five stars, for a year of showing up. You can name it in the Haven."
   },
   "mark": {

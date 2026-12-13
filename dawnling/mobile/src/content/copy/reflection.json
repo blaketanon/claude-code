@@ -12,7 +12,7 @@
       "down": "Mood: heavier",
       "mixed": "Mood: up and down"
     },
-    "a11y": "A postcard of your week: {goalDays} goal days, {checkIns} check-ins, {waves} waves ridden"
+    "a11y": "A postcard of your week. Goal days: {goalDays}. Check-ins: {checkIns}. Waves ridden: {waves}."
   },
   "summary": {
     "label": "The week in a line"

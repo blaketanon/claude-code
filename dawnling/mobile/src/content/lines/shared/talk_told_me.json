@@ -5,7 +5,7 @@
   { "id": "shared.talk_told_me.4", "text": "I heard that. Thanks for telling me.", "requires": ["low_mood_ok"] },
   { "id": "shared.talk_told_me.5", "text": "Noted. I'm glad you came and said it.", "requires": ["low_mood_ok"] },
   { "id": "shared.talk_told_me.6", "text": "Thanks. I like hearing how things are going for you.", "requires": ["low_mood_ok"] },
-  { "id": "shared.talk_told_me.7", "text": "That's good to know. Thank you for telling me.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me.7", "text": "Thank you for telling me. That matters here.", "requires": ["low_mood_ok"] },
   { "id": "shared.talk_told_me.8", "text": "Heard. Telling me is always welcome.", "requires": ["low_mood_ok"] },
   { "id": "shared.talk_told_me.9", "text": "Thanks for letting me know.", "requires": ["low_mood_ok"] },
   { "id": "shared.talk_told_me.10", "text": "I'm glad you told me. Showing up counts.", "requires": ["low_mood_ok"] },

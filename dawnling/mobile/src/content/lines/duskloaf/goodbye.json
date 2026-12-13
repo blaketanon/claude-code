@@ -19,14 +19,14 @@
   { "id": "duskloaf.goodbye.18", "text": "That's it. Short and simple. Off you go.", "requires": ["low_mood_ok"] },
   { "id": "duskloaf.goodbye.19", "text": "All finished. Go find an actual human.", "requires": ["low_mood_ok"] },
   { "id": "duskloaf.goodbye.20", "text": "Done. Nothing more to earn here today. Go enjoy that.", "requires": ["low_mood_ok"] },
-  { "id": "duskloaf.goodbye.21", "text": "Enough of me for one day. Go live.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.goodbye.21", "text": "Enough of me for one day. Go live." },
   { "id": "duskloaf.goodbye.22", "text": "That's everything. I'll be here, being a loaf." },
-  { "id": "duskloaf.goodbye.23", "text": "We're finished. I mean that nicely.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.goodbye.23", "text": "We're finished. I mean that nicely." },
   { "id": "duskloaf.goodbye.24", "text": "Done. The stars and I will manage.", "requires": ["low_mood_ok"] },
   { "id": "duskloaf.goodbye.25", "text": "Go on, then. Day's still got plenty in it.", "requires": ["low_mood_ok"] },
   { "id": "duskloaf.goodbye.26", "text": "That's all. Water, food, a decent person. Pick one.", "requires": ["low_mood_ok"] },
   { "id": "duskloaf.goodbye.27", "text": "Finished here. Go do literally anything else." },
   { "id": "duskloaf.goodbye.28", "text": "Done. Leave the loft to me.", "requires": ["low_mood_ok"] },
-  { "id": "duskloaf.goodbye.29", "text": "Right. That's today's business. Away with you.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.goodbye.29", "text": "Right. That's today's business. Away with you." },
   { "id": "duskloaf.goodbye.30", "text": "All done. See you when I see you.", "requires": ["low_mood_ok"] }
 ]

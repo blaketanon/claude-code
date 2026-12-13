@@ -413,11 +413,11 @@ function pearls(ctx: DrawContext): Shape[] {
   return markShapes(
     ctx.geometry.marks,
     ctx.marks,
-    (at, i) => [
-      circle(`mark-${i + 1}`, 'mark', at.x, at.y, radius, { fill: C.pearls, stroke: C.rib, strokeWidth: ctx.line(0.75) }),
-      circle(`mark-${i + 1}-glint`, 'mark', at.x - radius * 0.3, at.y - radius * 0.3, radius * 0.3, { fill: '#FFFFFF' }),
+    (at, part) => [
+      circle(part, 'mark', at.x, at.y, radius, { fill: C.pearls, stroke: C.rib, strokeWidth: ctx.line(0.75) }),
+      circle(`${part}-glint`, 'mark', at.x - radius * 0.3, at.y - radius * 0.3, radius * 0.3, { fill: '#FFFFFF' }),
     ],
-    (at, i) => [circle(`mark-${i + 1}`, 'mark', at.x, at.y, radius * 0.62, { fill: C.rib, fillOpacity: 0.16, stroke: C.rib, strokeWidth: ctx.line(0.6), strokeOpacity: 0.5 })]
+    (at, part) => [circle(part, 'mark', at.x, at.y, radius * 0.62, { fill: C.rib, fillOpacity: 0.16, stroke: C.rib, strokeWidth: ctx.line(0.6), strokeOpacity: 0.5 })]
   );
 }
 

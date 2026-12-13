@@ -4,6 +4,12 @@
 // pose rule, view building and vignette selection. Everything else exported here is what the renderer
 // (mobile/src/pet) draws from: `buildPetDrawing(view)` gives the five rig layers as plain shapes,
 // `buildHavenLayout(view)` gives every position in the Haven, and the rest are the typed data behind them.
+//
+// Two exports exist for the modules built after this one:
+//   `isPoseStaticForMood`  what a screen puts into `buildView({ reducedMotion })`. The contract's
+//                          `petRules.isPoseStatic` does not know which mood is drawn and must not be passed
+//                          through on its own (see mood.ts).
+//   `PET_CONTENT_TEXTS`    every caption and label word of ./content, for the cross-module content lint (11.5).
 // Pure: no react, react-native or expo import.
 import type { PetRules } from '@/contracts/ports/rules';
 
@@ -28,7 +34,9 @@ export {
   timeBucketAt, yearRingNumber,
 } from './haven';
 export type { DisplayItem, HavenLamp, HavenLayout } from './haven';
-export { automaticPoseAllowed, energyCapped, IDLE_PLAYFUL_AFTER_SECONDS, inQuietHours, isPoseStatic, quietFlagActive, selectMood } from './mood';
+export {
+  automaticPoseAllowed, energyCapped, IDLE_PLAYFUL_AFTER_SECONDS, inQuietHours, isPoseStatic, isPoseStaticForMood, quietFlagActive, selectMood,
+} from './mood';
 export { buildPodDrawing, clampWarmth, POD_COLOURS, podOutline } from './pod';
 export type { PodDrawing } from './pod';
 export { mulberry32 } from './prng';
@@ -37,8 +45,10 @@ export {
   TOUCH_RESPONSES,
 } from './rig';
 export type { ClipStep, EyeVariant, FxKind, MouthVariant, PoseMotion, PoseSpec, RestTransform, RigClip, SpeciesMotion } from './rig';
-export { FRECKLE_ANCHOR_COUNT, FRECKLES_PER_CREATURE, MARK_COUNT, SPECIES_DATA } from './species';
+export { FRECKLE_ANCHOR_COUNT, FRECKLES_PER_CREATURE, MARK_COUNT, markPart, SPECIES_DATA } from './species';
 export type { FaceSpec, GlyphShape, PodSpec, SpeciesDef, SpeciesPalette, StageGeometry, WardrobeAnchors } from './species';
+export { PET_CONTENT_TEXTS } from './texts';
+export type { PetContentText } from './texts';
 export { buildView, petLabel, podLabel, wearableLabel } from './view';
 export { selectVignette, VIGNETTE_ROWS, vignetteOrder } from './vignettes';
 export type { VignetteRow } from './vignettes';

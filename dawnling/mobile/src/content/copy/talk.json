@@ -37,7 +37,7 @@
   "crisis": {
     "cardCollapsed": "Help card. Tap to open.",
     "cardCollapse": "Tuck the card away",
-    "breakInline": "A quick reminder: I'm an AI, not a person. I'm still here."
+    "breakInline": "A quick reminder: I'm an AI, not a person, and I'm still here."
   },
   "scriptedNote": "AI replies are off right now, so {name} is using lines we wrote.",
   "aiConsent": {

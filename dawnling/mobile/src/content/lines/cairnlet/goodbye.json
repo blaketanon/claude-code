@@ -15,7 +15,7 @@
   { "id": "cairnlet.goodbye.14", "text": "All set. See you when you see me.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.goodbye.15", "text": "Done. I'll be here doing very little, very well." },
   { "id": "cairnlet.goodbye.16", "text": "That's everything. Go find some good weather.", "requires": ["low_mood_ok"] },
-  { "id": "cairnlet.goodbye.17", "text": "You're finished here. Go be somewhere else for a while.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.goodbye.17", "text": "You're finished here. Go be somewhere else for a while." },
   { "id": "cairnlet.goodbye.18", "text": "Enough for today. Rest counts too.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.goodbye.19", "text": "That's the day. Go easy. I'll keep the ledge.", "buckets": ["evening", "night"], "requires": ["low_mood_ok"] },
   { "id": "cairnlet.goodbye.20", "text": "Late now. Go gently. The stones will hold.", "buckets": ["night"], "requires": ["low_mood_ok"] },
@@ -26,7 +26,7 @@
   { "id": "cairnlet.goodbye.25", "text": "All done here. The outside is that way." },
   { "id": "cairnlet.goodbye.26", "text": "That's it. Short and steady. Go well.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.goodbye.27", "text": "Today's done on my end. Yours is still open. Go use it.", "requires": ["low_mood_ok"] },
-  { "id": "cairnlet.goodbye.28", "text": "We're finished. I'll be on the ledge. You be out there.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.goodbye.28", "text": "We're finished. I'll be on the ledge. You be out there." },
   { "id": "cairnlet.goodbye.29", "text": "Done. Leave the stones to me.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.goodbye.30", "text": "That's everything. Go on, then. Live your day.", "requires": ["low_mood_ok"] }
 ]

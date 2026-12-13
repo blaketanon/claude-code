@@ -335,11 +335,18 @@
   },
   "lockScreen": {
     "title": "Enter your PIN",
-    "dotsA11y": "{n} digits entered",
+    "dotsA11y": {
+      "zero": "No digits entered",
+      "one": "{n} digit entered",
+      "other": "{n} digits entered"
+    },
     "deleteKey": "Delete",
     "submit": "Unlock",
     "wrong": "That PIN didn't match.",
-    "wait": "Too many tries. You can try again in {seconds} seconds.",
+    "wait": {
+      "one": "Too many tries. You can try again in {seconds} second.",
+      "other": "Too many tries. You can try again in {seconds} seconds."
+    },
     "biometric": "Use face or fingerprint",
     "forgot": {
       "link": "Forgot PIN?",
@@ -453,7 +460,7 @@
       "GB": "Nation",
       "AU": "State or territory"
     },
-    "note": "Changing this updates the helpline numbers, the units and the guidance you see. We don't collect your location.",
+    "note": "Changing this updates the helpline numbers, the units and the guidance you see. We don't use your phone's location. You choose the country yourself.",
     "save": "Save"
   }
 }

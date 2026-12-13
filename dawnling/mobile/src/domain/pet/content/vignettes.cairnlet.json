@@ -16,7 +16,7 @@
     {"id": "cairnlet.morning_stretch", "pose": "content", "spot": 0, "prop": null, "caption": "Morning. Stretching, in a stone sort of way.", "minStage": 1, "buckets": ["morning"]},
     {"id": "cairnlet.pebble_sort", "pose": "content", "spot": 3, "prop": "stone", "caption": "Sorting pebbles by mood.", "minStage": 1, "buckets": ["afternoon"]},
     {"id": "cairnlet.moss_comb", "pose": "content", "spot": 0, "prop": "leaf", "caption": "Combing the moss.", "minStage": 2, "buckets": ["morning"]},
-    {"id": "cairnlet.lantern_light", "pose": "content", "spot": 1, "prop": "lantern", "caption": "Lighting the trail lanterns.", "minStage": 2, "buckets": ["evening"]},
+    {"id": "cairnlet.lantern_light", "pose": "content", "spot": 1, "prop": "lantern", "caption": "Lighting a lantern for the trail.", "minStage": 2, "buckets": ["evening"]},
     {"id": "cairnlet.wind_breath", "pose": "calm_breathing", "spot": 0, "prop": null, "caption": "Breathing with the wind. In, and out.", "minStage": 1, "buckets": ["evening", "night"]},
     {"id": "cairnlet.broom_lean", "pose": "content", "spot": 1, "prop": "broom", "caption": "Leaning on the broom. Supervising.", "minStage": 1, "buckets": ["afternoon"]},
     {"id": "cairnlet.blanket_fold", "pose": "content", "spot": 4, "prop": "blanket", "caption": "Folding the blanket. Corners are a rumour.", "minStage": 1, "buckets": ["morning"]},
@@ -24,7 +24,7 @@
     {"id": "cairnlet.book_nap", "pose": "sleepy", "spot": 3, "prop": "book", "caption": "The book won.", "minStage": 1, "buckets": ["night"]},
     {"id": "cairnlet.stone_found", "pose": "proud", "spot": 0, "prop": "stone", "caption": "Found a good stone by the trail.", "minStage": 3, "buckets": ["morning", "afternoon", "evening", "night"]},
     {"id": "cairnlet.feather_found", "pose": "content", "spot": 2, "prop": "feather", "caption": "A feather turned up. Keeping it.", "minStage": 3, "buckets": ["morning", "afternoon"]},
-    {"id": "cairnlet.planter_tend", "pose": "content", "spot": 2, "prop": "watering_can", "caption": "Tending the planter.", "minStage": 1, "buckets": ["morning", "evening"]},
+    {"id": "cairnlet.can_fill", "pose": "content", "spot": 2, "prop": "watering_can", "caption": "Filled the watering can. Water is patient.", "minStage": 1, "buckets": ["morning", "evening"]},
     {"id": "cairnlet.wind_listen", "pose": "listening", "spot": 4, "prop": "leaf", "caption": "The wind has opinions today.", "minStage": 1, "buckets": ["afternoon"]},
     {"id": "cairnlet.star_polish", "pose": "playful", "spot": 4, "prop": "star", "caption": "Polishing a star. It was dusty.", "minStage": 1, "buckets": ["night"]},
     {"id": "cairnlet.lantern_read", "pose": "content", "spot": 1, "prop": "lantern", "caption": "Reading by lantern.", "minStage": 1, "buckets": ["evening", "night"]},
@@ -32,7 +32,7 @@
     {"id": "cairnlet.hum", "pose": "content", "spot": 3, "prop": null, "caption": "Humming. One note. A good one.", "minStage": 1, "buckets": ["morning", "evening"]},
     {"id": "cairnlet.stone_warm", "pose": "content", "spot": 0, "prop": "stone", "caption": "This stone is warm from the sun.", "minStage": 1, "buckets": ["afternoon"]},
     {"id": "cairnlet.still", "pose": "content", "spot": 0, "prop": null, "caption": "Being still. A skill.", "minStage": 1, "buckets": ["morning", "afternoon", "evening", "night"]},
-    {"id": "cairnlet.night_watch", "pose": "content", "spot": 1, "prop": "lantern", "caption": "Keeping the door lantern company.", "minStage": 1, "buckets": ["night"]},
+    {"id": "cairnlet.night_watch", "pose": "content", "spot": 1, "prop": "lantern", "caption": "Keeping the lantern company.", "minStage": 1, "buckets": ["night"]},
     {"id": "cairnlet.dawn", "pose": "content", "spot": 3, "prop": null, "caption": "Watching the light arrive.", "minStage": 1, "buckets": ["morning"]},
     {"id": "cairnlet.shelf_look", "pose": "content", "spot": 3, "prop": "book", "caption": "Looking through the shelf.", "minStage": 4, "buckets": ["afternoon", "evening"]}
   ]

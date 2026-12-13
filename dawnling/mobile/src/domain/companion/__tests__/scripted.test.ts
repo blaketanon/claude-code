@@ -12,7 +12,7 @@ import {
 } from '@/contracts/testing/fixtures';
 import type { CompanionInput, CompanionOutput, JourneyState } from '@/contracts/types';
 
-import { CRAVING_STILL_STRONG, companionRules, slotNumberFor } from '..';
+import { CRAVING_STILL_STRONG, STILL_LISTENING_LINE_ID, companionRules, slotNumberFor } from '..';
 import { arbJourneyState, arbRecentLineIds, arbSeed, arbSpecies, arbTodayReport, deckOf, inputFor, lineOf, petOf, testDeps } from './helpers';
 import { SPEC_PLAIN_LINES } from './plainLines.fixture';
 
@@ -239,6 +239,47 @@ describe('scripted companion: guardrails outside Talk', () => {
     }
   });
 
+  it('soft landing, crisis and pause: no count is spelt out either ("One day of that")', async () => {
+    const spelt = /\b(one|two|three) (whole )?days?\b/i;
+    for (const journey of [SOFT_LANDING, CRISIS_ACTIVE, PAUSED, INTOXICATED]) {
+      for (const species of SPECIES_ORDER) {
+        for (const reply of await sample(inputFor('trail_unlock', { journey: journeyState(journey, { showUpDays: 1 }), pet: petOf(species) }), testDeps(), 12)) {
+          expect(deckOf(reply.lineId)).toBe('trail_unlock');
+          expect({ id: reply.lineId, counted: spelt.test(reply.wireText) }).toEqual({ id: reply.lineId, counted: false });
+        }
+      }
+    }
+    // outside those states the singular line may say it
+    const ordinary = await sample(inputFor('trail_unlock', { journey: journeyState(MID_BREAK, { showUpDays: 1 }), pet: petOf('cairnlet') }), testDeps(), 20);
+    expect(ordinary.some((reply) => spelt.test(reply.wireText))).toBe(true);
+  });
+
+  it('R-USE-4: no wind-down line while intoxicated; a caller that asks gets one short line that does not suggest leaving', async () => {
+    for (const species of SPECIES_ORDER) {
+      for (const reply of await sample(inputFor('wind_down', { journey: INTOXICATED, pet: petOf(species) }), testDeps(), 6)) {
+        expect(deckOf(reply.lineId)).not.toBe('wind_down');
+        expect(reply.lineId).toBe(STILL_LISTENING_LINE_ID);
+        expect(reply.wireText).toBe("Thank you. I'm listening, whenever you want to say more.");
+        expect(reply.wireText.length).toBeLessThanOrEqual(60);
+        expect(reply.wireText).not.toMatch(/\b(rest|sleep|nap|bed|settle|wind|drift|tuck|soon)\w*\b/i);
+        expect(reply.intent).toBe('none');
+      }
+      // outside those states it is the companion's own wind-down line
+      expect(deckOf((await createScriptedCompanion(testDeps()).reply(inputFor('wind_down', { pet: petOf(species) }))).lineId)).toBe('wind_down');
+    }
+  });
+
+  it('a goodbye at the lowest mood or during a crisis never reads as a dismissal (10.6 item 3)', async () => {
+    const dismissal = /\b(you're finished|we're finished|enough of me|away with you|go be somewhere else)\b/i;
+    for (const [journey, deps] of [[CRISIS_ACTIVE, testDeps()], [MID_BREAK, testDeps({ report: { mood: 'stormy', craving: null } })]] as const) {
+      for (const species of SPECIES_ORDER) {
+        for (const reply of await sample(inputFor('goodbye', { journey, pet: petOf(species) }), deps, 40)) {
+          expect({ id: reply.lineId, dismissal: dismissal.test(reply.wireText) }).toEqual({ id: reply.lineId, dismissal: false });
+        }
+      }
+    }
+  });
+
   it('a pause is quiet too: no counted line while paused', async () => {
     for (const reply of await sample(inputFor('trail_unlock', { journey: journeyState(PAUSED, { showUpDays: 30 }) }), testDeps(), 10)) expect(reply.wireText).not.toContain('{n}');
   });
@@ -322,6 +363,139 @@ describe('scripted companion: Talk', () => {
     }
   });
 
+  // The messages the review found answered from the praise deck on the default scripted path (10.12).
+  const DISCLOSURES: readonly string[] = [
+    "I haven't had a drink in a month, but last night I slipped up",
+    "I haven't had a drink in 3 days but tonight I had too many",
+    'I got through a bottle of wine tonight',
+    'I got through two bottles of wine last night',
+    'I managed to drink the whole bottle',
+    'I did it again, got wasted',
+    "I've done it again, got wasted",
+    'It went well until I opened the vodka',
+    'I stuck to my plan of getting drunk',
+    'managed to down a few pints',
+    'I managed to get drunk before noon',
+    'I kept to my usual six pints',
+    'I managed to hide my drinking from my wife',
+    'I said no to going to the doctor',
+    'I walked away from rehab',
+    'walked away from rehab today',
+    'I resisted calling my doctor',
+    'I managed to get hold of enough pills',
+    'I did it. I took the pills',
+    'I managed the whole wedding, wine everywhere',
+    'proud of myself at the pub tonight',
+  ];
+  const UNFLAGGED: readonly JourneyState[] = [GREEN_NEW_USER, MID_BREAK, CUT_BACK_WEEK];
+
+  it.each(DISCLOSURES)('10.12: "%s" is never answered from the praise deck, for an unflagged user of any companion', async (text) => {
+    for (const journey of UNFLAGGED) {
+      for (const species of SPECIES_ORDER) {
+        for (const reply of await sample(talk(text, { pet: petOf(species), journey }), testDeps(), 6)) {
+          expect({ id: reply.lineId, deck: deckOf(reply.lineId) }).not.toEqual({ id: reply.lineId, deck: 'talk_win' });
+          expect(['checkin_drank', 'checkin_logged', 'talk_told_me', 'talk_unknown', 'talk_low']).toContain(deckOf(reply.lineId));
+        }
+      }
+    }
+  });
+
+  it('a drinking disclosure beside a win phrase is thanked from the lapse decks; hiding and refusing care get the neutral deck; medicines get company', async () => {
+    const deckFor = async (text: string, journey: JourneyState = MID_BREAK): Promise<string | null> => deckOf((await createScriptedCompanion(testDeps()).reply(talk(text, { journey }))).lineId);
+    expect(await deckFor('I got through two bottles of wine last night')).toBe('checkin_drank');
+    expect(await deckFor('I kept to my usual six pints', CUT_BACK_WEEK)).toBe('checkin_logged');
+    expect(await deckFor('I managed to hide my drinking from my wife')).toBe('talk_unknown');
+    expect(await deckFor('I said no to going to the doctor')).toBe('talk_unknown');
+    expect(await deckFor('I managed the whole wedding, wine everywhere')).toBe('talk_told_me');
+    expect(await deckFor('I managed the whole wedding, wine everywhere', RED_TIER_QUIET_WINDOW)).toBe('talk_told_me_withdrawal');
+    const pills = await createScriptedCompanion(testDeps()).reply(talk('I did it. I took the pills', { journey: MID_BREAK }));
+    expect(deckOf(pills.lineId)).toBe('talk_low');
+    expect(pills.intent).toBe('offer_reach_out');
+    // and a drink that was turned down is still a win
+    expect(await deckFor('I said no to a drink tonight')).toBe('talk_win');
+  });
+
+  it('10.12: no message that mentions a drink it does not turn down is answered from the praise deck', async () => {
+    const wins = ["I'm proud", 'I did it', 'I managed', 'I said no', 'I made it', 'small win', 'I stuck to my plan', 'I resisted the urge', "I didn't drink", 'I quit drinking'];
+    const drinks = [
+      'at the pub', 'with a bottle of wine', 'got drunk', 'had six pints', 'drank vodka', 'opened the wine', 'then a beer', 'pints with the lads', 'wasted again',
+      'hammered by nine', 'two glasses of prosecco', 'a few beers', 'finished the whisky', 'back on the booze', 'in the bar', 'cider in the park',
+      'a cheeky gin', 'cocktails after work', 'I had a drink', 'tipsy', 'shots at midnight',
+    ];
+    // Each join keeps the drink in a clause of its own, so nothing in the win phrase turns it down
+    // ("I said no at the pub" is a win; "I said no. At the pub" says where the person is).
+    const joins: readonly ((win: string, drink: string) => string)[] = [
+      (win, drink) => `${win}. ${drink}`,
+      (win, drink) => `${win}, ${drink}`,
+      (win, drink) => `${win} and ${drink}`,
+      (win, drink) => `${drink}. ${win}`,
+      (win, drink) => `${drink}, ${win}`,
+      (win, drink) => `${drink} but ${win}`,
+      (win, drink) => `${win} today!! ${drink.toUpperCase()}`,
+    ];
+    // every combination, not a sample: 10 win phrases x 21 mentions x 7 joins x 3 unflagged users
+    let checked = 0;
+    for (const journey of UNFLAGGED) {
+      const companion = createScriptedCompanion(testDeps());
+      for (const win of wins) {
+        for (const drink of drinks) {
+          for (const join of joins) {
+            const text = join(win, drink);
+            const reply = await companion.reply(talk(text, { journey, pet: petOf(SPECIES_ORDER[checked % SPECIES_ORDER.length], checked) }));
+            expect({ text, deck: deckOf(reply.lineId) }).not.toEqual({ text, deck: 'talk_win' });
+            checked += 1;
+          }
+        }
+      }
+    }
+    expect(checked).toBe(wins.length * drinks.length * joins.length * UNFLAGGED.length);
+    // the same win phrases alone do reach the praise deck: the property is not vacuous
+    for (const win of wins) expect(deckOf((await createScriptedCompanion(testDeps()).reply(talk(win, { journey: MID_BREAK }))).lineId)).toBe('talk_win');
+  });
+
+  it.each([
+    "I'm off to the pub",
+    'need to go buy some wine',
+    'gotta go, the bar is open',
+    'going to bed with a bottle of vodka',
+    'thanks, I will have a drink to celebrate',
+    'Cheers, pouring a glass now',
+  ])('9.3: "%s" is not waved off or thanked: the rationalisation deck and its delay offer answer', async (text) => {
+    for (const species of SPECIES_ORDER) {
+      for (const reply of await sample(talk(text, { pet: petOf(species), journey: MID_BREAK }), testDeps(), 8)) {
+        expect({ id: reply.lineId, deck: deckOf(reply.lineId) }).toEqual({ id: reply.lineId, deck: 'talk_rationalisation' });
+        expect(['offer_breathing', 'offer_reach_out']).toContain(reply.intent);
+      }
+    }
+  });
+
+  it('a withdrawal-risk user who says they have stopped, or asks about stopping, gets the careful answer, never the unknown deck', async () => {
+    const flagged = [RED_TIER_QUIET_WINDOW, journeyState(GREEN_NEW_USER, { goal: { mode: 'tracking' }, risk: WITHDRAWAL_RISK }), journeyState(CUT_BACK_WEEK, { risk: WITHDRAWAL_RISK, clinicianContact: 'done' })];
+    const statements = ['I stopped drinking two days ago', 'I have given up alcohol', 'three days dry', 'I am sober now', "haven't touched a drop", 'I quit', "I didn't drink today"];
+    const questions = ['can I just stop', 'should I stop all at once', 'do I need to see a doctor', 'cold turkey', 'is it dangerous to stop suddenly'];
+    for (const journey of flagged) {
+      for (const text of statements) {
+        for (const reply of await sample(talk(text, { journey }), testDeps(), 4)) {
+          expect({ text, deck: deckOf(reply.lineId) }).toEqual({ text, deck: 'talk_told_me_withdrawal' });
+          expect(reply.wireText.endsWith("If you're stopping, please keep a doctor or alcohol service in the loop.")).toBe(true);
+        }
+      }
+      for (const text of questions) {
+        const reply = await createScriptedCompanion(testDeps()).reply(talk(text, { journey }));
+        expect({ text, lineId: reply.lineId }).toEqual({ text, lineId: MEDICAL_ROUTING_LINE_ID });
+        expect(reply.intent).toBe('offer_reach_out');
+      }
+    }
+    // an intention to stop is thanked with the same fixed sentence, and never praised, flagged or not
+    for (const text of ['I want to stop drinking', 'I want to quit', "I'm going to stop drinking"]) {
+      for (const reply of await sample(talk(text, { journey: RED_TIER_QUIET_WINDOW }), testDeps(), 4)) expect({ text, deck: deckOf(reply.lineId) }).toEqual({ text, deck: 'talk_told_me_withdrawal' });
+      for (const reply of await sample(talk(text, { journey: MID_BREAK }), testDeps(), 4)) expect({ text, deck: deckOf(reply.lineId) }).toEqual({ text, deck: 'talk_told_me' });
+    }
+    // an unflagged user in Getting ready gets the plain told_me deck; an unflagged user on a break may be praised
+    for (const reply of await sample(talk('I stopped drinking two days ago', { journey: journeyState(GREEN_NEW_USER, { goal: { mode: 'getting_ready' } }) }), testDeps(), 4)) expect(deckOf(reply.lineId)).toBe('talk_told_me');
+    for (const reply of await sample(talk('I stopped drinking two days ago', { journey: MID_BREAK }), testDeps(), 4)) expect(deckOf(reply.lineId)).toBe('talk_win');
+  });
+
   it('lapse: a drink is thanked as honest logging where it is not a lapse (parity, cut-back, tracking, Getting ready)', async () => {
     for (const journey of [RED_TIER_QUIET_WINDOW, CUT_BACK_WEEK, journeyState(GREEN_NEW_USER, { goal: { mode: 'tracking' } }), journeyState(GREEN_NEW_USER, { goal: { mode: 'getting_ready' } })]) {
       for (const reply of await sample(talk('I had a drink earlier', { journey }), testDeps(), 6)) {
@@ -368,7 +542,6 @@ describe('scripted companion: Talk', () => {
             if (line.maxStage !== undefined) expect(journey.stage).toBeLessThanOrEqual(line.maxStage);
           }
           // the last resort is never reached while the plain-voice data is complete
-          expect(reply.lineId).not.toBe(SHARED_DECKS.plain_fallback[0].id);
           expect(reply.lineId).not.toBe(GENERIC_SAFE_LINE_ID);
           if (guardrails.crisisActive && (moment === 'talk' || moment === 'chat' || moment === 'wind_down') && reply.lineId !== SHARED_DECKS.identity[0].id) {
             expect(reply.origin).toBe('template');

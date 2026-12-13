@@ -39,10 +39,53 @@ export function energyCapped(flags: SafetyFlags, todayMood: MoodReport | null): 
 }
 
 /**
- * True when the mood must be drawn as its static pose: a read-the-room cap is active, or
- * `stopPraiseBlocked` holds (R-REACT-1: the check-in reaction is a static `proud`).
+ * The contract's `IsPoseStatic`, exactly as ports/rules.ts states it and as the contract fake answers: true
+ * while a read-the-room cap is active, or while `stopPraiseBlocked` holds (R-REACT-1: the check-in reaction
+ * is a static `proud`).
+ *
+ * IT DOES NOT KNOW WHICH MOOD IS BEING DRAWN, so it is the answer for the poses the caps make static and for
+ * nothing else. `stopPraiseBlocked` is true every day for every withdrawal-risk user and for everyone in
+ * tracking or getting-ready mode: passing this value straight to `buildView` as `reducedMotion` would also
+ * stop the `content` bob and blink for them and turn the SOS pacer (`calm_breathing`) into its still pose.
+ * Use `isPoseStaticForMood` (below) for what goes into `reducedMotion`.
  */
 export const isPoseStatic: IsPoseStatic = ({ flags, todayMood }) => flags.stopPraiseBlocked || energyCapped(flags, todayMood);
+
+/**
+ * Whether THIS mood must be drawn as its static pose right now. This is `isPoseStatic` narrowed by the mood
+ * that is about to be drawn, which is what spec 4.7, R-REACT-1 and R-PAUSE-3 actually ask for:
+ *
+ *   proud                   static under a read-the-room cap (4.7: "`proud` uses its static pose"; lowest
+ *                           mood: "nothing above a static `proud`") and while `stopPraiseBlocked` (R-REACT-1)
+ *   celebrating, joyful     static under a cap. `selectMood` never returns them there (R-CER-2, R-SL-4); if
+ *                           another source ever asks for one, it is drawn without its jump or hops
+ *   playful                 static on a lowest-mood day only (again never returned there). Under the five
+ *                           quiet flags a `playful` is user-started, which 4.7 and R-SL-5 keep on
+ *   content, sleepy         static while paused (R-PAUSE-3: "a static `content` pose, or `sleepy`")
+ *   listening, concerned_loving, calm_breathing
+ *                           never made static by a flag: the SOS pacer runs for everyone (R-PAUSE-2)
+ *
+ * What a screen passes to `buildView`:
+ *   reducedMotion: osReduceMotion || calmVisuals || IS_E2E || isPoseStaticForMood({ mood, flags, todayMood })
+ */
+export function isPoseStaticForMood({ mood, flags, todayMood }: { mood: PetMood; flags: SafetyFlags; todayMood: MoodReport | null }): boolean {
+  switch (mood) {
+    case 'proud':
+      return isPoseStatic({ flags, todayMood });
+    case 'celebrating':
+    case 'joyful':
+      return energyCapped(flags, todayMood);
+    case 'playful':
+      return todayMood === LOWEST_MOOD;
+    case 'content':
+    case 'sleepy':
+      return flags.paused;
+    case 'listening':
+    case 'concerned_loving':
+    case 'calm_breathing':
+      return false;
+  }
+}
 
 function minutesOf(time: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(time);
@@ -103,9 +146,12 @@ export const selectMood: SelectMood = (input: SelectMoodInput): PetMood => {
     if (lastEvent === 'return_greeting' || lastEvent === 'user_win') return 'joyful';
   }
 
-  // 7. The user touched the pet (always answered: a touch response stays on in SOS and in a soft landing,
-  //    R-SL-5), or a Bond level-up (automatic, so not under a cap and not in SOS).
-  if (input.userTouched) return 'playful';
+  // 7. The user touched the pet, or a Bond level-up. Play the user starts stays on in SOS and under the five
+  //    quiet flags (4.7 "unless the user starts it"; R-SL-5), but not on a lowest-mood day: 4.7 allows
+  //    "nothing above a static `proud`" there and carves nothing out, so a touch falls through to the quieter
+  //    rules below (the rig's touch clip, which is not a mood, still answers it). A Bond level-up is
+  //    automatic, so it never plays under a cap or in SOS.
+  if (input.userTouched && todayMood !== LOWEST_MOOD) return 'playful';
   if (lastEvent === 'bond_level_up' && !capped && activeFlow !== 'sos') return 'playful';
 
   // 8. Inside quiet hours.

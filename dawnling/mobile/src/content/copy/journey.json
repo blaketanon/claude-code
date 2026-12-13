@@ -29,7 +29,11 @@
     "longestOnPlanRun": "Longest on-plan run",
     "inARowFact": "Alcohol-free days in a row: {n}",
     "allTogetherFact": "Alcohol-free days, all together: {n}",
-    "sinceLastDrink": "Since your last drink: about {h} hours",
+    "sinceLastDrink": {
+      "zero": "Since your last drink: about an hour or less",
+      "one": "Since your last drink: about {h} hour",
+      "other": "Since your last drink: about {h} hours"
+    },
     "logFactLine": "From your log as it stands: {derived}"
   },
   "last30Strip": {
@@ -42,7 +46,7 @@
       "presumed": "To confirm",
       "unknown": "Not logged"
     },
-    "a11y": "Last 30 days: {af} alcohol-free, {drank} drinking days, {unknown} not logged"
+    "a11y": "Last 30 days. Alcohol-free: {af}. Drinking days: {drank}. Not logged: {unknown}."
   },
   "trailMap": {
     "title": "The trail so far",
@@ -143,12 +147,18 @@
   "marks": {
     "title": "Marks",
     "count": "Marks: {m} of 9",
-    "next": "Next mark at {n} goal days",
+    "next": {
+      "one": "Next mark at {n} goal day",
+      "other": "Next mark at {n} goal days"
+    },
     "all": "All nine marks are filled."
   },
   "trailProgress": {
     "title": "The Haven",
-    "next": "Next: {structure}, at {n} show-up days"
+    "next": {
+      "one": "Next: {structure}, at {n} show-up day",
+      "other": "Next: {structure}, at {n} show-up days"
+    }
   },
   "start": {
     "title": "Where your count starts",

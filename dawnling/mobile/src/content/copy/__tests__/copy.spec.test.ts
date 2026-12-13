@@ -10,7 +10,9 @@ import type { AiUnavailableReason, ExportOutcome, ReportOutcome, RestoreOutcome 
 import type { Craving, FactCategory, MoodReport, TriggerTag, UiIntent } from '@/contracts/types';
 
 import { SPECIES_DECKS } from '../../lines';
-import { FEATURE_COPY, copyTexts, disclosuresCopy, uiCopy } from '..';
+import { milestoneCopy } from '../../milestones';
+import { SKILL_CARD_LIST } from '../../skills';
+import { FEATURE_COPY, allCopyFiles, copyTexts, countForm, cutBackStillYoursRows, disclosuresCopy, fillSlots, stillYoursRows, stretchCaption, uiCopy } from '..';
 
 const { ceremony, checkin, haven, help, home, journey, kit, lapse, memory, onboarding, reflection, returning, settings, shelf, shell, sos, talk } = FEATURE_COPY;
 
@@ -26,6 +28,14 @@ const words = (group: Parameters<typeof copyTexts>[0]): string =>
     .map(({ text }) => text)
     .join('\n');
 const sorted = (values: readonly string[]): string[] => [...values].sort();
+/** Every string of the general set (everything but disclosures.json), with its file and key path. */
+const GENERAL_TEXTS = allCopyFiles()
+  .filter((entry) => entry.set === 'general')
+  .flatMap(({ file, content }) => copyTexts(content).map(({ path, text }) => ({ where: `${file}#${path}`, text })));
+/** A text as bare lower-case words, so two wordings can be compared whatever their punctuation. */
+const bareWords = (text: string): string[] => text.toLowerCase().replace(/’/g, "'").match(/[a-z0-9']+/g) ?? [];
+/** The number 0 standing on its own ("0 days", ": 0"), not the 0 of 10 or 30. */
+const STANDALONE_ZERO = /\b0\b/;
 
 describe('3.1 onboarding (onboarding.json)', () => {
   it('step 1: the promise line and the two buttons', () => {
@@ -41,6 +51,24 @@ describe('3.1 onboarding (onboarding.json)', () => {
     expect(onboarding.ageRegion.dobNotice).toBe(line);
     expect(onboarding.ageRecheck.dobNotice).toBe(line);
     expect(onboarding.ageRegion.months).toHaveLength(12);
+  });
+
+  it('10.9, 13.1: the line beside the country picker claims only what holds with AI replies on', () => {
+    // The chosen country or state IS sent to our server once AI replies are on, so neither line may say that
+    // no location is collected: only that the phone's location is not used.
+    const promise = "We don't use your phone's location. You choose the country yourself.";
+    expect(onboarding.ageRegion.regionWhy).toBe(`Your country sets the helpline numbers, the units and the guidance you see. ${promise}`);
+    expect(settings.region.note).toBe(`Changing this updates the helpline numbers, the units and the guidance you see. ${promise}`);
+    // The only other string about location repeats the consent screen, which limits its promise to the precise one.
+    const aboutLocation = GENERAL_TEXTS.filter(({ text }) => /\blocation\b/i.test(text));
+    expect(aboutLocation.map(({ where }) => where).sort()).toEqual([
+      'content/copy/onboarding.json#ageRegion.regionWhy',
+      'content/copy/settings.json#privacy.whatLeaves.never',
+      'content/copy/settings.json#region.note',
+    ]);
+    expect(disclosuresCopy.aiConsent.neverSent.startsWith(settings.privacy.whatLeaves.never)).toBe(true);
+    expect(settings.privacy.whatLeaves.never).toContain('your precise location');
+    for (const { text } of GENERAL_TEXTS) expect(text).not.toMatch(/\b(?:don't|do not|never) (?:collect|store|keep|send|share) (?:your |any )?(?:location|country|state|region)\b/i);
   });
 
   it('10.10: the under-18 screen', () => {
@@ -270,6 +298,15 @@ describe('8.6 ceremonies (ceremony.json) and /haven (haven.json)', () => {
     expect(ceremony.held.line).toBe("I'm keeping this for when you feel like it.");
   });
 
+  it('4.5: the first Trail structure arrives at one show-up day, so its line has a singular', () => {
+    const line = (n: number): string => fillSlots(countForm(n, ceremony.trail.structure), { structure: 'Door lantern', n });
+    expect(line(1)).toBe('Door lantern, for 1 day of showing up');
+    expect(line(3)).toBe('Door lantern, for 3 days of showing up');
+    // The same words as the milestone copy, so the ceremony and the keepsake never disagree.
+    expect(ceremony.trail.structure.one).toBe(`{structure}, for ${milestoneCopy.trail.showUpDays.one}`);
+    expect(ceremony.trail.structure.other).toBe(`{structure}, for ${milestoneCopy.trail.showUpDays.other}`);
+  });
+
   it('11.2: "Plan something kind for tomorrow.", "A mark that stays." and the Way Back lantern (5.5)', () => {
     expect(ceremony.stretch.planKind).toBe('Plan something kind for tomorrow.');
     expect(ceremony.mark.line).toBe('A mark that stays.');
@@ -307,6 +344,63 @@ describe('5.3 lapse flow (lapse.json)', () => {
     expect(lapse.stillYours.items.allTogether).toBe('All-together alcohol-free days: {y}');
     expect(lapse.stillYours.footer).toBe("One thing changes: this stretch starts again whenever you're ready.");
     expect(lapse.stillYours.longChapter).toBe('{x} days happened. They are yours for good.');
+  });
+
+  it('step 3: the filled list is the spec\'s, in its order', () => {
+    expect(stillYoursRows({ name: 'Pebb', stage: 2, marks: 3, longest: 12, allTogether: 20 })).toEqual([
+      'Pebb — stage 2, exactly as before',
+      'Marks: 3 of 9',
+      'Your Haven and every keepsake',
+      'Longest stretch: 12 days',
+      'All-together alcohol-free days: 20',
+    ]);
+    expect(stillYoursRows({ name: 'Pebb', stage: 1, marks: 1, longest: 1, allTogether: 1 })).toEqual([
+      'Pebb — stage 1, exactly as before',
+      'Marks: 1 of 9',
+      'Your Haven and every keepsake',
+      'Longest stretch: 1 day',
+      'All-together alcohol-free days: 1',
+    ]);
+    expect(cutBackStillYoursRows({ name: 'Sola', stage: 3, marks: 4, onPlan: 17 })).toEqual([
+      'Sola — stage 3, exactly as before',
+      'Marks: 4 of 9',
+      'Your Haven and every keepsake',
+      'Days on plan, all together: 17',
+    ]);
+  });
+
+  it('step 3, "no zero": a drink reported in the first days shows no row with a 0 in it', () => {
+    // 5.8 Example 1: on the install day all-together and longest are both 0, and no mark is filled.
+    const firstDays = stillYoursRows({ name: 'Pebb', stage: 1, marks: 0, longest: 0, allTogether: 0 });
+    expect(firstDays).toEqual(['Pebb — stage 1, exactly as before', 'Your Haven and every keepsake']);
+    expect(cutBackStillYoursRows({ name: 'Pebb', stage: 1, marks: 0, onPlan: 0 })).toEqual(['Pebb — stage 1, exactly as before', 'Your Haven and every keepsake']);
+    // Whatever mix of counts has started, no rendered row carries a standalone 0 and no slot is left open.
+    const counts = [0, 1, 2, 10, 30, 100];
+    for (const marks of [0, 1, 9]) {
+      for (const longest of counts) {
+        for (const allTogether of counts) {
+          const rows = [
+            ...stillYoursRows({ name: 'Pebb', stage: 1, marks, longest, allTogether }),
+            ...cutBackStillYoursRows({ name: 'Pebb', stage: 1, marks, onPlan: allTogether }),
+          ];
+          for (const row of rows) {
+            expect(row).not.toMatch(STANDALONE_ZERO);
+            expect(row).not.toMatch(/[{}]/);
+          }
+          expect(rows.filter((row) => row.startsWith('Longest stretch'))).toHaveLength(longest === 0 ? 0 : 1);
+          expect(rows.filter((row) => row.startsWith('All-together'))).toHaveLength(allTogether === 0 ? 0 : 1);
+          expect(rows.filter((row) => row.startsWith('Marks'))).toHaveLength(marks === 0 ? 0 : 2);
+        }
+      }
+    }
+    // The check itself is live: the rows these lists are built from would show a zero if filled by hand.
+    expect(fillSlots(countForm(0, lapse.stillYours.items.longest), { x: 0 })).toMatch(STANDALONE_ZERO);
+    expect('Marks: 10 of 9').not.toMatch(STANDALONE_ZERO);
+    expect('Longest stretch: 30 days').not.toMatch(STANDALONE_ZERO);
+  });
+
+  it('step 3: a companion name is shown as typed, braces and all', () => {
+    expect(stillYoursRows({ name: '{x}', stage: 1, marks: 0, longest: 0, allTogether: 0 })[0]).toBe('{x} — stage 1, exactly as before');
   });
 
   it('cut-back runs in a lower key, with no chapter language', () => {
@@ -455,6 +549,25 @@ describe('6.4 Help and Kit (help.json, kit.json)', () => {
     expect(keys(kit.triggers)).toEqual(sorted(TRIGGERS));
   });
 
+  it('10.11: the line over the safety plan promises nothing a region may lack', () => {
+    // ZZ has a directory entry only: no crisis line and no emergency number the app can know. The screen
+    // shows whatever the registry resolves; the copy above it names none of them.
+    expect(kit.safetyPlan.helpAbove).toBe(`${talk.chips.helpOneTap}.`);
+    expect(kit.safetyPlan.helpAbove).not.toMatch(/crisis|emergency|helpline|number/i);
+  });
+
+  it('10.11: no sentence of the general copy names a crisis line or an emergency number; only row labels and the two fallbacks do', () => {
+    const naming = GENERAL_TEXTS.filter(({ text }) => /crisis line|emergency number/i.test(text)).map(({ where }) => where);
+    expect(naming.sort()).toEqual([
+      'content/copy/help.json#rows.crisisLine',
+      'content/copy/sos.json#chrome.crisisLine',
+      'content/copy/ui.json#help.anywhere',
+      'content/copy/ui.json#help.dialLocalEmergency',
+    ]);
+    expect(help.rows.crisisLine).toBe('Crisis line');
+    expect(sos.chrome.crisisLine).toBe('Crisis line');
+  });
+
   it('10.6: the six fields of "My safety plan", keyed as SafetyPlan is', () => {
     expect(kit.safetyPlan.fields).toEqual({
       warningSigns: 'My warning signs',
@@ -480,8 +593,19 @@ describe('6.3 Journey, 3.4 reflection, 6.4 shelf, 3.5 and 3.6 returning', () => 
     expect(journey.counters.logFactLine).toBe('From your log as it stands: {derived}');
   });
 
-  it('R-STR-5: hours since the last drink are "about {h} hours"', () => {
-    expect(journey.counters.sinceLastDrink).toContain('about {h} hours');
+  it('R-STR-5: hours since the last drink are "about {h} hours", with a singular and no bare zero', () => {
+    const line = (h: number): string => fillSlots(countForm(h, journey.counters.sinceLastDrink), { h });
+    expect(journey.counters.sinceLastDrink.other).toBe('Since your last drink: about {h} hours');
+    expect(line(5)).toBe('Since your last drink: about 5 hours');
+    expect(line(1)).toBe('Since your last drink: about 1 hour');
+    expect(line(0)).not.toMatch(/\d|\{h\}/);
+  });
+
+  it('5.1: the next mark and the next Trail structure read right at one day', () => {
+    expect(fillSlots(countForm(1, journey.marks.next), { n: 1 })).toBe('Next mark at 1 goal day');
+    expect(fillSlots(countForm(3, journey.marks.next), { n: 3 })).toBe('Next mark at 3 goal days');
+    expect(fillSlots(countForm(1, journey.trailProgress.next), { structure: 'Door lantern', n: 1 })).toBe('Next: Door lantern, at 1 show-up day');
+    expect(fillSlots(countForm(3, journey.trailProgress.next), { structure: 'Sprouting planter', n: 3 })).toBe('Next: Sprouting planter, at 3 show-up days');
   });
 
   it('R-T5: "Date unsure" and the one-tap "That was today"', () => {
@@ -509,6 +633,22 @@ describe('6.3 Journey, 3.4 reflection, 6.4 shelf, 3.5 and 3.6 returning', () => 
   it('R-BRK-1: the Full Turn caption, wherever it is shown', () => {
     expect(shelf.captions.full_turn).toBe('{k} of {n} alcohol-free days');
     expect(returning.breakComplete.caption).toBe('{k} of {n} alcohol-free days');
+  });
+
+  it('R-KEEP-2, 10.12: a withdrawal-risk user\'s stretch keepsake is captioned with the neutral line and no count', () => {
+    expect(shelf.captions.stretch_quiet).toBe('A keepsake for the shelf.');
+    expect(shelf.captions.stretch_quiet).toBe(ceremony.quiet.line);
+    expect(shelf.captions.stretch_quiet).toBe(milestoneCopy.stretch.quietLine);
+    expect(shelf.captions.stretch_quiet).not.toMatch(/\d|[{}]|\bdays?\b/i);
+    for (const days of [14, 30, 60, 90, 180, 365]) {
+      expect(stretchCaption(days, true)).toBe('A keepsake for the shelf.');
+      expect(stretchCaption(days, true)).not.toMatch(/\d/);
+      expect(stretchCaption(days, false)).toBe(`${days} days in a row.`);
+    }
+    expect(stretchCaption(1, false)).toBe('1 day in a row.');
+    // The only caption that counts days in a row is the one the quiet line replaces.
+    const counting = copyTexts(shelf.captions).filter(({ text }) => /in a row/i.test(text)).map(({ path }) => path);
+    expect(counting).toEqual(['stretch.one', 'stretch.other']);
   });
 
   it('4.11: the Trail friends card', () => {
@@ -564,8 +704,11 @@ describe('6.3 Talk and 6.4 memory (talk.json, memory.json)', () => {
   });
 
   it('R-USE-3: during a crisis the break card is one inline sentence that says it is an AI', () => {
-    expect(talk.crisis.breakInline).toContain("I'm an AI, not a person.");
-    expect(talk.crisis.breakInline).not.toContain('?');
+    expect(talk.crisis.breakInline).toBe("A quick reminder: I'm an AI, not a person, and I'm still here.");
+    expect(talk.crisis.breakInline).toContain("I'm an AI, not a person");
+    // A single sentence: one terminator, at the very end, and it is not a question.
+    expect(talk.crisis.breakInline.match(/[.?!…]/g)).toEqual(['.']);
+    expect(talk.crisis.breakInline.endsWith('.')).toBe(true);
   });
 
   it('10.9: the phrases the consent screen sets in bold are in the consent copy', () => {
@@ -648,6 +791,14 @@ describe('6.3 You and 6.4 settings (settings.json)', () => {
     expect(words(settings.lockScreen).toLowerCase()).not.toMatch(/hint|security question/);
   });
 
+  it('/lock: the PIN dots and the wait read right for none, one and several', () => {
+    const dots = (n: number): string => fillSlots(countForm(n, settings.lockScreen.dotsA11y), { n });
+    expect([dots(0), dots(1), dots(4)]).toEqual(['No digits entered', '1 digit entered', '4 digits entered']);
+    const wait = (seconds: number): string => fillSlots(countForm(seconds, settings.lockScreen.wait), { seconds });
+    expect(wait(30)).toBe('Too many tries. You can try again in 30 seconds.');
+    expect(wait(1)).toBe('Too many tries. You can try again in 1 second.');
+  });
+
   it('12.5: the recovery screen', () => {
     expect(settings.recovery.line).toBe("We can't unlock your data on this phone. Nothing has been deleted.");
     expect(settings.recovery.tryAgain).toBe('Try again');
@@ -694,5 +845,59 @@ describe('the words for units and the shell', () => {
 
   it('6.1: the tab bar reads Home, Journey, "I need a moment", Talk, You', () => {
     expect(shell.tabs).toEqual({ home: 'Home', journey: 'Journey', sos: 'I need a moment', talk: 'Talk', you: 'You' });
+  });
+});
+
+describe('[DRAFT-CLIN] wording is used whole or not at all (COPY_FILES)', () => {
+  // The general files are unsigned (gate G1 covers the safety set only), so a clinical sentence may sit in
+  // them only word for word, never shortened or reworded. Sources this module can read: the twelve skill-card
+  // bodies and the two honest notes. The "Why we ask" text of 10.2 is domain-safety's file; the spec's words
+  // are repeated here because the pattern screen of onboarding.json sits beside them.
+  const WHY_WE_ASK =
+    "Stopping suddenly can be risky for some people. These questions help us show you the right information. They aren't a test and there are no wrong answers. Your answers stay on this phone.";
+  const sources: { from: string; text: string }[] = [
+    ...SKILL_CARD_LIST.flatMap((card) => card.body.map((text) => ({ from: `skill card: ${card.slug}`, text }))),
+    { from: 'honest note: first weeks', text: milestoneCopy.honestNotes.firstWeeks.text },
+    { from: 'honest note: urges', text: milestoneCopy.honestNotes.urges.text },
+    { from: '10.2 Why we ask', text: WHY_WE_ASK },
+  ];
+  const sentencesOf = (text: string): string[] => text.split(/(?<=[.?!])\s+/).filter((sentence) => sentence.trim() !== '');
+  const SENTENCES = sources.flatMap(({ from, text }) => sentencesOf(text).map((sentence) => ({ from, sentence, bare: bareWords(sentence) })));
+  /** A shared run of this many words is a borrowed sentence, not two texts that happen to use the same phrase. */
+  const RUN = 5;
+  /** Strings that share such a run for a stated reason. An entry that no longer shares one fails the test. */
+  const ECHOES: Readonly<Record<string, string>> = {
+    'content/copy/lapse.json#debrief.offer': 'echoes the question of its own screen, "What was going on?" (5.3 step 4), which skill card 10 also uses',
+  };
+  const runs = (bare: readonly string[], length: number): string[] =>
+    bare.length < length ? [] : bare.slice(0, bare.length - length + 1).map((_word, start) => bare.slice(start, start + length).join(' '));
+  /** The clinical sentences a text borrows from without quoting them whole. */
+  const borrowed = (text: string): { from: string; sentence: string }[] => {
+    const bare = bareWords(text);
+    const own = new Set(runs(bare, RUN));
+    const joined = ` ${bare.join(' ')} `;
+    return SENTENCES.filter(({ bare: source }) => runs(source, RUN).some((run) => own.has(run)) && !joined.includes(` ${source.join(' ')} `)).map(
+      ({ from, sentence }) => ({ from, sentence })
+    );
+  };
+
+  it('no string of the general copy shortens or rewords a clinical sentence', () => {
+    expect(SENTENCES.length).toBeGreaterThan(40);
+    const sharing = GENERAL_TEXTS.map(({ where, text }) => ({ where, text, borrowed: borrowed(text) })).filter((entry) => entry.borrowed.length > 0);
+    expect(sharing.filter(({ where }) => !(where in ECHOES))).toEqual([]);
+    expect(sharing.map(({ where }) => where).filter((where) => where in ECHOES).sort()).toEqual(Object.keys(ECHOES).sort());
+  });
+
+  it('the check is live: it catches a shortened sentence and passes a whole one', () => {
+    expect(borrowed('A plan made in a calm moment is easier to follow in a hard one.').map(({ from }) => from)).toEqual(['skill card: if-then-plans']);
+    expect(borrowed('They help us show you the right information. There are no wrong answers.').map(({ from }) => from)).toEqual(['10.2 Why we ask', '10.2 Why we ask']);
+    expect(borrowed('There are no wrong answers.').map(({ from }) => from)).toEqual(['10.2 Why we ask']);
+    expect(borrowed('A plan made in a calm moment is easier to follow than a decision made in a hard one.')).toEqual([]);
+    expect(borrowed(sos.entry.firstUse)).toEqual([]);
+  });
+
+  it('the two labels that used to borrow one are plain labels now', () => {
+    expect(kit.plans.intro).toBe('Your if-then plans.');
+    expect(onboarding.pattern.intro).toBe('One question at a time.');
   });
 });

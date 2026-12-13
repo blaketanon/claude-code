@@ -3,7 +3,7 @@
   { "id": "lullmere.talk_low.2", "text": "That sounds heavy. Set some of it down here.", "requires": ["low_mood_ok"] },
   { "id": "lullmere.talk_low.3", "text": "I hear you. No fixing. Just warm company.", "requires": ["low_mood_ok"] },
   { "id": "lullmere.talk_low.4", "text": "Oh, that's hard. I'm glad you said it.", "requires": ["low_mood_ok"] },
-  { "id": "lullmere.talk_low.5", "text": "Tired like that goes deep. Rest counts.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.5", "text": "A feeling like that goes deep. Going gently counts.", "requires": ["low_mood_ok"] },
   { "id": "lullmere.talk_low.6", "text": "I'm listening. Slowly, in your own time.", "requires": ["low_mood_ok"] },
   { "id": "lullmere.talk_low.7", "text": "That's a lot for one day. Who could sit with you in it?", "requires": ["low_mood_ok"] },
   { "id": "lullmere.talk_low.8", "text": "Would company help, or a small idea?", "requires": ["low_mood_ok"] },

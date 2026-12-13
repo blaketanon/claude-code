@@ -42,7 +42,7 @@
   },
   "plans": {
     "title": "Plans",
-    "intro": "A plan made in a calm moment is easier to follow in a hard one.",
+    "intro": "Your if-then plans.",
     "empty": "No plans yet.",
     "add": "Write a plan",
     "newTitle": "A new plan",
@@ -102,7 +102,7 @@
   "safetyPlan": {
     "title": "My safety plan",
     "intro": "For hard moments, in your own words. Nothing here is ever sent anywhere.",
-    "helpAbove": "The crisis line, the emergency number and Help are always here.",
+    "helpAbove": "Help is one tap away.",
     "fields": {
       "warningSigns": "My warning signs",
       "thingsThatHelp": "Things that help me get through",

@@ -49,7 +49,7 @@
       "GB": "Nation",
       "AU": "State or territory"
     },
-    "regionWhy": "Your country sets the helpline numbers, the units and the guidance you see. We don't collect your location.",
+    "regionWhy": "Your country sets the helpline numbers, the units and the guidance you see. We don't use your phone's location. You choose the country yourself.",
     "incomplete": "Choose a day, a month and a year to carry on.",
     "invalidDate": "That date doesn't look right. Please check it.",
     "chooseCountry": "Choose a country to carry on.",
@@ -67,7 +67,7 @@
   },
   "pattern": {
     "title": "A few questions first",
-    "intro": "They help us show you the right information. There are no wrong answers.",
+    "intro": "One question at a time.",
     "stepperLess": "Less",
     "stepperMore": "More",
     "stepperValue": "{n} {units}",

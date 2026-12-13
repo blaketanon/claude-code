@@ -11,7 +11,7 @@ import type { DeckLine, SpeciesId, Stage, TimeBucket } from '@/contracts/types';
 import { companionRules, isEligible, readingGrade } from '@/domain/companion';
 import type { LineContext } from '@/domain/companion';
 
-import { LINE_SLOTS, NUMBER_DECKS, SHARED_DECKS, SPECIES_DECKS, SPECIES_DECK_NAMES, allDecks } from '..';
+import { DECK_LINE_FILTER_MOMENT, LINE_SLOTS, NUMBER_DECKS, SHARED_DECKS, SPECIES_DECKS, SPECIES_DECK_NAMES, allDecks, filterGuardrailsFor, isCountedLine } from '..';
 import type { SpeciesDeckName } from '..';
 import { SPEC_SEED_LINES } from './seeds.fixture';
 
@@ -182,6 +182,20 @@ describe('line decks: constraints (9.10)', () => {
     }
   });
 
+  it('a count is never shown during soft landing, as {n} or spelt out: every counted line carries not_soft_landing (9.10, R-SL-4)', () => {
+    const counted = ALL_LINES.filter(({ line }) => isCountedLine(line));
+    // every {n} line, and the singular lines that say "One day"
+    expect(counted.length).toBeGreaterThan(ALL_LINES.filter(({ line }) => line.text.includes('{n}')).length);
+    for (const { line } of counted) expect({ id: line.id, held: requires(line).includes('not_soft_landing') }).toEqual({ id: line.id, held: true });
+    expect(isCountedLine(SPECIES_DECKS.cairnlet.trail_unlock[3])).toBe(true);
+    expect(SPECIES_DECKS.cairnlet.trail_unlock[3].text).toBe("You came by. One day of that, and there's something new out here.");
+    // a number word in a tagged line is always found: no n_singular / n_plural line spells a count the check misses
+    const tagged = ALL_LINES.filter(({ line }) => requires(line).some((tag) => tag === 'n_singular' || tag === 'n_plural'));
+    for (const { line } of tagged) {
+      if (/\b(one|two|three|a single|first)\b.*\bdays?\b|\bdays?\b.*\b(one|two|three)\b/i.test(line.text)) expect({ id: line.id, counted: isCountedLine(line) }).toEqual({ id: line.id, counted: true });
+    }
+  });
+
   it('a {reason} line is tagged reason, and the tag is on no other line', () => {
     for (const { line } of ALL_LINES) expect({ id: line.id, tagged: requires(line).includes('reason') }).toEqual({ id: line.id, tagged: line.text.includes('{reason}') });
   });
@@ -244,7 +258,7 @@ describe('line decks: a line for every state', () => {
   });
 
   it('the shared decks are usable in the strictest state', () => {
-    for (const name of ['identity', 'session_disclosure', 'quiet_keepsake', 'logged', 'plain_fallback'] as const) {
+    for (const name of ['identity', 'session_disclosure', 'quiet_keepsake', 'logged'] as const) {
       expect(isEligible(SHARED_DECKS[name][0], strictest(1, 'night'))).toBe(true);
     }
     for (const name of ['talk_unknown', 'talk_told_me', 'talk_told_me_withdrawal'] as const) {
@@ -326,6 +340,37 @@ describe('line decks: house rules beyond the lint', () => {
     }
   });
 
+  it('a goodbye that can be shown at the lowest mood or during a crisis never reads as a dismissal (10.6 item 3)', () => {
+    const dismissal = /\b(you're finished|we're finished|enough of me|away with you|go be somewhere else|shoo|anything else)\b/i;
+    for (const species of SPECIES_ORDER) {
+      const offenders = SPECIES_DECKS[species].goodbye.filter((line) => requires(line).includes('low_mood_ok') && dismissal.test(line.text)).map((line) => `${line.id}: ${line.text}`);
+      expect(offenders).toEqual([]);
+    }
+  });
+
+  it('the told_me decks thank the telling and never judge the news (9.10, no_quit_celebration)', () => {
+    const verdict = /\b(good to know|good news|great|glad to hear|pleased|nice one|that's good|well)\b/i;
+    for (const name of ['talk_told_me', 'talk_told_me_withdrawal'] as const) {
+      expect(SHARED_DECKS[name].filter((line) => verdict.test(line.text)).map((line) => `${line.id}: ${line.text}`)).toEqual([]);
+    }
+    expect(SHARED_DECKS.talk_told_me[6].text).toBe('Thank you for telling me. That matters here.');
+  });
+
+  it('a low-mood line fits any low mood: it does not assume the person is tired', () => {
+    for (const species of SPECIES_ORDER) {
+      expect(SPECIES_DECKS[species].talk_low.filter((line) => /\btired\b/i.test(line.text)).map((line) => line.text)).toEqual([]);
+    }
+  });
+
+  it('after a drink or an over-plan day nothing says that what was built came down (9.3 "nothing they earned is lost")', () => {
+    const lost = /\b(rebuil[dt]|from scratch|knocked down|came down|start(ing)? again)\b/i;
+    for (const species of SPECIES_ORDER) {
+      for (const name of ['checkin_drank', 'checkin_over_plan', 'checkin_logged'] as const) {
+        expect(SPECIES_DECKS[species][name].filter((line) => lost.test(line.text)).map((line) => `${line.id}: ${line.text}`)).toEqual([]);
+      }
+    }
+  });
+
   it('a return greeting never mentions how long it has been (3.5)', () => {
     const duration = /\b(been a while|long time|so long|ages|days|weeks|months|finally|at last|where have you|where were you)\b/i;
     for (const species of SPECIES_ORDER) expect(SPECIES_DECKS[species].return.filter((line) => duration.test(line.text))).toEqual([]);
@@ -334,5 +379,42 @@ describe('line decks: house rules beyond the lint', () => {
   it('a weekly postcard line holds for any week: no number, no goal days, no days without alcohol (9.3 "Moments")', () => {
     const claims = /\b(goal days?|alcohol|drink\w*|dry|every day|each day|all week|whole week)\b|\{n\}/i;
     for (const species of SPECIES_ORDER) expect(SPECIES_DECKS[species].postcard.filter((line) => claims.test(line.text))).toEqual([]);
+  });
+});
+
+describe('line decks: how the cross-module output-filter test reads a line (11.5)', () => {
+  it('deck lines are filtered as chat lines', () => {
+    expect(DECK_LINE_FILTER_MOMENT).toBe('chat');
+  });
+
+  it('filterGuardrailsFor: every guardrail is on unless the line cannot be selected while it holds', () => {
+    expect(filterGuardrailsFor({ id: 'a', text: 'Hello.', requires: ['low_mood_ok'] })).toEqual({
+      noModerationTalk: true, noQuitCelebration: true, softLanding: true, intoxicated: true, crisisActive: true, lowMoodCap: true,
+    });
+    expect(filterGuardrailsFor({ id: 'a', text: 'Big day.' })).toMatchObject({ lowMoodCap: false, crisisActive: false, softLanding: true, noQuitCelebration: true });
+    expect(filterGuardrailsFor({ id: 'a', text: 'One more stone.', requires: ['not_quiet_window'] })).toMatchObject({ noQuitCelebration: false });
+    expect(filterGuardrailsFor({ id: 'a', text: 'A new stone.', requires: ['not_soft_landing'] })).toMatchObject({ softLanding: false });
+    expect(filterGuardrailsFor({ id: 'a', text: '{n} days.', requires: ['n_plural'] })).toMatchObject({ softLanding: false });
+    expect(filterGuardrailsFor({ id: 'a', text: 'One day.', requires: ['n_singular'] })).toMatchObject({ softLanding: false });
+  });
+
+  it('agrees with the selector: a line is selectable in the state its guardrails describe, and in no stricter one', () => {
+    for (const { line } of ALL_LINES) {
+      const guardrails = filterGuardrailsFor(line);
+      const context: LineContext = {
+        stage: line.minStage ?? 1,
+        bucket: line.buckets?.[0] ?? 'evening',
+        hasReason: true,
+        n: requires(line).includes('n_singular') ? 1 : 5,
+        quiet: guardrails.softLanding,
+        lowMood: guardrails.lowMoodCap,
+        stopPraiseBlocked: guardrails.noQuitCelebration,
+        intoxicated: false,
+      };
+      expect({ id: line.id, selectable: isEligible(line, context) }).toEqual({ id: line.id, selectable: true });
+      if (!guardrails.softLanding) expect(isEligible(line, { ...context, quiet: true })).toBe(false);
+      if (!guardrails.lowMoodCap) expect(isEligible(line, { ...context, lowMood: true })).toBe(false);
+      if (!guardrails.noQuitCelebration) expect(isEligible(line, { ...context, stopPraiseBlocked: true })).toBe(false);
+    }
   });
 });

@@ -2,16 +2,19 @@
 // `seed XOR dayIndex`, capped by the same read-the-room rules as the mood engine, and ambience only.
 import * as fc from 'fast-check';
 
-import { MIN_VIGNETTES_PER_SPECIES, PET_MOODS, SPECIES_ORDER, STAGES, VIGNETTE_PROPS, VIGNETTE_SPOT_COUNT } from '@/contracts/constants';
+import { MIN_VIGNETTES_PER_SPECIES, PET_MOODS, SPECIES_ORDER, STAGES, TRAIL_STRUCTURES, VIGNETTE_PROPS, VIGNETTE_SPOT_COUNT } from '@/contracts/constants';
+import type { TrailStructureId } from '@/contracts/constants';
 import { mulberry32, xorSeed } from '@/contracts/ports/clock';
 import type { SelectVignetteInput } from '@/contracts/ports/rules';
 import { addDays, asIsoInstant, dayIndex } from '@/contracts/schemas/primitives';
 import { arbLocalDay, arbMood, arbStage } from '@/contracts/testing/arbitraries';
-import { CRISIS_ACTIVE, DAY0, NO_FLAGS, PAUSED, RED_TIER_QUIET_WINDOW, SOFT_LANDING } from '@/contracts/testing/fixtures';
+import { CRISIS_ACTIVE, DAY0, GREEN_NEW_USER, journeyState, NO_FLAGS, PAUSED, RED_TIER_QUIET_WINDOW, SOFT_LANDING } from '@/contracts/testing/fixtures';
 import type { MoodReport, SafetyFlags, TimeBucket } from '@/contracts/types';
 
+import labels from '../content/labels.json';
 import { petRules } from '../index';
 import { automaticPoseAllowed } from '../mood';
+import { PET_CONTENT_TEXTS } from '../texts';
 import { VIGNETTE_ROWS, vignetteOrder } from '../vignettes';
 
 const BUCKETS: readonly TimeBucket[] = ['morning', 'afternoon', 'evening', 'night'];
@@ -62,6 +65,81 @@ describe('vignette rows (content)', () => {
     }
   });
 
+  it('4.5 / 4.10: no caption names a Trail structure or the lantern string: a row cannot know what has been built yet', () => {
+    // `SelectVignetteInput` carries no show-up count, so a row can be shown beside a Haven with no structure at
+    // all (0 show-up days) at any stage: pre-install credit reaches stage 2 before the first check-in. A caption
+    // may name the prop drawn with it (a lantern, the watering can) and the habitat itself, never a structure.
+    const STRUCTURE_WORDS: Record<TrailStructureId, RegExp> = {
+      door_lantern: /\bdoor\b/i,
+      sprouting_planter: /\bplanters?\b|\bpots?\b|\bsprout/i,
+      sunrise_window: /\bwindows?\b|\bsunrise\b/i,
+      hammock_corner: /\bhammock/i,
+      stepping_stones: /\bstepping/i,
+      young_tree: /\btrees?\b/i,
+      bird_table: /\bbirds?\b/i,
+      bench: /\bbench/i,
+      skylight: /\bskylight/i,
+      little_bridge: /\bbridge/i,
+      herb_bed: /\bherbs?\b/i,
+      garden_gate: /\bgate\b|\bgarden\b/i,
+      lookout_perch: /\bperch|\blookout/i,
+      warm_stove: /\bstove/i,
+    };
+    // One pattern per structure of the contracts' table: a new structure does not compile without one.
+    expect(Object.keys(STRUCTURE_WORDS).sort()).toEqual(TRAIL_STRUCTURES.map((structure) => structure.id).sort());
+    for (const structure of TRAIL_STRUCTURES) {
+      // Each pattern really catches its own structure's name.
+      expect({ name: structure.name, caught: STRUCTURE_WORDS[structure.id].test(structure.name) }).toEqual({ name: structure.name, caught: true });
+    }
+    // The string of trail lanterns (one per show-up day), its lamps, and the year ring.
+    const LANTERN_STRING = /\blanterns\b|\b(trail|door) lantern|\blamps?\b|\byear ring|\bconstellation/i;
+    let checked = 0;
+    for (const species of SPECIES_ORDER) {
+      for (const row of VIGNETTE_ROWS[species]) {
+        const caption = row.caption ?? '';
+        for (const structure of TRAIL_STRUCTURES) {
+          if (STRUCTURE_WORDS[structure.id].test(caption)) throw new Error(`${row.id}: "${caption}" names the ${structure.name}, which exists only from ${structure.showUpDays} show-up days`);
+        }
+        if (LANTERN_STRING.test(caption)) throw new Error(`${row.id}: "${caption}" names the trail's lanterns, which exist only once there are show-up days`);
+        // A caption that mentions a lantern or the watering can has that prop drawn beside the pet.
+        if (/\blantern\b/i.test(caption)) expect({ id: row.id, prop: row.prop }).toEqual({ id: row.id, prop: 'lantern' });
+        if (/watering can/i.test(caption)) expect({ id: row.id, prop: row.prop }).toEqual({ id: row.id, prop: 'watering_can' });
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(90);
+    // The rows the review named, by what they say now.
+    const captionOf = (id: string): string | null | undefined => SPECIES_ORDER.flatMap((species) => VIGNETTE_ROWS[species]).find((row) => row.id === id)?.caption;
+    expect(captionOf('cairnlet.night_watch')).toBe('Keeping the lantern company.');
+    expect(captionOf('lullmere.watering')).toBe('A little water, poured slowly.');
+    expect(captionOf('cairnlet.can_fill')).toBe('Filled the watering can. Water is patient.');
+    expect(captionOf('duskloaf.watering_can')).toBe('Carried the watering can about. Looked busy.');
+  });
+
+  it('4.5 / 4.10: a hatchling with no show-up days is never shown a row about something the Haven does not have yet', () => {
+    // The Haven of a creature that has not checked in holds no structure and no lantern.
+    const haven = petRules.buildHavenView({
+      pet: { species: 'cairnlet', seed: 42, display: [null, null, null] }, journey: journeyState(GREEN_NEW_USER, { showUpDays: 0, trailStructures: [] }),
+      now: asIsoInstant('2027-03-07T09:00:00.000Z'), tzOffsetMin: 0, country: 'GB', daysAway: null, wayBackLanterns: 0, newDot: false, vignette: null, theme: 'light', reducedMotion: false,
+    });
+    expect(haven.structures).toEqual([]);
+    expect(haven.lanterns).toEqual({ lanterns: 0, weekLamps: 0, moonLamps: 0 });
+    const seen = new Set<string>();
+    for (const species of SPECIES_ORDER) {
+      for (const stage of [1, 2] as const) {
+        for (let d = 0; d < 120; d += 1) {
+          for (const timeBucket of BUCKETS) {
+            const vignette = petRules.selectVignette(pick({ species, stage, seed: 42, today: addDays(DAY0, d), timeBucket }));
+            if (vignette?.caption != null) seen.add(vignette.caption);
+          }
+        }
+      }
+    }
+    // Over 120 days every stage-1 and stage-2 row comes up; none of them speaks of a planter, a door, a window or the lantern string.
+    expect(seen.size).toBeGreaterThanOrEqual(80);
+    for (const caption of seen) expect(caption).not.toMatch(/planter|\bdoor\b|window|\blanterns\b|trail lantern/i);
+  });
+
   it('11.5 language rules: captions are short, plain, and say nothing a caption may not say', () => {
     const banned: readonly RegExp[] = [
       // Person-first, non-stigmatising.
@@ -101,6 +179,32 @@ describe('vignette rows (content)', () => {
     expect(total).toBeGreaterThanOrEqual(90);
     // The Cairnlet never uses an exclamation mark (4.2); nor does anyone else here.
     expect(VIGNETTE_ROWS.cairnlet.every((row) => !(row.caption ?? '').includes('!'))).toBe(true);
+  });
+
+  it('11.5: PET_CONTENT_TEXTS lists every caption and every label string of ./content, once each, for the cross-module content lint', () => {
+    const rows = SPECIES_ORDER.flatMap((species) => VIGNETTE_ROWS[species]);
+    const captions = PET_CONTENT_TEXTS.filter((entry) => entry.kind === 'vignette_caption');
+    expect(captions.map((entry) => entry.id)).toEqual(rows.map((row) => `vignette:${row.id}`));
+    expect(captions.map((entry) => entry.text)).toEqual(rows.map((row) => row.caption));
+    expect(captions.length).toBeGreaterThanOrEqual(3 * MIN_VIGNETTES_PER_SPECIES);
+    // Every string leaf of labels.json is listed, except the three list joiners (punctuation glue).
+    const leaves: string[] = [];
+    const walk = (value: unknown): void => {
+      if (typeof value === 'string') leaves.push(value);
+      else if (typeof value === 'object' && value !== null) Object.values(value).forEach(walk);
+    };
+    walk(labels);
+    const joiners = [labels.wearingPrefix, labels.listJoin, labels.listJoinLast];
+    const listed = PET_CONTENT_TEXTS.filter((entry) => entry.kind === 'label');
+    expect(listed.map((entry) => entry.text).sort()).toEqual(leaves.filter((leaf) => !joiners.includes(leaf)).sort());
+    expect(listed).toHaveLength(13);
+    expect(new Set(PET_CONTENT_TEXTS.map((entry) => entry.id)).size).toBe(PET_CONTENT_TEXTS.length);
+    expect(PET_CONTENT_TEXTS).toHaveLength(captions.length + listed.length);
+    for (const entry of PET_CONTENT_TEXTS) expect(entry.text.trim().length).toBeGreaterThan(3);
+    // The label words obey the same word rules as the captions (no stigma, risk, alcohol or needy-pet words).
+    for (const entry of listed) {
+      expect(entry.text).not.toMatch(/!|\bshould\b|\bdrink|\balcohol|\bsober|\bclean\b|\bstreak|\bfail|\bsad|\blonely|\bwaiting|\bmiss|\bneed|\bhungry|\bsick\b|\bsafe\b|\bfree\b/i);
+    }
   });
 
   it('4.10: every species has a row for every stage and time bucket, even under every cap', () => {

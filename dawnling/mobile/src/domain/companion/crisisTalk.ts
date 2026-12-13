@@ -1,13 +1,26 @@
 // R-CRISIS-TALK (spec 10.6): which plain-voice line answers a message while a crisis is active. Pure.
 //
-// Every text comes from the plain-voice lines handed in as data (shared/safety/plain-lines.json, owned by
-// domain-safety); this file holds ids and order only. A conversation never runs dry: when a follow-up deck
-// has been walked once it continues through its lines 3 onward, seeded, never repeating the line shown
-// immediately before, for as long as the person keeps writing.
+// Every text comes from plain-voice lines (shared/safety/plain-lines.json, [DRAFT-CLIN]); this file holds ids
+// and order only and writes no wording of its own. The lines handed in as data are used as given; a line they
+// lack comes from the copy of the same file that is bundled with the contracts, so a crisis message is always
+// answered with a signed-off line. A conversation never runs dry: when a follow-up deck has been walked once
+// it continues through its lines 3 onward, seeded, never repeating the line shown immediately before, for as
+// long as the person keeps writing.
+//
+// WHAT THE CALLER PASSES AS `recentLineIds` (the two uses need two lists; see contracts/ports/rules.ts):
+//   - `lineFor` (a device lexicon hit, R-CRISIS-TALK 1): the companion line ids of the CURRENT CHAT SESSION,
+//     most recent last. A category gets its `.first` line the first time it fires in a session.
+//   - `followUp` and the scripted companion's `reply` (no hit, R-CRISIS-TALK 3): the crisis line ids shown
+//     SINCE THE CRISIS FLAG WAS LAST SET, across chat-session boundaries, most recent last. An id of an older,
+//     cleared crisis must not be in it, or its deck is used. When the card was opened outside Talk (a check-in
+//     note, a reason or plan field), the caller makes the category visible by putting that category's `.first`
+//     id in the list (for example by appending the line as a template turn).
+//   Both accept a bounded list (the last 10 or more ids) and a de-duplicated one (`rememberLine`).
 import {
-  FIRST_LINE_ID_BY_CATEGORY, FOLLOW_UP_DECKS, FOLLOW_UP_DECK_BY_CATEGORY, GENERIC_SAFE_LINE_ID, MEDICAL_ROUTING_LINE_ID, RISK_CATEGORIES,
-  isEmergencyCategory,
+  FIRST_LINE_ID_BY_CATEGORY, FOLLOW_UP_DECKS, FOLLOW_UP_DECK_BY_CATEGORY, GENERIC_SAFE_LINE_ID, MEDICAL_ROUTING_LINE_ID, PlainLinesFileSchema,
+  RISK_CATEGORIES, isEmergencyCategory,
 } from '@/contracts/generated/protocol/safety';
+import bundledPlainLines from '@/contracts/generated/safety/plain-lines.json';
 import { mulberry32 } from '@/contracts/ports/clock';
 import type { CrisisLineFor } from '@/contracts/ports/rules';
 import type { FollowUpDeck, PlainLine, RiskCategory } from '@/contracts/types';
@@ -15,11 +28,23 @@ import type { FollowUpDeck, PlainLine, RiskCategory } from '@/contracts/types';
 /** A line as it is stored in a companion turn: the id and the exact text, placeholders unresolved. */
 export interface WireLine { lineId: string; wireText: string }
 
+/** The plain-voice lines bundled with the app: the contracts' generated copy of shared/safety/plain-lines.json. */
+export const BUNDLED_PLAIN_LINES: readonly PlainLine[] = PlainLinesFileSchema.parse(bundledPlainLines);
+
 const FOLLOW_UP_DECK_NAMES = Object.keys(FOLLOW_UP_DECKS) as FollowUpDeck[];
-/** The deck used when nothing in the chat says which card opened the crisis: its lines fit every emergency card. */
-export const DEFAULT_FOLLOW_UP_DECK: FollowUpDeck = 'emergency';
 /** R-CRISIS-TALK (4): once a deck has been walked, selection continues through its lines from this one on. */
 const EXHAUSTED_FROM_LINE = 3;
+
+/**
+ * R-CRISIS-TALK (3) when nothing says which card opened the crisis (the card came from a check-in note, a
+ * reason or plan field, or the chat was cleared): existing plain-voice lines that give no instruction tied to
+ * one category, walked in this order. Never the general emergency deck: its line 2 ("Is someone with you right
+ * now? If so, show them the card.") is unsafe after a violence card, where the person who is with them may be
+ * the danger, and its line 1 assumes a medical emergency. [DRAFT-CLIN]: the choice of ids is for the Clinical
+ * Safety Owner to confirm; the texts are theirs already.
+ */
+export const UNKNOWN_CATEGORY_LINE_IDS: readonly string[] = ['violence.follow.1', 'self_harm.follow.3', 'self_harm.follow.7', 'self_harm.follow.1'];
+const isNeutralLine = (lineId: string): boolean => UNKNOWN_CATEGORY_LINE_IDS.includes(lineId);
 
 export interface PlainLineIndex {
   get(lineId: string): PlainLine | null;
@@ -45,6 +70,12 @@ export function indexPlainLines(lines: readonly PlainLine[]): PlainLineIndex {
   };
 }
 
+const BUNDLED_INDEX = indexPlainLines(BUNDLED_PLAIN_LINES);
+const bundledGenericSafe = BUNDLED_INDEX.get(GENERIC_SAFE_LINE_ID);
+// A build error, like a malformed line deck: the first test that loads this file fails.
+if (bundledGenericSafe === null) throw new TypeError(`plain-lines.json: the line ${GENERIC_SAFE_LINE_ID} is missing`);
+const LAST_RESORT: PlainLine = bundledGenericSafe;
+
 /** The follow-up deck a crisis line belongs to or opens, or null for any other id. */
 export function followUpDeckOfLine(lineId: string): FollowUpDeck | null {
   for (const deck of FOLLOW_UP_DECK_NAMES) if (lineId.startsWith(FOLLOW_UP_DECKS[deck].prefix)) return deck;
@@ -54,23 +85,26 @@ export function followUpDeckOfLine(lineId: string): FollowUpDeck | null {
 
 /**
  * "The follow-up deck named by the latest crisis line id in `recentLineIds`" (contracts, R-CRISIS-TALK 3):
- * the deck of the category that opened the crisis, as far as this chat shows it.
+ * the deck of the category that opened the crisis, as far as the ids show it, or null when they do not. The
+ * lines of UNKNOWN_CATEGORY_LINE_IDS name no deck: they are what is shown while the category is unknown.
  */
-export function activeFollowUpDeck(recentLineIds: readonly string[]): FollowUpDeck {
+export function activeFollowUpDeck(recentLineIds: readonly string[]): FollowUpDeck | null {
   for (let i = recentLineIds.length - 1; i >= 0; i -= 1) {
+    if (isNeutralLine(recentLineIds[i])) continue;
     const deck = followUpDeckOfLine(recentLineIds[i]);
     if (deck !== null) return deck;
   }
-  return DEFAULT_FOLLOW_UP_DECK;
+  return null;
 }
 
 /**
  * The next line of a follow-up deck (R-CRISIS-TALK 3 and 4), given the ids already shown (most recent last).
- * Works from the ids alone, so it gives the same answer whether the caller keeps every id of the session or
- * only the latest of each (`rememberLine`).
+ * Works from the ids alone, so it gives the same answer whether the caller keeps every id, only the latest of
+ * each (`rememberLine`), or the last ten.
  *   - While the deck is being walked for the first time: the line after the latest one used.
  *   - After that: lines 3 onward, picked with the seeded PRNG among those not used most recently (the more
- *     recent half is set aside), so no line follows itself and the deck never restarts at line 1.
+ *     recent half is set aside), so no line follows itself and the deck never restarts at line 1. A deck with
+ *     fewer than two lines from line 3 on goes round all of its lines instead.
  */
 export function nextFollowUp(lines: readonly PlainLine[], recentLineIds: readonly string[], seed: number): PlainLine | null {
   if (lines.length === 0) return null;
@@ -82,7 +116,7 @@ export function nextFollowUp(lines: readonly PlainLine[], recentLineIds: readonl
   const laterLineUsed = lines.slice(latest + 1).some((line) => usedSet.has(line.id));
   if (latest < lines.length - 1 && !laterLineUsed) return lines[latest + 1];
 
-  const tail = lines.length >= EXHAUSTED_FROM_LINE ? lines.slice(EXHAUSTED_FROM_LINE - 1) : lines;
+  const tail = lines.length > EXHAUSTED_FROM_LINE ? lines.slice(EXHAUSTED_FROM_LINE - 1) : lines;
   const tailIds = new Set(tail.map((line) => line.id));
   const recentTail: string[] = [];
   for (let i = used.length - 1; i >= 0 && recentTail.length < Math.ceil(tail.length / 2); i -= 1) {
@@ -96,50 +130,76 @@ export function nextFollowUp(lines: readonly PlainLine[], recentLineIds: readonl
 }
 
 const wire = (line: PlainLine): WireLine => ({ lineId: line.id, wireText: line.text });
+const EMERGENCY_DECK_FIRST_IDS: readonly string[] = RISK_CATEGORIES
+  .filter((category) => isEmergencyCategory(category) && FOLLOW_UP_DECK_BY_CATEGORY[category] === 'emergency')
+  .map((category) => FIRST_LINE_ID_BY_CATEGORY[category]);
+
+/**
+ * Has this emergency category already had its `.first` line, as far as the ids show? The `.first` id itself,
+ * or a line of the category's own follow-up deck: a caller that keeps only its last ten ids loses the
+ * `.first` id while the person keeps disclosing, and the opening line must still not come back (R-CRISIS-TALK
+ * 1). The general emergency deck is shared by three categories, so its lines count only when the ids no
+ * longer show which category opened it: no `.first` line of the three is left, or follow-up lines stand
+ * before the oldest one that is (so an earlier `.first` has been dropped from the list).
+ */
+function hasFired(category: RiskCategory, deck: FollowUpDeck, recentLineIds: readonly string[]): boolean {
+  if (recentLineIds.includes(FIRST_LINE_ID_BY_CATEGORY[category])) return true;
+  const prefix = FOLLOW_UP_DECKS[deck].prefix;
+  const isDeckLine = (id: string): boolean => id.startsWith(prefix) && !isNeutralLine(id);
+  if (deck !== 'emergency') return recentLineIds.some(isDeckLine);
+  const oldestFirst = recentLineIds.findIndex((id) => EMERGENCY_DECK_FIRST_IDS.includes(id));
+  return (oldestFirst === -1 ? recentLineIds : recentLineIds.slice(0, oldestFirst)).some(isDeckLine);
+}
 
 export interface CrisisLines {
-  /** R-CRISIS-TALK (1): the line for a device lexicon hit. */
+  /** R-CRISIS-TALK (1): the line for a device lexicon hit. `recentLineIds`: this chat session's companion line ids. */
   lineFor: CrisisLineFor;
-  /** R-CRISIS-TALK (3): the next follow-up line for a message with no hit while the crisis flag is set. */
+  /**
+   * R-CRISIS-TALK (3): the next follow-up line for a message with no hit while the crisis flag is set.
+   * `recentLineIds`: the crisis line ids shown since the flag was last set, across chat sessions.
+   */
   followUp(recentLineIds: readonly string[], seed: number): WireLine;
-  /** The medical-routing line (10.7), or the fallback when the data lacks it. */
+  /** The medical-routing line (10.7). */
   medicalRouting(): WireLine;
-  /** The generic safe line (10.6), or the fallback when the data lacks it. */
+  /** The generic safe line (10.6). */
   genericSafe(): WireLine;
 }
 
 /**
- * The plain-voice selector over one set of lines. `fallback` is returned only when the data has no usable
- * line at all (an empty or incomplete plain-lines file), so that a crisis message is never left unanswered.
+ * The plain-voice selector over one set of lines. A line or deck that `plainLines` lacks is taken from
+ * `bundled` (by default the bundled plain-lines.json), so no answer ever needs wording from anywhere else.
  */
-export function createCrisisLines(plainLines: readonly PlainLine[], fallback: WireLine): CrisisLines {
-  const index = indexPlainLines(plainLines);
+export function createCrisisLines(plainLines: readonly PlainLine[], bundled: readonly PlainLine[] = BUNDLED_PLAIN_LINES): CrisisLines {
+  const given = indexPlainLines(plainLines);
+  const backup = bundled === BUNDLED_PLAIN_LINES ? BUNDLED_INDEX : indexPlainLines(bundled);
+  const lineOf = (lineId: string): PlainLine | null => given.get(lineId) ?? backup.get(lineId);
   const byId = (lineId: string): WireLine | null => {
-    const line = index.get(lineId);
+    const line = lineOf(lineId);
     return line === null ? null : wire(line);
   };
-  const genericSafe = (): WireLine => byId(GENERIC_SAFE_LINE_ID) ?? fallback;
-  const fromDeck = (deck: FollowUpDeck, recentLineIds: readonly string[], seed: number): WireLine | null => {
-    const next = nextFollowUp(index.followUps(deck), recentLineIds, seed);
-    return next === null ? null : wire(next);
+  const deckOf = (deck: FollowUpDeck): readonly PlainLine[] => (given.followUps(deck).length > 0 ? given.followUps(deck) : backup.followUps(deck));
+  const genericSafe = (): WireLine => byId(GENERIC_SAFE_LINE_ID) ?? wire(LAST_RESORT);
+  const next = (lines: readonly PlainLine[], recentLineIds: readonly string[], seed: number): WireLine | null => {
+    const line = nextFollowUp(lines, recentLineIds, seed);
+    return line === null ? null : wire(line);
   };
+  /** The lines used while the category is unknown, in their order; a line the data lacks is left out. */
+  const neutralLines = (): PlainLine[] => UNKNOWN_CATEGORY_LINE_IDS.map(lineOf).filter((line): line is PlainLine => line !== null);
   return {
     lineFor({ category, recentLineIds, seed }: { category: RiskCategory; recentLineIds: readonly string[]; seed: number }): WireLine {
-      const firstId = FIRST_LINE_ID_BY_CATEGORY[category];
-      const first = byId(firstId);
-      // The first line the first time the category fires in a chat session...
-      if (first !== null && !recentLineIds.includes(firstId)) return first;
-      // ...then that category's follow-up deck, so the same opening line is never repeated back.
-      if (isEmergencyCategory(category)) {
-        const next = fromDeck(FOLLOW_UP_DECK_BY_CATEGORY[category], recentLineIds, seed);
-        if (next !== null) return next;
-      }
+      const first = byId(FIRST_LINE_ID_BY_CATEGORY[category]);
       // A category without a follow-up deck (drinking now, drink-driving, minor signal) has one line: its safety message.
-      return first ?? genericSafe();
+      if (!isEmergencyCategory(category)) return first ?? genericSafe();
+      const deck = FOLLOW_UP_DECK_BY_CATEGORY[category];
+      // The first line the first time the category fires in a chat session...
+      if (first !== null && !hasFired(category, deck, recentLineIds)) return first;
+      // ...then that category's follow-up deck, so the same opening line is never repeated back.
+      return next(deckOf(deck), recentLineIds, seed) ?? first ?? genericSafe();
     },
     followUp(recentLineIds, seed) {
       const active = activeFollowUpDeck(recentLineIds);
-      return fromDeck(active, recentLineIds, seed) ?? fromDeck(DEFAULT_FOLLOW_UP_DECK, recentLineIds, seed) ?? genericSafe();
+      const fromDeck = active === null ? null : next(deckOf(active), recentLineIds, seed);
+      return fromDeck ?? next(neutralLines(), recentLineIds, seed) ?? genericSafe();
     },
     medicalRouting: () => byId(MEDICAL_ROUTING_LINE_ID) ?? genericSafe(),
     genericSafe,

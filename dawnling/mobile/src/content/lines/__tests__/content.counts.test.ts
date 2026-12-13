@@ -78,6 +78,6 @@ describe('content.counts: line decks (9.10)', () => {
   });
 
   it('the fixed lines are single lines', () => {
-    for (const name of ['identity', 'session_disclosure', 'quiet_keepsake', 'logged', 'plain_fallback'] as const) expect(SHARED_DECKS[name]).toHaveLength(1);
+    for (const name of ['identity', 'session_disclosure', 'quiet_keepsake', 'logged'] as const) expect(SHARED_DECKS[name]).toHaveLength(1);
   });
 });

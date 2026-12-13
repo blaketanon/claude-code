@@ -5,13 +5,16 @@
 //
 //   import copy from '@/content/copy/lapse.json';          // a feature reads its own file
 //   import { fillSlots, countForm } from '@/content/copy';  // and fills the slots
+//   import { stillYoursRows, stretchCaption } from '@/content/copy';   // where a rule decides what is shown
 //
 // HOW THE FILES ARE KEYED
 //   - Grouped by screen or step, then one key per string. Chips and answers are keyed by the value the
 //     contracts give them (a `TriggerTag`, a `MoodReport`, a `GoalMode`, an `OfferId`, a `HomeCardKind`, a
 //     `PromptId`, a result `reason`, a TEST_IDS suffix such as 'not-quite'), so `copy.x[value]` is the label.
 //   - A string that depends on a count is an object with `one` and `other` (and `zero` where a bare zero must
-//     not be shown): pick the key with `countForm(n, forms)`, then fill `{n}`.
+//     not be shown): pick the key with `countForm(n, forms)`, then fill `{n}`. A count string that stays a
+//     plain string is one whose wording does not change with the number ("Check-ins: {n}"). No `zero` form
+//     does not always mean a 0 may be shown: the lapse lists leave the row out instead (see below).
 //   - A script or an ordered list is an array of strings, in the order it is shown.
 //   - Every value is a string, an array of strings or a nested object: the `CopyFile` shape. No number, no
 //     boolean, no null.
@@ -35,7 +38,8 @@
 //                sosOffer, tellSomeone, smallThings, readReason, threeBreaths, planFollowUp, bodyCheck, done
 //   ceremony     stretch, quiet (R-KEEP-2), held (R-CER-2), trail, mark, wayBack
 //   haven        display, wardrobe, unlocks, bond, howGrows, trail, yearRing, found
-//   lapse        thanks, stillYours, cutBack (the lower key), debrief, kindThing, companionOffer, close, tonight
+//   lapse        thanks, stillYours, cutBack (the lower key; both lists are built by `stillYoursRows` /
+//                `cutBackStillYoursRows`), debrief, kindThing, companionOffer, close, tonight
 //   sos          entry, pacer, chrome, tools, one group per tool (rideWave, delay, reasons, reachPerson,
 //                playForward, halt, leaveSituation), reRate, close
 //   help         rows, region, topics.names[HelpTopic], signs, showSomeone, linkOut
@@ -43,7 +47,8 @@
 //                SafetyPlan], learn.topics[KitLearnTopic]
 //   journey      counters, last30Strip, trailMap, calendar (dayDetail, correct, dateUnsure), marks, start
 //   reflection   postcard, summary, prompts, goalReview, offer, dueItems, reward, contentDrop
-//   shelf        sections, tally, captions[KeepsakeKind], caption, words, hide, win, postcard, anniversary
+//   shelf        sections, tally, captions[KeepsakeKind] (and captions.stretch_quiet, see below), caption, words,
+//                hide, win, postcard, anniversary
 //   returning    welcomeBack, catchUp, startFresh, breakComplete
 //   talk         input, chips, offers[UiIntent], crisis, scriptedNote, aiConsent (what the consent screen needs
 //                beyond disclosures.json: the phrases set in bold, the 13.5 footnote)
@@ -54,6 +59,21 @@
 //   shell        tabs, notFound
 //   The safety check, the three choices, the result cards, the Getting-ready card, the cut-back guidance and
 //   the offer labels are domain-safety's, in content/safety/copy/ (see COPY_FILES).
+//
+// THREE PLACES WHERE THE NUMBER OR THE REGION DECIDES WHAT IS SHOWN
+//   - lapse.stillYours.items and lapse.cutBack.items ("What's still yours", 5.3 step 3: "no zero"). A row
+//     whose number is 0 is LEFT OUT: a count that has not started is not something the user still has, and a
+//     drink reported in the first days would otherwise print "Longest stretch: 0 days". Build the list with
+//     `stillYoursRows` / `cutBackStillYoursRows`, which do that; do not fill `marks`, `longest`, `allTogether`
+//     or `onPlan` by hand.
+//   - shelf.captions.stretch counts days in a row. For a user with `withdrawalRisk` a stretch keepsake shows
+//     shelf.captions.stretch_quiet instead ("A keepsake for the shelf.", R-KEEP-2): their alcohol-free counts
+//     appear only in Journey (5.1) and a keepsake never counts their stop (10.12). The `Keepsake` type has no
+//     quiet marker, so the rule follows the flag as it stands today: `stretchCaption(days, withdrawalRisk)`.
+//     In the same way a quiet ceremony shows ceremony.quiet.line and nothing else, never ceremony.stretch.days.
+//   - kit.safetyPlan.helpAbove sits over the rows the screen resolves through the safety kit (10.11): the
+//     crisis line or [Find a helpline], the emergency number or "Dial your local emergency number". No copy
+//     string promises one of them, because a region may have neither (ZZ).
 //
 // TWO FILES ARE TYPED BY THE CONTRACTS
 //   ui.json            `UiKitCopy`: the strings of the ui-kit components; the shell passes it in as `ports.copy`.
@@ -246,4 +266,67 @@ export function countForm(n: number, forms: CountForms): string {
   if (n === 0 && forms.zero !== undefined) return forms.zero;
   if (n === 1 && forms.one !== undefined) return forms.one;
   return forms.other;
+}
+
+/** A row that carries a count is shown only once the count has started: nothing for 0 (5.3 step 3, "no zero"). */
+function countedRow(n: number, row: string): string[] {
+  return n > 0 ? [row] : [];
+}
+
+/** What the "What's still yours" list is filled from (5.3 step 3). */
+export interface StillYoursValues {
+  /** The companion's name. */
+  name: string;
+  /** The stage, 1 to 5. */
+  stage: number;
+  /** Marks filled, of 9. */
+  marks: number;
+  /** Longest stretch, in days. */
+  longest: number;
+  /** All-together alcohol-free days. */
+  allTogether: number;
+}
+
+/**
+ * The rows of "What's still yours" (lapse.stillYours.items), filled and in the order of 5.3 step 3. A row
+ * whose number is 0 is left out, so a drink reported in the first days never shows a zero.
+ */
+export function stillYoursRows(values: StillYoursValues): string[] {
+  const { items } = lapse.stillYours;
+  return [
+    fillSlots(items.companion, { name: values.name, n: values.stage }),
+    ...countedRow(values.marks, fillSlots(items.marks, { m: values.marks })),
+    items.haven,
+    ...countedRow(values.longest, fillSlots(countForm(values.longest, items.longest), { x: values.longest })),
+    ...countedRow(values.allTogether, fillSlots(items.allTogether, { y: values.allTogether })),
+  ];
+}
+
+/** What the cut-back form of the list is filled from: no chapter language, so no stretch. */
+export interface CutBackStillYoursValues {
+  name: string;
+  stage: number;
+  marks: number;
+  /** Days on plan, all together. */
+  onPlan: number;
+}
+
+/** The rows of the cut-back form (lapse.cutBack.items), filled and in order; a row whose number is 0 is left out. */
+export function cutBackStillYoursRows(values: CutBackStillYoursValues): string[] {
+  const { items } = lapse.cutBack;
+  return [
+    fillSlots(items.companion, { name: values.name, n: values.stage }),
+    ...countedRow(values.marks, fillSlots(items.marks, { m: values.marks })),
+    items.haven,
+    ...countedRow(values.onPlan, fillSlots(items.onPlan, { n: values.onPlan })),
+  ];
+}
+
+/**
+ * The default caption of a stretch keepsake on the shelf. While `withdrawalRisk` holds it is the one neutral
+ * line of R-KEEP-2 and carries no number; otherwise it is the count of days in a row.
+ */
+export function stretchCaption(days: number, withdrawalRisk: boolean): string {
+  if (withdrawalRisk) return shelf.captions.stretch_quiet;
+  return fillSlots(countForm(days, shelf.captions.stretch), { n: days });
 }

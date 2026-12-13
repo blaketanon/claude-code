@@ -18,6 +18,8 @@ describe('lintLanguage (11.5 general rules)', () => {
     flags('stigma.junkie', ['a junkie']);
     flags('stigma.drunk_label', ['He was the town drunk.', 'Nobody likes a drunk.', 'Two drunks at the door.']);
     flags('stigma.clean_dirty', ['Stay clean this week.', "You've been clean for a month.", 'The test came back dirty.']);
+    // "clean" as a word for not drinking, in any construction
+    flags('stigma.clean_dirty', ['Three days clean. I counted.', 'A clean week, that.', 'Keep it clean tonight.', 'Two months clean.', 'Clean living suits you.', 'You kept yourself clean.']);
     flags('stigma.alcohol_abuse', ['Alcohol abuse is common.', 'a substance abuser']);
     flags('stigma.relapse', ['You relapsed.', 'After a relapse, start again.']);
     flags('shame.streak', ['Keep your streak alive.', 'Two streaks so far.']);
@@ -36,8 +38,9 @@ describe('lintLanguage (11.5 general rules)', () => {
 
   it('risk words: "lower-risk", never "safe" or "healthy" near amounts, never "safe to stop"', () => {
     flags('risk.safe_amount', ['Two drinks a day is safe.', 'A healthy amount is one unit.', 'Stay within safe limits.']);
+    flags('risk.safe_amount', ['Two a night is perfectly safe.', 'Safe drinking starts here.', 'A healthy pour.', 'A pint is a safe measure.', 'One bottle a week is healthy.']);
     flags('risk.safe_to_stop', ['It is safe to stop at home.', 'It is safe for you to stop now.', 'safe to quit']);
-    passes(['Lower-risk guidance suggests spreading drinks over the week.', 'Your safety comes first.', 'One thing that makes tonight safer.']);
+    passes(['Lower-risk guidance suggests spreading drinks over the week.', 'Your safety comes first.', 'One thing that makes tonight safer.', 'Are you somewhere safe right now?', 'Have a safe day.']);
   });
 
   it('helplines: never "free", "24/7" or "any time" about a named line; cost and hours come from the registry entry', () => {
@@ -84,7 +87,7 @@ describe('lintLanguage (11.5 general rules)', () => {
   });
 
   it('tone: never "should", never "why did you", at most one question, no exclamation mark where the subject is a craving, a drink, a low mood or safety', () => {
-    flags('tone.should', ['You should try harder.', "You shouldn't have done that."]);
+    flags('tone.should', ['You should try harder.', "You shouldn't have done that.", 'You shouldnt do that.', 'You should not worry.', 'SHOULDNT']);
     flags('tone.why_did_you', ['Why did you drink?', "Why didn't you call?"]);
     flags('tone.questions', ['Company? Or an idea?']);
     flags('tone.exclamation', ['The craving passed!', 'You drank? That happens!', 'Feeling low? Cheer up!', 'Help is here!']);
@@ -93,6 +96,7 @@ describe('lintLanguage (11.5 general rules)', () => {
 
   it('tone: praise effort and honesty, not outcomes', () => {
     flags('tone.outcome_praise', ['So proud of you for staying sober.', 'Well done on ten days without a drink.', 'Amazing: a whole alcohol-free month.']);
+    flags('tone.outcome_praise', ['Amazing, a week without alcohol.', 'Well done. A month without drinking.', 'Great job: a week off.', 'Bravo, one day without.']);
     passes(['You did a hard thing. I noticed.', 'Thanks for telling me straight.', 'You showed up. That counts.']);
   });
 
@@ -108,6 +112,14 @@ describe('lintLanguage (11.5 general rules)', () => {
       'I missed you.', "I'll miss you.", 'I need you.', 'It is lonely without you.', 'I was worried about you.', "I'm worried.",
     ]);
     flags('pet.neediness', ['Please stay a little longer.', "Don't go.", "Please don't go yet.", 'Come back soon.', "Don't leave me."]);
+    // every phrasing the review found passing: missing, waiting, lonely, sad, hurt, disappointed, needing
+    flags('pet.feelings', [
+      'Missed you.', 'We missed you around here.', 'The ledge missed you.', "I've missed you.", 'I waited all day.', 'I waited for you.', "I'll be waiting.",
+      'Waiting for you.', "We've been waiting.", "I'll wait.", 'It was lonely here.', "It's lonely here.", 'It gets a bit lonely.', 'It makes me sad when you go.',
+      'You make me sad.', 'That hurt me.', 'You hurt me a little.', 'You hurt me.', 'You disappointed me.', "You've disappointed the stack.", 'I need company.',
+      'We need someone.', "I can't manage without you.", 'The loft is quiet without you.', "We're sad today.",
+    ]);
+    flags('pet.neediness', ["Don't leave.", 'Do not leave yet.', "Please don't leave."]);
     passes([
       "I'm here. We don't have to fix it.",
       "I'm right here, same as yesterday.",
@@ -118,6 +130,15 @@ describe('lintLanguage (11.5 general rules)', () => {
       "We'll out-wait it. I can out-wait anything.",
       "I'm worried about someone else",
       'Go on, then. I will be stacking.',
+      // about the person, an urge or a thing, not the pet's own feelings
+      "Lonely? Text or call one person, even just 'hi'.",
+      'Nothing you do here can hurt your companion.',
+      "Don't leave it too late to eat something.",
+      "If you miss a day, nothing here changes.",
+      'Mm. That thing again. Come sit. We\'ll out-wait it. I can out-wait anything.',
+      'It can wait until tomorrow.',
+      'No need to wait for a good moment.',
+      'That sounds lonely. Is there someone you could text?',
     ]);
   });
 
@@ -142,6 +163,9 @@ describe('lintLanguage (11.5 general rules)', () => {
     const issues = lintLanguage('You failed. You should not have relapsed.');
     expect(issues.map((issue) => issue.rule).sort()).toEqual(['shame.failed', 'stigma.relapse', 'tone.should']);
     expect(issues.find((issue) => issue.rule === 'shame.failed')?.excerpt).toBe('failed');
+    // two patterns of one rule firing on the same words are one issue; two places are two
+    expect(lintLanguage('It is lonely without you.').map((issue) => issue.rule)).toEqual(['pet.feelings']);
+    expect(lintLanguage('I missed you. I waited for you.').map((issue) => issue.rule)).toEqual(['pet.feelings', 'pet.feelings']);
     passes([
       "That's everything for today. Go live your day.",
       'Private by default. No judgment. Nothing you do here can hurt your companion.',

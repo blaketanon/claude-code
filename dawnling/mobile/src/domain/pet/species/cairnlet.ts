@@ -226,8 +226,8 @@ function body(ctx: DrawContext): Shape[] {
     ...markShapes(
       ctx.geometry.marks,
       ctx.marks,
-      (at, i) => [circle(`mark-${i + 1}`, 'mark', at.x, at.y, markRadius, { fill: ctx.accent, stroke: mix(ctx.accent, C.features, 0.5), strokeWidth: ctx.line(0.8) })],
-      (at, i) => [circle(`mark-${i + 1}`, 'mark', at.x, at.y, markRadius * 0.72, { stroke: stage >= 3 ? C.mossLight : C.outlineLight, strokeWidth: ctx.line(0.9), strokeOpacity: 0.55 })]
+      (at, part) => [circle(part, 'mark', at.x, at.y, markRadius, { fill: ctx.accent, stroke: mix(ctx.accent, C.features, 0.5), strokeWidth: ctx.line(0.8) })],
+      (at, part) => [circle(part, 'mark', at.x, at.y, markRadius * 0.72, { stroke: stage >= 3 ? C.mossLight : C.outlineLight, strokeWidth: ctx.line(0.9), strokeOpacity: 0.55 })]
     ),
     ...freckleShapes(ctx.geometry.freckles, ctx.freckles, 1.7, { fill: C.features, fillOpacity: 0.32 })
   );

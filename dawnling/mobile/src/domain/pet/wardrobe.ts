@@ -16,7 +16,11 @@ export type WearableId = (typeof WEARABLE_IDS)[number];
 /** The level-10 "Dawn" accent palette: not a worn item, but it travels in `wearing` and changes the accent. */
 export const PALETTE_DAWN_ID = 'palette_dawn';
 
-/** Where an item sits: two items in one place cannot be worn together. */
+/**
+ * Where an item sits. Two items in one place cannot be DRAWN together: both scarves hang from the same neck
+ * anchors and both hats from the same hat anchor, so the second would be painted exactly over the first.
+ * See `wornItems`.
+ */
 export const WEARABLE_SLOT: Record<WearableId, 'neck' | 'head' | 'hand'> = {
   scarf_teal: 'neck', scarf_plum: 'neck', scarf_sun: 'neck', leaf_cap: 'head', knitted_hat: 'head', carried_object: 'hand',
 };
@@ -33,8 +37,14 @@ export function isWearableId(id: string): id is WearableId {
 }
 
 /**
- * What is actually worn: known items only, each once, one per place, and no more than the stage allows
- * (4.9: none at stage 1, one until stage 4, two after). The drawing and the accessible label both use this.
+ * What is actually worn, in the order chosen: known items only, each once, and no more than the stage allows
+ * (4.9: none at stage 1, one until stage 4, two after).
+ *
+ * ONE RULE HERE IS NOT IN SPEC 4.9: at most one item per place (neck / head / hand). When `wearing` holds two
+ * items for one place, the first is kept and the later one is left out, without an error. It exists because
+ * the art has one anchor per place; without it the label would name an item nobody can see. A wardrobe
+ * screen should offer one item per place (`WEARABLE_SLOT`) or treat the `wearing` that `buildView` returns
+ * as what is worn. The drawing and the accessible label both use this list, so they always agree.
  */
 export function wornItems(wearing: readonly string[], stage: Stage): WearableId[] {
   const limit = WEARABLE_LIMIT[stage];

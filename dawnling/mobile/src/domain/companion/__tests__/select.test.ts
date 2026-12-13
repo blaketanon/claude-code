@@ -56,6 +56,18 @@ describe('isEligible: the constraints of 9.10', () => {
     expect(isEligible(untagged, { ...OPEN, n: 0 })).toBe(false);
   });
 
+  it('a count spelt out in an n_singular or n_plural line is a count too: never during soft landing, even without the tag', () => {
+    const spelt = line('a', 'You came by. One day of that, and there is something new.', { requires: ['n_singular'] });
+    expect(isEligible(spelt, { ...OPEN, n: 1 })).toBe(true);
+    expect(isEligible(spelt, { ...OPEN, n: 1, quiet: true })).toBe(false);
+    const twice = line('b', 'Two days of turning up.', { requires: ['n_plural'] });
+    expect(isEligible(twice, { ...OPEN, n: 2, quiet: true })).toBe(false);
+    // a singular line that names no number is still usable in a quiet state, and an ordinary line may say "one"
+    const plain = line('c', 'Something new by the path. You showed up. That built it.', { requires: ['n_singular'] });
+    expect(isEligible(plain, { ...OPEN, n: 1, quiet: true })).toBe(true);
+    expect(isEligible(line('d', 'One stone at a time.'), { ...OPEN, quiet: true })).toBe(true);
+  });
+
   it('stage and time of day', () => {
     const grown = line('a', 'The stack is tall.', { minStage: 3 });
     const small = line('b', 'I am small.', { maxStage: 2 });

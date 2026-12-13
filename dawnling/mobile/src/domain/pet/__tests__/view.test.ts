@@ -8,7 +8,7 @@ import labels from '../content/labels.json';
 import { buildPetDrawing } from '../drawing';
 import { petRules } from '../index';
 import { petLabel, podLabel, wearableLabel } from '../view';
-import { WEARABLE_IDS } from '../wardrobe';
+import { isWearableId, WEARABLE_IDS, WEARABLE_SLOT } from '../wardrobe';
 
 const pet = (species: SpeciesId, wearing: string[] = [], name = SPECIES[species].defaultPetName): { species: SpeciesId; name: string; seed: number; wearing: string[] } => ({
   species, name, seed: 123456789, wearing,
@@ -72,6 +72,31 @@ describe('buildView and the accessible label', () => {
     expect(petLabel({ name: 'Pebb', species: 'cairnlet', stage: 4, mood: 'joyful', worn: ['scarf_teal', 'knitted_hat', 'carried_object'] })).toBe(
       'Pebb the Cairnlet, stage 4 of 5 (Keeper), looking joyful, wearing a plain scarf, a knitted hat and a tiny lantern'
     );
+  });
+
+  it('4.9, and one rule beyond it: `wearing` in the view is what is actually worn (stage limit, then one item per place), and the label names only that', () => {
+    const built = (stage: Stage, wearing: string[]): { wearing: string[]; label: string } => {
+      const view = petRules.buildView({ pet: pet('cairnlet', wearing), stage, marks: 0, mood: 'content', theme: 'light', reducedMotion: true });
+      return { wearing: view.wearing, label: view.a11yLabel.split('looking content')[1] };
+    };
+    // The stage limit of 4.9: none, one, one, two, two.
+    expect(STAGES.map((stage) => built(stage, ['scarf_teal', 'knitted_hat', 'carried_object']).wearing.length)).toEqual([0, 1, 1, 2, 2]);
+    // Beyond 4.9: two items for the same place are not both worn; the first chosen stays, and the label says so.
+    expect(built(4, ['scarf_teal', 'scarf_plum'])).toEqual({ wearing: ['scarf_teal'], label: ', wearing a plain scarf' });
+    expect(built(5, ['leaf_cap', 'knitted_hat'])).toEqual({ wearing: ['leaf_cap'], label: ', wearing a leaf cap' });
+    expect(built(5, ['scarf_plum', 'scarf_sun', 'knitted_hat'])).toEqual({ wearing: ['scarf_plum', 'knitted_hat'], label: ', wearing a plum scarf and a knitted hat' });
+    // The places are data a wardrobe screen can read: every wearable has exactly one.
+    expect(WEARABLE_SLOT).toEqual({ scarf_teal: 'neck', scarf_plum: 'neck', scarf_sun: 'neck', leaf_cap: 'head', knitted_hat: 'head', carried_object: 'hand' });
+    // Nothing the view lists is ever undrawn, and nothing drawn is unlisted.
+    for (const species of SPECIES_ORDER) {
+      for (const stage of STAGES) {
+        for (const wearing of [['scarf_teal', 'scarf_plum'], ['leaf_cap', 'knitted_hat', 'scarf_sun'], ['carried_object', 'carried_object', 'scarf_teal']]) {
+          const view = petRules.buildView({ pet: pet(species, wearing), stage, marks: 0, mood: 'content', theme: 'light', reducedMotion: true });
+          expect(buildPetDrawing(view).worn).toEqual(view.wearing);
+          expect(new Set(view.wearing.filter(isWearableId).map((id) => WEARABLE_SLOT[id])).size).toBe(view.wearing.length);
+        }
+      }
+    }
   });
 
   it('buildView copies species, stage, mood, seed, theme and reducedMotion, and clamps marks to 0..9', () => {

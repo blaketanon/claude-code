@@ -31,16 +31,27 @@ export function freckleShapes(anchors: readonly Point[], chosen: readonly number
 }
 
 /**
- * The nine marks. A filled mark is drawn by `filled`; one that is still to come is a quiet socket drawn by
- * `socket`, so the creature always shows where its marks will be without ever looking emptied (they only fill).
+ * The part name of the n-th mark (n = 1..9). A FILLED mark is `mark-n`; one still to come is `mark-n-socket`.
+ * The name is the only thing that says which is which without knowing a species' paint, so it is decided
+ * here, once, and never by a species file. Extra shapes of a filled mark take the name as a prefix
+ * (`mark-n-glint`, `mark-n-glow`).
+ */
+export function markPart(n: number, filled: boolean): string {
+  return filled ? `mark-${n}` : `mark-${n}-socket`;
+}
+
+/**
+ * The nine marks (R-MARK-1, 4.4): the first `filledCount` anchors, in anchor order, are drawn by `filled`; each
+ * of the rest is a quiet socket drawn by `socket`, so the creature always shows where its marks will be without
+ * ever looking emptied (they only fill). Each callback is handed the part name its main shape must carry.
  */
 export function markShapes(
   anchors: readonly Point[],
   filledCount: number,
-  filled: (at: Point, index: number) => Shape[],
-  socket: (at: Point, index: number) => Shape[]
+  filled: (at: Point, part: string) => Shape[],
+  socket: (at: Point, part: string) => Shape[]
 ): Shape[] {
-  return anchors.flatMap((at, index) => (index < filledCount ? filled(at, index) : socket(at, index)));
+  return anchors.flatMap((at, index) => (index < filledCount ? filled(at, markPart(index + 1, true)) : socket(at, markPart(index + 1, false))));
 }
 
 const p = (point: Point): string => `${num(point.x)} ${num(point.y)}`;

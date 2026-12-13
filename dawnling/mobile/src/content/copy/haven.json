@@ -71,7 +71,10 @@
     "about": "The Haven fills in as you show up. It never empties.",
     "lanterns": "One lantern for each day you show up.",
     "built": "Built so far",
-    "next": "Next: {structure}, at {n} show-up days",
+    "next": {
+      "one": "Next: {structure}, at {n} show-up day",
+      "other": "Next: {structure}, at {n} show-up days"
+    },
     "showUpDays": {
       "one": "{n} show-up day",
       "other": "{n} show-up days"

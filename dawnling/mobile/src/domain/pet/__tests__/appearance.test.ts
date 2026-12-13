@@ -2,7 +2,7 @@
 // functions of `pet.seed`, inside the ranges the spec gives.
 import * as fc from 'fast-check';
 
-import { SPECIES_ORDER, STAGES } from '@/contracts/constants';
+import { PET_LAYERS, PET_MOODS, SPECIES_ORDER, STAGES } from '@/contracts/constants';
 import { mulberry32 as contractMulberry32 } from '@/contracts/ports/clock';
 import type { PetView, SpeciesId, Stage } from '@/contracts/types';
 
@@ -48,18 +48,41 @@ describe('appearance from seed (4.1 "Seed")', () => {
   });
 
   it('(1) three freckles, distinct, chosen from the twelve anchors', () => {
+    // The spec's own numbers, written out: the module's constants are checked against them, not against themselves.
+    expect(FRECKLES_PER_CREATURE).toBe(3);
+    expect(FRECKLE_ANCHOR_COUNT).toBe(12);
     fc.assert(
       fc.property(arbSeed, (seed) => {
         const { freckles } = appearanceFromSeed(seed);
-        expect(freckles).toHaveLength(FRECKLES_PER_CREATURE);
-        expect(new Set(freckles).size).toBe(FRECKLES_PER_CREATURE);
+        expect(freckles).toHaveLength(3);
+        expect(new Set(freckles).size).toBe(3);
         for (const index of freckles) {
           expect(Number.isInteger(index)).toBe(true);
           expect(index).toBeGreaterThanOrEqual(0);
-          expect(index).toBeLessThan(FRECKLE_ANCHOR_COUNT);
+          expect(index).toBeLessThan(12);
         }
       }),
       { numRuns: 1000 }
+    );
+  });
+
+  it('(1) exactly three freckle shapes are drawn, for every species, stage, theme and mood, whatever the seed', () => {
+    fc.assert(
+      fc.property(arbSeed, fc.constantFrom(...SPECIES_ORDER), fc.constantFrom(...STAGES), fc.constantFrom('light' as const, 'dark' as const), fc.constantFrom(...PET_MOODS), (seed, species, stage, theme, mood) => {
+        const drawing = buildPetDrawing({ ...view(species, stage, seed), theme, mood });
+        const drawn = PET_LAYERS.flatMap((layer) => drawing.layers[layer].shapes).filter((shape) => shape.role === 'freckle');
+        expect(drawn).toHaveLength(3);
+        expect(drawn.map((shape) => shape.part)).toEqual(['freckle-1', 'freckle-2', 'freckle-3']);
+        // Three different places, each one of the species' twelve anchors.
+        const anchors = SPECIES_DATA[species].geometry(stage).freckles.map((anchor) => `${Math.round(anchor.x * 100) / 100},${Math.round(anchor.y * 100) / 100}`);
+        expect(anchors).toHaveLength(12);
+        const places = drawn.map((shape) => (shape.kind === 'circle' ? `${shape.cx},${shape.cy}` : shape.kind));
+        expect(new Set(places).size).toBe(3);
+        for (const place of places) expect(anchors).toContain(place);
+        // No other shape is named like a freckle of the seed (the Lullmere's cheek freckles are `cheek-freckle-*` details).
+        expect(PET_LAYERS.flatMap((layer) => drawing.layers[layer].shapes).filter((shape) => /^freckle-/.test(shape.part))).toHaveLength(3);
+      }),
+      { numRuns: 400 }
     );
   });
 
@@ -67,7 +90,7 @@ describe('appearance from seed (4.1 "Seed")', () => {
     for (const species of SPECIES_ORDER) {
       for (const stage of STAGES) {
         const { body, freckles } = SPECIES_DATA[species].geometry(stage);
-        expect(freckles).toHaveLength(FRECKLE_ANCHOR_COUNT);
+        expect(freckles).toHaveLength(12);
         freckles.forEach((anchor, i) => {
           const nx = (anchor.x - body.cx) / body.rx;
           const ny = (anchor.y - body.cy) / body.ry;
@@ -81,7 +104,7 @@ describe('appearance from seed (4.1 "Seed")', () => {
         // The three chosen ones are drawn, exactly on their anchors.
         const drawing = buildPetDrawing(view(species, stage, 777));
         const drawn = drawing.layers.body.shapes.filter((shape) => shape.role === 'freckle');
-        expect(drawn).toHaveLength(FRECKLES_PER_CREATURE);
+        expect(drawn).toHaveLength(3);
         drawn.forEach((shape, n) => {
           const anchor = freckles[drawing.appearance.freckles[n]];
           expect(shape).toMatchObject({ kind: 'circle', cx: Math.round(anchor.x * 100) / 100, cy: Math.round(anchor.y * 100) / 100 });

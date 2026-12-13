@@ -23,7 +23,7 @@ const PATTERN_RULES: readonly PatternRule[] = [
   {
     rule: 'stigma.clean_dirty',
     pattern:
-      /\b(?:get|gets|got|getting|stay|stays|stayed|staying|been|being|be|keep|keeps|kept|keeping|is|are|am|was|were|i'm|you're|he's|she's|they're|came back|come back|comes back|came up|come up|tested|tests)\s+clean\b|\bclean\s+(?:for|since|time|date|and sober)\b|\bdirty\b/g,
+      /\b(?:get|gets|got|getting|stay|stays|stayed|staying|been|being|be|keep|keeps|kept|keeping|is|are|am|was|were|i'm|you're|he's|she's|they're|came back|come back|comes back|came up|come up|tested|tests)\s+(?:(?:it|yourself|myself|things)\s+)?clean\b|\b(?:days?|weeks?|months?|years?|nights?)\s+clean\b|\bclean\s+(?:for|since|time|date|and sober|days?|weeks?|months?|years?|nights?|living)\b|\bdirty\b/g,
   },
   { rule: 'stigma.alcohol_abuse', pattern: /\b(?:alcohol|substance|drug)\s+abus(?:e|er|ers|ing)\b/g },
   { rule: 'stigma.relapse', pattern: /\brelaps(?:e|es|ed|ing|er|ers)\b/g },
@@ -58,7 +58,7 @@ const PATTERN_RULES: readonly PatternRule[] = [
   },
 
   // Tone
-  { rule: 'tone.should', pattern: /\bshould(?:n't| not)?\b/g },
+  { rule: 'tone.should', pattern: /\bshould(?:n't|nt| not)?\b/g },
   { rule: 'tone.why_did_you', pattern: /\bwhy (?:did|didn't|did not) you\b|\bwhy'd you\b/g },
 
   // Imagery
@@ -74,9 +74,31 @@ const PATTERN_RULES: readonly PatternRule[] = [
   {
     rule: 'pet.feelings',
     pattern:
-      /\bi(?:'m| am| was| feel| felt| get| got|'ve been| have been)\s+(?:\w+\s+){0,2}?(?:sad|lonely|hurt|disappointed|heartbroken|miserable)\b|\bi(?:'m| am| was|'ve been| have been| kept| keep)\s+(?:\w+\s+){0,2}?waiting\b|\bi(?:'ll| will)? miss(?:ed)? you\b|\bmissing you\b|\bi need(?:ed)? you\b|\blonely without\b|\bi(?:'m| am| was| got| get)\s+(?:\w+\s+){0,2}?worried(?:\s+(?:about (?:me|myself|you)|you|that|sick)\b|\s*[.,;!]|\s*$)/g,
+      /\b(?:i|we)(?:'m|'re| am| are| was| were| feel| felt| get| got|'ve been| have been)\s+(?:\w+\s+){0,2}?(?:sad|lonely|hurt|disappointed|heartbroken|miserable)\b|\bi need(?:ed)? you\b|\blonely without\b|\bi(?:'m| am| was| got| get)\s+(?:\w+\s+){0,2}?worried(?:\s+(?:about (?:me|myself|you)|you|that|sick)\b|\s*[.,;!]|\s*$)/g,
   },
-  { rule: 'pet.neediness', pattern: /\bplease (?:stay|don't go|do not go|come back)\b|\b(?:don't|do not) leave me\b|\b(?:don't|do not) go\s*(?=[.!?,]|$)|\bcome back soon\b/g },
+  // ...in any phrasing: missing
+  { rule: 'pet.feelings', pattern: /\bmiss(?:ed|es|ing)? you\b/g },
+  // waiting ("I can out-wait anything" is about an urge, and stays)
+  {
+    rule: 'pet.feelings',
+    pattern:
+      /\b(?:i|we)(?:'m|'re| am| are| was| were|'ve been| have been|'ll be| will be| kept| keep)\s+(?:\w+\s+){0,2}?waiting\b|\b(?:i|we) waited\b|\bwait(?:ed|ing)? for you\b|\b(?:i|we)(?:'ll| will) wait\b/g,
+  },
+  // lonely, sad or hurt because of the person ("Lonely? Text one person." is about the person, and stays)
+  {
+    rule: 'pet.feelings',
+    pattern:
+      /\bit(?:'s| is| was| gets| got| feels| felt|'s been| has been)(?: \w+){0,2}? lonely\b|\blonely (?:here|in here|out here|up here)\b|\b(?:make|makes|made|making) me (?:\w+ )?(?:sad|lonely|worried|upset|unhappy|miserable)\b|\bhurts? me\b|\bhurt my feelings\b/g,
+  },
+  // disappointed
+  { rule: 'pet.feelings', pattern: /\bdisappoint(?:s|ed|ing)? (?:me|us)\b|\bdisappointed (?:in|with|by) you\b|\byou(?:'ve| have)? disappointed\b/g },
+  // needing
+  { rule: 'pet.feelings', pattern: /\b(?:i|we) need(?:ed)? (?:company|someone|somebody)\b|\bwithout you\b/g },
+  {
+    rule: 'pet.neediness',
+    pattern:
+      /\bplease (?:stay|don't go|do not go|come back)\b|\b(?:don't|do not) leave me\b|\b(?:don't|do not) go\s*(?=[.!?,]|$)|\bcome back soon\b|\b(?:don't|do not) leave\b(?! (?:it|them|him|her|this|that|your|the|a|an|any|anything|things)\b)/g,
+  },
 ];
 
 // ---------------------------------------------------------------------------------------------------
@@ -89,7 +111,12 @@ const HELPLINE_TERMS =
 
 const PROXIMITY_RULES: readonly ProximityRule[] = [
   // "lower-risk", never "safe" or "healthy" near amounts
-  { rule: 'risk.safe_amount', word: /\b(?:safe|healthy)\b/g, near: /\b(?:amounts?|drinks?|units?|levels?|limits?|to drink|glass(?:es)?)\b/, window: 40 },
+  {
+    rule: 'risk.safe_amount',
+    word: /\b(?:safe|healthy)\b/g,
+    near: /\b(?:amounts?|drinks?|drinking|units?|levels?|limits?|to drink|glass(?:es)?|pours?|pints?|bottles?|measures?|(?:a|per|each) (?:night|day|week))\b/,
+    window: 40,
+  },
   // Never "free" or "any time" about a named line ("alcohol-free" and "feel free" are other words)
   {
     rule: 'helpline.free',
@@ -103,7 +130,7 @@ const PROXIMITY_RULES: readonly ProximityRule[] = [
   {
     rule: 'tone.outcome_praise',
     word: /\b(?:proud|well done|congratulations|congrats|amazing|great job|good job|nice work|bravo)\b/g,
-    near: /\b(?:sober|sobriety|alcohol-free|days? without|not drinking|didn't drink|no alcohol|stopp(?:ed|ing) drinking|quit(?:ting)? drinking|dry)\b/,
+    near: /\b(?:sober|sobriety|alcohol-free|days? without|not drinking|didn't drink|no alcohol|stopp(?:ed|ing) drinking|quit(?:ting)? drinking|dry|without (?:alcohol|a drink|drinking|booze)|(?:a|one|\d+) (?:days?|weeks?|months?|years?) (?:off|without))\b/,
     window: 60,
   },
 ];
@@ -146,8 +173,13 @@ function flatten(text: string): string {
 export const lintLanguage: LintLanguage = (text) => {
   const issues: LintIssue[] = [];
   const flat = flatten(text);
+  // One issue per rule and place: two patterns of a rule that fire on the same words report them once.
+  const reported: { rule: string; start: number; end: number }[] = [];
   const add = (rule: string, start: number, length: number): void => {
-    issues.push({ rule, excerpt: text.slice(start, start + length).trim() });
+    const end = start + length;
+    if (reported.some((item) => item.rule === rule && start < item.end && item.start < end)) return;
+    reported.push({ rule, start, end });
+    issues.push({ rule, excerpt: text.slice(start, end).trim() });
   };
 
   for (const { rule, pattern, unless } of PATTERN_RULES) {

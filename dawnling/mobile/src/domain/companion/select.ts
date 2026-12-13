@@ -1,6 +1,7 @@
 // Line selection for the scripted companion (spec 9.10 "Line selection"): filter by constraints and flags,
 // drop the last 10 used ids of the deck, pick with the seeded PRNG. Slots are never filled here: a line is
 // returned exactly as authored and the UI renders it (9.6 step 4). Pure.
+import { isCountedLine } from '@/content/lines';
 import { RECENT_LINE_IDS_KEPT } from '@/contracts/constants';
 import { charLength } from '@/contracts/generated/protocol/common';
 import { mulberry32, xorSeed } from '@/contracts/ports/clock';
@@ -18,7 +19,7 @@ export interface LineContext {
   /**
    * Nothing is celebrated or counted: soft landing or a gentle day (R-SL-4), and equally a crisis, the
    * intoxicated flag and a pause, which 4.7 and R-CER-2 treat alike. `not_soft_landing` lines and every
-   * `{n}` line are unselectable.
+   * line that shows or spells a count are unselectable.
    */
   quiet: boolean;
   /** The lowest mood today, or a crisis: only `low_mood_ok` lines are selectable. */
@@ -52,8 +53,10 @@ export function isEligible(line: DeckLine, context: LineContext): boolean {
   if (requires.includes('not_quiet_window') && context.stopPraiseBlocked) return false;
   if (requires.includes('n_singular') && context.n !== 1) return false;
   if (requires.includes('n_plural') && (context.n === null || context.n < 2)) return false;
-  // `{n}`: only where the deck allows a number, never during soft landing, and never as "1 days" or "0 day".
-  if (hasN(line) && (context.n === null || context.n < 1 || context.quiet)) return false;
+  // `{n}`: only where the deck allows a number, and never as "1 days" or "0 day".
+  if (hasN(line) && (context.n === null || context.n < 1)) return false;
+  // No count during soft landing, shown as `{n}` or spelt out in an `n_singular` line ("One day of that").
+  if (context.quiet && isCountedLine(line)) return false;
   if (context.lowMood && !requires.includes('low_mood_ok')) return false;
   if (context.intoxicated && REST_WORDS.test(line.text)) return false;
   return true;

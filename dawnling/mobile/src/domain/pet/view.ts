@@ -46,7 +46,9 @@ export function podLabel(species: SpeciesId | null): string {
 }
 
 export const buildView: BuildPetView = ({ pet, stage, marks, mood, theme, reducedMotion }) => {
-  // What is worn is what the stage allows (4.9); the drawing and the label agree because both read this list.
+  // What is worn is what the stage allows (4.9) and, beyond 4.9, one item per place (see `wornItems`). The
+  // `wearing` returned here is therefore the truth about what is drawn: it can be shorter than `pet.wearing`.
+  // The drawing and the label agree because both read this list.
   const worn = wornItems(pet.wearing, stage);
   const wearing: string[] = wearsDawnPalette(pet.wearing) ? [...worn, PALETTE_DAWN_ID] : [...worn];
   return {

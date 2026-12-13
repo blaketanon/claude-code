@@ -23,7 +23,7 @@ export interface Box {
  *   silhouette  an outer part of the creature: its edge must reach 3:1 against the background (12.8 rule 1)
  *   surface     a patch drawn on the creature (belly, muzzle, moss highlight)
  *   detail      a decorative line or dot inside the creature
- *   mark        one of the nine marks (4.4), filled or still an empty socket
+ *   mark        one of the nine marks (4.4): part `mark-n` when filled, `mark-n-socket` while still to come
  *   freckle     one of the three seeded freckles (4.1 "Seed")
  *   wardrobe    a worn item (4.9)
  *   feature     eyes, brows, mouth, nose, whiskers: must reach 3:1 against what they sit on

@@ -6,12 +6,13 @@ import { PET_CANVAS, PET_LAYERS, PET_MOODS, SPECIES_ORDER, STAGE_SCALE, STAGES, 
 import { arbStage } from '@/contracts/testing/arbitraries';
 import type { PetMood, PetView, SpeciesId, Stage } from '@/contracts/types';
 
+import { shiftHue } from '../colour';
 import { buildConfetti, buildPetDrawing, buildPetSilhouette, portraitViewBox } from '../drawing';
 import type { PetDrawing } from '../drawing';
 import type { Box, Shape } from '../geometry';
 import { parsePath, scaleBox, shapeBox } from '../geometry';
 import { FACE_KIT, POSES, restTransform } from '../rig';
-import { MARK_COUNT, SPECIES_DATA } from '../species';
+import { MARK_COUNT, markPart, SPECIES_DATA } from '../species';
 import { WEARABLE_IDS } from '../wardrobe';
 
 const THEMES = ['light', 'dark'] as const;
@@ -213,26 +214,101 @@ describe('buildPetDrawing: the five rig layers', () => {
     }
   });
 
-  it('R-MARK-1 / 4.4: exactly `marks` of the nine marks are drawn filled, at every stage; more marks never draw fewer', () => {
+  it('R-MARK-1 / 4.4: exactly the first `marks` of the nine marks are drawn FILLED, in anchor order; the rest are sockets', () => {
+    // What a filled mark is painted with, by species (4.2 "Marks"): the test knows the paint, not only the name.
+    const filledPaint = (species: SpeciesId, drawing: PetDrawing): { kind: Shape['kind']; fill: string } => {
+      if (species === 'cairnlet') return { kind: 'circle', fill: shiftHue(SPECIES_DATA.cairnlet.palette.accent, drawing.appearance.accentHueShift) };
+      if (species === 'lullmere') return { kind: 'circle', fill: '#FFF6E5' };
+      return { kind: 'path', fill: '#FFE9A8' };
+    };
+    const centre = (shape: Shape): { x: number; y: number } => {
+      const box = shapeBox({ ...shape, stroke: undefined });
+      return { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 };
+    };
+    const width = (shape: Shape): number => {
+      const box = shapeBox({ ...shape, stroke: undefined });
+      return box.maxX - box.minX;
+    };
+    const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+    let drawings = 0;
     for (const species of SPECIES_ORDER) {
       for (const stage of STAGES) {
-        const geometry = SPECIES_DATA[species].geometry(stage);
-        expect(geometry.marks).toHaveLength(MARK_COUNT);
-        let previous = '';
-        for (let marks = 0; marks <= MARK_COUNT; marks += 1) {
-          const drawing = buildPetDrawing(view(species, stage, 'content', { marks }));
-          const all = [...drawing.layers.body.shapes, ...drawing.layers.signature.shapes].filter((shape) => shape.role === 'mark');
-          const main = all.filter((shape) => /^mark-\d$/.test(shape.part));
-          expect(main).toHaveLength(MARK_COUNT);
-          expect(drawing.marksFilled).toBe(marks);
-          // Filled marks are drawn in the mark colour; sockets are quiet outlines or dots.
-          const signature = JSON.stringify(main.slice(0, marks));
-          if (marks > 0) expect(signature.startsWith(previous.slice(0, -1))).toBe(true);
-          previous = signature;
+        const anchors = SPECIES_DATA[species].geometry(stage).marks;
+        expect(anchors).toHaveLength(9);
+        for (const theme of THEMES) {
+          for (let marks = 0; marks <= 9; marks += 1) {
+            const drawing = buildPetDrawing(view(species, stage, 'content', { marks, theme }));
+            const label = `${species} stage ${stage} ${theme} marks ${marks}`;
+            const all = PET_LAYERS.flatMap((layer) => drawing.layers[layer].shapes).filter((shape) => shape.role === 'mark');
+            const filled = all.filter((shape) => /^mark-\d$/.test(shape.part));
+            const sockets = all.filter((shape) => /^mark-\d-socket$/.test(shape.part));
+            const extras = all.filter((shape) => !filled.includes(shape) && !sockets.includes(shape));
+            const numberOf = (shape: Shape): number => Number(shape.part.split('-')[1]);
+
+            // Exactly `marks` are filled, and they are marks 1..marks: the first anchors, in anchor order.
+            expect({ label, filled: filled.map(numberOf) }).toEqual({ label, filled: range(1, marks) });
+            expect({ label, sockets: sockets.map(numberOf) }).toEqual({ label, sockets: range(marks + 1, 9) });
+            expect(filled.length + sockets.length).toBe(9);
+            expect(drawing.marksFilled).toBe(marks);
+            if (marks === 0) expect(filled).toEqual([]);
+            if (marks === 9) expect(sockets).toEqual([]);
+
+            const paint = filledPaint(species, drawing);
+            for (const shape of filled) {
+              // A filled mark is solid, in the species' mark colour, on its anchor.
+              expect({ label, part: shape.part, kind: shape.kind, fill: shape.fill, fillOpacity: shape.fillOpacity, opacity: shape.opacity }).toEqual({
+                label, part: shape.part, kind: paint.kind, fill: paint.fill, fillOpacity: undefined, opacity: undefined,
+              });
+              const anchor = anchors[numberOf(shape) - 1];
+              expect(centre(shape).x).toBeCloseTo(anchor.x, 1);
+              expect(centre(shape).y).toBeCloseTo(anchor.y, 1);
+            }
+            for (const shape of sockets) {
+              // A socket is never painted like a filled mark: no solid fill, never the mark colour, and smaller.
+              const solid = shape.fill !== undefined && (shape.fillOpacity ?? 1) >= 1 && (shape.opacity ?? 1) >= 1;
+              expect({ label, part: shape.part, solid, markColour: shape.fill === paint.fill }).toEqual({ label, part: shape.part, solid: false, markColour: false });
+              const anchor = anchors[numberOf(shape) - 1];
+              expect(centre(shape).x).toBeCloseTo(anchor.x, 1);
+              expect(centre(shape).y).toBeCloseTo(anchor.y, 1);
+            }
+            if (filled.length > 0 && sockets.length > 0) expect(Math.max(...sockets.map(width))).toBeLessThan(Math.min(...filled.map(width)));
+            // Glints and glows belong to filled marks only.
+            for (const shape of extras) {
+              expect(shape.part).toMatch(/^mark-\d-(glint|glow)$/);
+              expect(numberOf(shape)).toBeLessThanOrEqual(marks);
+            }
+            // No other shape is dressed as a mark.
+            const strays = PET_LAYERS.flatMap((layer) => drawing.layers[layer].shapes).filter((shape) => shape.role !== 'mark' && /^mark-/.test(shape.part));
+            expect(strays).toEqual([]);
+            drawings += 1;
+          }
         }
         // Out-of-range counts are clamped, never thrown on.
         expect(buildPetDrawing(view(species, stage, 'content', { marks: 40 })).marksFilled).toBe(9);
         expect(buildPetDrawing(view(species, stage, 'content', { marks: -3 })).marksFilled).toBe(0);
+      }
+    }
+    expect(drawings).toBe(3 * 5 * 2 * 10);
+    expect(MARK_COUNT).toBe(9);
+    expect([markPart(1, true), markPart(9, true), markPart(1, false), markPart(9, false)]).toEqual(['mark-1', 'mark-9', 'mark-1-socket', 'mark-9-socket']);
+  });
+
+  it('R-MARK-1 / 4.4: marks only fill: one more mark turns exactly one socket into a filled mark and changes nothing else about the marks', () => {
+    for (const species of SPECIES_ORDER) {
+      for (const stage of STAGES) {
+        for (const seed of [7, 123456789]) {
+          for (const wearing of [[], ['palette_dawn']]) {
+            let previous: Shape[] = [];
+            for (let marks = 0; marks <= 9; marks += 1) {
+              const drawing = buildPetDrawing(view(species, stage, 'content', { marks, seed, wearing }));
+              const filled = PET_LAYERS.flatMap((layer) => drawing.layers[layer].shapes).filter((shape) => /^mark-\d$/.test(shape.part));
+              expect(filled).toHaveLength(marks);
+              // Everything that was filled stays filled, exactly as it was.
+              expect(filled.slice(0, previous.length)).toEqual(previous);
+              previous = filled;
+            }
+          }
+        }
       }
     }
   });
@@ -295,7 +371,8 @@ describe('buildPetDrawing: the five rig layers', () => {
     expect(lids(3, 'listening')).toBe(0);
   });
 
-  it('4.9 wardrobe: at most WEARABLE_LIMIT items are drawn, one per place, unknown ids are ignored', () => {
+  it('4.9 wardrobe: at most WEARABLE_LIMIT items are drawn (none, one, one, two, two by stage) and unknown ids are ignored; module rule beyond 4.9: one item per place', () => {
+    expect(WEARABLE_LIMIT).toEqual({ 1: 0, 2: 1, 3: 1, 4: 2, 5: 2 });
     for (const species of SPECIES_ORDER) {
       for (const stage of STAGES) {
         const drawing = buildPetDrawing(view(species, stage, 'content', { wearing: ['mystery_item', ...WEARABLE_IDS] }));
@@ -303,8 +380,12 @@ describe('buildPetDrawing: the five rig layers', () => {
         const wardrobe = PET_LAYERS.flatMap((layer) => drawing.layers[layer].shapes).filter((shape) => shape.role === 'wardrobe');
         expect(wardrobe.length > 0).toBe(WEARABLE_LIMIT[stage] > 0);
       }
-      // Two scarves cannot be worn at once: the second gives way to the hat.
+      // Not in 4.9 (a declared deviation): two scarves share one neck anchor, so the second gives way to the hat.
       expect(buildPetDrawing(view(species, 5, 'content', { wearing: ['scarf_teal', 'scarf_plum', 'knitted_hat'] })).worn).toEqual(['scarf_teal', 'knitted_hat']);
+      // Two items in two places are both drawn, in any order, once the stage allows two.
+      for (const pair of [['scarf_plum', 'leaf_cap'], ['knitted_hat', 'carried_object'], ['carried_object', 'scarf_sun']]) {
+        expect(buildPetDrawing(view(species, 4, 'content', { wearing: pair })).worn).toEqual(pair);
+      }
       expect(buildPetDrawing(view(species, 2, 'content', { wearing: ['scarf_sun', 'leaf_cap'] })).worn).toEqual(['scarf_sun']);
       expect(buildPetDrawing(view(species, 1, 'content', { wearing: ['scarf_teal'] })).worn).toEqual([]);
     }

@@ -6,7 +6,7 @@
 // A deck is a `DeckLine[]`; ids are `{species}.{deck}.{n}` (or `shared.{deck}.{n}`), n from 1 in file order,
 // and never change once shipped (they are stored in `UiMemory.recentLineIds` and in chat turns).
 // Wording lives only in the JSON files. This file holds no user-facing string.
-import type { DeckConstraint, DeckLine, SpeciesId, Stage, TimeBucket, UiIntent } from '@/contracts/types';
+import type { DeckConstraint, DeckLine, Guardrails, Moment, SpeciesId, Stage, TimeBucket, UiIntent } from '@/contracts/types';
 
 import cairnletArrival from './cairnlet/arrival.json';
 import cairnletCheckinAf from './cairnlet/checkin_af.json';
@@ -79,7 +79,6 @@ import lullmereTrailUnlock from './lullmere/trail_unlock.json';
 import lullmereWindDown from './lullmere/wind_down.json';
 import sharedIdentity from './shared/identity.json';
 import sharedLogged from './shared/logged.json';
-import sharedPlainFallback from './shared/plain_fallback.json';
 import sharedQuietKeepsake from './shared/quiet_keepsake.json';
 import sharedSessionDisclosure from './shared/session_disclosure.json';
 import sharedTalkToldMe from './shared/talk_told_me.json';
@@ -100,7 +99,7 @@ export type SpeciesDeckName = (typeof SPECIES_DECK_NAMES)[number];
 
 /** The species-neutral decks (11.1 "Shared, species-neutral lines"). */
 export const SHARED_DECK_NAMES = [
-  'identity', 'session_disclosure', 'quiet_keepsake', 'logged', 'plain_fallback', 'talk_unknown', 'talk_told_me', 'talk_told_me_withdrawal',
+  'identity', 'session_disclosure', 'quiet_keepsake', 'logged', 'talk_unknown', 'talk_told_me', 'talk_told_me_withdrawal',
 ] as const;
 export type SharedDeckName = (typeof SHARED_DECK_NAMES)[number];
 
@@ -232,7 +231,6 @@ export const SHARED_DECKS: Readonly<Record<SharedDeckName, readonly DeckLine[]>>
   session_disclosure: deck('shared.session_disclosure', sharedSessionDisclosure),
   quiet_keepsake: deck('shared.quiet_keepsake', sharedQuietKeepsake),
   logged: deck('shared.logged', sharedLogged),
-  plain_fallback: deck('shared.plain_fallback', sharedPlainFallback),
   talk_unknown: deck('shared.talk_unknown', sharedTalkUnknown),
   talk_told_me: deck('shared.talk_told_me', sharedTalkToldMe),
   talk_told_me_withdrawal: deck('shared.talk_told_me_withdrawal', sharedTalkToldMeWithdrawal),
@@ -245,4 +243,49 @@ export function allDecks(): { file: string; species: SpeciesId | 'shared'; name:
   );
   const shared = SHARED_DECK_NAMES.map((name) => ({ file: `shared/${name}.json`, species: 'shared' as const, name, lines: SHARED_DECKS[name] }));
   return [...species, ...shared];
+}
+
+// ---------------------------------------------------------------------------------------------------
+// For the cross-module content lint (11.5; services, `content.lint.test.ts`): how to run the output filter
+// (domain-safety's `filterOutput`, every class) over a deck line.
+// ---------------------------------------------------------------------------------------------------
+
+/**
+ * The moment a deck line is filtered as. Always 'chat': the `arrival_note` and `weekly_postcard` rules of the
+ * filter (no "today", no day names, no numbers) are written for an AI line that is read hours later, and a
+ * scripted `arrival` or `postcard` line is picked for the moment it is shown in.
+ */
+export const DECK_LINE_FILTER_MOMENT: Moment = 'chat';
+
+/** Words for a count in an `n_singular` / `n_plural` line that spells the number out ("One day."). */
+const COUNT_WORDS = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|first|second|third|once|twice|\d+)\b/i;
+
+/** Does the line show or spell a count? Such a line is never selectable in a quiet state (soft landing, crisis, intoxicated, pause). */
+export function isCountedLine(line: DeckLine): boolean {
+  if (line.text.includes('{n}')) return true;
+  const requires = line.requires ?? [];
+  return (requires.includes('n_singular') || requires.includes('n_plural')) && COUNT_WORDS.test(line.text);
+}
+
+/**
+ * The strictest guardrails under which the scripted engine can still select this line: every guardrail is
+ * true unless the line's constraints keep it from being shown while that guardrail holds.
+ *   - `not_quiet_window`: unselectable while `stopPraiseBlocked`, which `noQuitCelebration` implies -> false;
+ *   - `not_soft_landing` or a counted line: unselectable during soft landing -> `softLanding` false;
+ *   - no `low_mood_ok`: unselectable at the lowest mood and during a crisis -> `lowMoodCap` and `crisisActive` false.
+ * `noModerationTalk` is always true (9.10: no scripted line mentions cutting down, limits or amounts) and
+ * `intoxicated` is always true (no filter class depends on it). A line that fails `filterOutput` under these
+ * guardrails with DECK_LINE_FILTER_MOMENT is a content defect.
+ */
+export function filterGuardrailsFor(line: DeckLine): Guardrails {
+  const requires = line.requires ?? [];
+  const lowMoodOk = requires.includes('low_mood_ok');
+  return {
+    noModerationTalk: true,
+    noQuitCelebration: !requires.includes('not_quiet_window'),
+    softLanding: !requires.includes('not_soft_landing') && !isCountedLine(line),
+    intoxicated: true,
+    crisisActive: lowMoodOk,
+    lowMoodCap: lowMoodOk,
+  };
 }

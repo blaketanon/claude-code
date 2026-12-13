@@ -323,11 +323,11 @@ function body(ctx: DrawContext, shape: StageShape): { shapes: Shape[]; defs: Gra
     ...markShapes(
       anchors,
       ctx.marks,
-      (at, i) => [
-        ...(stage === 5 ? [circle(`mark-${i + 1}-glow`, 'mark', at.x, at.y, starRadius * 1.9, { fill: C.stars, fillOpacity: 0.16 })] : []),
-        path(`mark-${i + 1}`, 'mark', fourPointStarPath(at.x, at.y, starRadius, 0.24), { fill: C.stars }),
+      (at, part) => [
+        ...(stage === 5 ? [circle(`${part}-glow`, 'mark', at.x, at.y, starRadius * 1.9, { fill: C.stars, fillOpacity: 0.16 })] : []),
+        path(part, 'mark', fourPointStarPath(at.x, at.y, starRadius, 0.24), { fill: C.stars }),
       ],
-      (at, i) => [circle(`mark-${i + 1}`, 'mark', at.x, at.y, starRadius * 0.4, { fill: C.lilac, fillOpacity: 0.5 })]
+      (at, part) => [circle(part, 'mark', at.x, at.y, starRadius * 0.4, { fill: C.lilac, fillOpacity: 0.5 })]
     ),
     ...freckleShapes(ctx.geometry.freckles, ctx.freckles, 1.5, { fill: C.lilac, fillOpacity: 0.6 })
   );

@@ -1,30 +1,64 @@
 // Spec 4.2 "Contrast" and 12.8 rule 1: the test is the authority. WCAG ratios are recomputed here for
 //   - outline (or body where there is no outline) against the light and dark backgrounds (>= 3:1),
-//   - face features against every surface they are drawn on (>= 3:1),
-//   - every silhouette shape and every face feature actually drawn, for every species x stage x theme,
+//   - face features against every surface the palette declares for them (>= 3:1),
+//   - every silhouette shape actually drawn, for every species x stage x theme,
+//   - every eye, brow and mouth actually drawn, against the fill actually painted under it (./paint.ts),
 //   - the pod silhouette at every warmth,
 //   - every UI text pair of the theme (>= 4.5:1).
 import { PET_MOODS, SPECIES_ORDER, STAGES } from '@/contracts/constants';
 import { colors, CONTRAST, TEXT_PAIRS } from '@/contracts/theme/tokens';
 import type { PetMood, PetView, SpeciesId, Stage } from '@/contracts/types';
 
-import { contrastRatio, isHexColour, relativeLuminance } from '../colour';
+import { contrastRatio, isHexColour, mix, relativeLuminance } from '../colour';
 import { buildPetDrawing, PET_BACKGROUND } from '../drawing';
+import type { PetDrawing } from '../drawing';
 import type { Shape } from '../geometry';
 import { buildPodDrawing } from '../pod';
 import { SPECIES_DATA } from '../species';
+import { applyRest, gradientAt, paintUnder, samplePoints, undoRest } from './paint';
 
 const THEMES = ['light', 'dark'] as const;
 const SEEDS = [1, 123456789, 4000000000];
 
-function view(species: SpeciesId, stage: Stage, mood: PetMood, theme: 'light' | 'dark', seed = 123456789, wearing: string[] = []): PetView {
-  return { species, stage, mood, marks: 9, seed, wearing, theme, reducedMotion: true, a11yLabel: '' };
+function view(species: SpeciesId, stage: Stage, mood: PetMood, theme: 'light' | 'dark', seed = 123456789, wearing: string[] = [], marks = 9): PetView {
+  return { species, stage, mood, marks, seed, wearing, theme, reducedMotion: true, a11yLabel: '' };
 }
 
 /** The colour that meets the background at a shape's edge: its stroke when it has one, else its fill. */
 function edgeColour(shape: Shape): string | null {
   const colour = shape.stroke ?? shape.fill ?? null;
   return colour !== null && isHexColour(colour) ? colour : null;
+}
+
+/** The face lines of 12.8 rule 1: eyes (open ellipses or arcs), brows and the mouth. */
+const FACE_LINE = /^(eye-(left|right)|brow-(left|right)|mouth)$/;
+
+/** A face line as it is seen on `under`: its colour, with its own opacity taken into account. */
+function seenOn(shape: Shape, under: string): string {
+  const colour = edgeColour(shape);
+  if (colour === null) throw new Error(`${shape.part} has no flat colour`);
+  const alpha = (shape.stroke !== undefined ? shape.strokeOpacity ?? 1 : shape.fillOpacity ?? 1) * (shape.opacity ?? 1);
+  return mix(under, colour, alpha);
+}
+
+/** Every static face a creature can show: species x stage x theme x mood x blink x (no marks, all marks). */
+function everyFace(visit: (drawing: PetDrawing, label: string) => void): number {
+  let count = 0;
+  for (const species of SPECIES_ORDER) {
+    for (const stage of STAGES) {
+      for (const theme of THEMES) {
+        for (const mood of PET_MOODS) {
+          for (const blink of [false, true]) {
+            for (const marks of [0, 9]) {
+              visit(buildPetDrawing(view(species, stage, mood, theme, 123456789, [], marks), { blink }), `${species} stage ${stage} ${theme} ${mood}${blink ? ' (blink)' : ''} marks ${marks}`);
+              count += 1;
+            }
+          }
+        }
+      }
+    }
+  }
+  return count;
 }
 
 describe('palette.contrast', () => {
@@ -88,14 +122,14 @@ describe('palette.contrast', () => {
     expect(checked).toBeGreaterThan(5000);
   });
 
-  it('12.8 rule 1: every face line drawn (eyes, brows, mouth) reaches 3:1 against a surface the palette declares for it', () => {
+  it('12.8 rule 1: every face line drawn (eyes, brows, mouth) uses a feature colour the palette declares, and each declared pair reaches 3:1', () => {
     for (const species of SPECIES_ORDER) {
       const { palette } = SPECIES_DATA[species];
       for (const stage of STAGES) {
         for (const theme of THEMES) {
           for (const mood of PET_MOODS) {
             const drawing = buildPetDrawing(view(species, stage, mood, theme));
-            const lines = drawing.layers.face.shapes.filter((shape) => /^(eye-(left|right)|brow-(left|right)|mouth)$/.test(shape.part));
+            const lines = drawing.layers.face.shapes.filter((shape) => FACE_LINE.test(shape.part));
             expect(lines.length).toBeGreaterThanOrEqual(3);
             for (const shape of lines) {
               const colour = edgeColour(shape);
@@ -108,6 +142,135 @@ describe('palette.contrast', () => {
         }
       }
     }
+  });
+
+  it('the hit test sees what is painted: belly under a mouth, coat under an eye, gradients by position, poses carried through', () => {
+    // A Cairnlet's mouth sits on its belly patch and its eyes' outer edge on the body, in every pose (the proud
+    // pose widens the body wrapper and raises the face wrapper; the leaning ones turn both together).
+    for (const mood of PET_MOODS) {
+      const drawing = buildPetDrawing(view('cairnlet', 3, mood, 'light'));
+      const shapes = drawing.layers.face.shapes;
+      const mouth = shapes.findIndex((shape) => shape.part === 'mouth');
+      expect(paintUnder(drawing, mouth, { x: 100, y: 146 })).toMatchObject({ colour: '#C9CFD6', base: 'body/belly' });
+      const eye = shapes.findIndex((shape) => shape.part === 'eye-left');
+      expect(paintUnder(drawing, eye, { x: 79, y: 130 })).toMatchObject({ colour: '#9AA3AE', base: 'body/body' });
+      // Off the creature there is only the background.
+      expect(paintUnder(drawing, mouth, { x: 100, y: 20 })).toEqual({ colour: '#FBF6EE', base: 'background', onDecoration: false });
+    }
+    expect(paintUnder(buildPetDrawing(view('cairnlet', 3, 'content', 'dark')), 0, { x: 100, y: 20 }).colour).toBe('#1E2233');
+    // An eye is not "under" itself, but it is under the brow drawn after it.
+    const soft = buildPetDrawing(view('lullmere', 2, 'concerned_loving', 'light'));
+    const eyeIndex = soft.layers.face.shapes.findIndex((shape) => shape.part === 'eye-left');
+    const browIndex = soft.layers.face.shapes.findIndex((shape) => shape.part === 'brow-left');
+    expect(paintUnder(soft, eyeIndex, { x: 81, y: 133 }).base).toBe('body/body');
+    expect(paintUnder(soft, eyeIndex, { x: 86, y: 138 }).base).toBe('body/belly');
+    expect(paintUnder(soft, browIndex, { x: 86, y: 138 }).base).toBe('face/eye-left');
+    // The Duskloaf's coat is a gradient from stage 4: the back colour at the top, the body colour lower down.
+    const coat = buildPetDrawing(view('duskloaf', 4, 'content', 'light'));
+    expect(paintUnder(coat, 0, { x: 100, y: 97 }).colour).toBe('#2A2D5A');
+    expect(paintUnder(coat, 0, { x: 70, y: 160 })).toMatchObject({ colour: '#3B3F73', base: 'body/body' });
+    expect(paintUnder(coat, 0, { x: 100, y: 138 })).toMatchObject({ colour: '#9A9CD6', base: 'body/muzzle' });
+    expect(gradientAt({ kind: 'linear', id: 'g', x1: 0, y1: 0, x2: 0, y2: 10, stops: [{ offset: 0, color: '#000000' }, { offset: 1, color: '#FFFFFF' }] }, { x: 3, y: 5 })).toEqual({ colour: '#808080', alpha: 1 });
+    // A filled mark is a decoration on the surface, not the surface.
+    const stars = buildPetDrawing(view('duskloaf', 3, 'content', 'light'));
+    const star = SPECIES_DATA.duskloaf.geometry(3).marks[3];
+    expect(paintUnder(stars, 0, star)).toEqual({ colour: '#3B3F73', base: 'body/body', onDecoration: true });
+    // Rest transforms invert exactly.
+    const rest = { translateX: 2, translateY: -3, rotate: 8, scaleX: 1.05, scaleY: 0.97 };
+    const back = undoRest(applyRest({ x: 64, y: 122 }, rest), rest);
+    expect(back.x).toBeCloseTo(64, 9);
+    expect(back.y).toBeCloseTo(122, 9);
+  });
+
+  it('12.8 rule 1: every face line drawn (eyes, brows, mouth) reaches 3:1 against the fill actually painted under it', () => {
+    // The one place a face line may cross a surface it does not stand out from: the spec's own geometry puts the
+    // Duskloaf's eyes (rx 8 ry 7 at y 120) against the top of its muzzle (ellipse cy 134 ry 13), so the lower
+    // edge of an eye, and the inner ends of its arcs, lie on the lilac. Never more than this share of an eye.
+    const MAX_EYE_ON_MUZZLE = 0.3;
+    let lines = 0;
+    let points = 0;
+    let lowest = Infinity;
+    const drawings = everyFace((drawing, label) => {
+      drawing.layers.face.shapes.forEach((shape, index) => {
+        if (!FACE_LINE.test(shape.part)) return;
+        const samples = samplePoints(shape);
+        expect(samples.length).toBeGreaterThanOrEqual(8);
+        let onMuzzle = 0;
+        for (const point of samples) {
+          const under = paintUnder(drawing, index, point);
+          const ratio = contrastRatio(seenOn(shape, under.colour), under.colour);
+          if (ratio >= CONTRAST.graphics) {
+            lowest = Math.min(lowest, ratio);
+            continue;
+          }
+          if (drawing.species === 'duskloaf' && /^eye-/.test(shape.part) && under.base === 'body/muzzle') {
+            onMuzzle += 1;
+            continue;
+          }
+          throw new Error(`${label} ${shape.part}: ${edgeColour(shape) ?? '?'} on ${under.base} (${under.colour}) is ${ratio.toFixed(2)}:1 at (${point.x.toFixed(1)}, ${point.y.toFixed(1)})`);
+        }
+        if (onMuzzle / samples.length > MAX_EYE_ON_MUZZLE) throw new Error(`${label} ${shape.part}: ${((100 * onMuzzle) / samples.length).toFixed(0)}% of the eye lies on the muzzle`);
+        lines += 1;
+        points += samples.length;
+      });
+    });
+    expect(drawings).toBe(3 * 5 * 2 * 9 * 2 * 2);
+    expect(lines).toBeGreaterThanOrEqual(drawings * 3);
+    expect(points).toBeGreaterThan(100_000);
+    // Nothing is merely scraping through.
+    expect(lowest).toBeGreaterThan(3.5);
+  });
+
+  it('12.8 rule 1: no eye or mouth is ever drawn across a mark or a freckle; a brow is only in the three young shapes listed here', () => {
+    // Marks and freckles are decorations on a surface, so the test above measures a face line against the
+    // surface and this one keeps the two apart. Known art limit, pinned so it cannot spread: the raised inner
+    // end of a `soft` brow reaches the mark row on the smallest foreheads (the Lullmere's brow circlet of
+    // pearls at stages 1 and 2, the Duskloaf hatchling's stars).
+    const BROW_MAY_TOUCH_MARKS: Record<SpeciesId, readonly Stage[]> = { cairnlet: [], lullmere: [1, 2], duskloaf: [1] };
+    const touching = new Set<string>();
+    for (const species of SPECIES_ORDER) {
+      for (const stage of STAGES) {
+        for (const mood of PET_MOODS) {
+          for (const blink of [false, true]) {
+            for (const marks of [0, 9]) {
+              for (const seed of SEEDS) {
+                const drawing = buildPetDrawing(view(species, stage, mood, 'light', seed, [], marks), { blink });
+                drawing.layers.face.shapes.forEach((shape, index) => {
+                  if (!FACE_LINE.test(shape.part)) return;
+                  if (!samplePoints(shape).some((point) => paintUnder(drawing, index, point).onDecoration)) return;
+                  if (!/^brow-/.test(shape.part)) throw new Error(`${species} stage ${stage} ${mood} marks ${marks} seed ${seed}: ${shape.part} is drawn across a mark or a freckle`);
+                  touching.add(`${species} ${stage}`);
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+    const allowed = SPECIES_ORDER.flatMap((species) => BROW_MAY_TOUCH_MARKS[species].map((stage) => `${species} ${stage}`));
+    expect([...touching].sort()).toEqual([...allowed].sort());
+  });
+
+  it('4.2 Duskloaf: mouth and whiskers are dark lines drawn only on the lilac muzzle', () => {
+    let lines = 0;
+    for (const stage of STAGES) {
+      for (const theme of THEMES) {
+        for (const mood of PET_MOODS) {
+          const drawing = buildPetDrawing(view('duskloaf', stage, mood, theme));
+          drawing.layers.face.shapes.forEach((shape, index) => {
+            if (!/^(mouth|whisker-.+)$/.test(shape.part)) return;
+            expect(edgeColour(shape)).toBe('#1C1B2E');
+            for (const point of samplePoints(shape)) {
+              const under = paintUnder(drawing, index, point);
+              if (under.colour !== '#9A9CD6') throw new Error(`duskloaf stage ${stage} ${mood} ${shape.part} leaves the muzzle at (${point.x.toFixed(1)}, ${point.y.toFixed(1)}): on ${under.base}`);
+            }
+            lines += 1;
+          });
+        }
+      }
+    }
+    // A mouth in every drawing, four whiskers from stage 3.
+    expect(lines).toBe(5 * 2 * 9 + 3 * 2 * 9 * 4);
   });
 
   it('12.8 rule 1: the pod silhouette reaches 3:1 on both backgrounds at every warmth, for every species and the neutral pod', () => {

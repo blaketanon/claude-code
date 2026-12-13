@@ -2,7 +2,7 @@
   { "id": "cairnlet.trail_unlock.1", "text": "Something new by the path. You've shown up {n} days. That built it.", "requires": ["not_soft_landing", "low_mood_ok", "n_plural"] },
   { "id": "cairnlet.trail_unlock.2", "text": "Something new by the path. You showed up. That built it.", "requires": ["low_mood_ok", "n_singular"] },
   { "id": "cairnlet.trail_unlock.3", "text": "{n} days of coming by. There's something new on the ledge to show for it.", "requires": ["not_soft_landing", "low_mood_ok", "n_plural"] },
-  { "id": "cairnlet.trail_unlock.4", "text": "You came by. One day of that, and there's something new out here.", "requires": ["low_mood_ok", "n_singular"] },
+  { "id": "cairnlet.trail_unlock.4", "text": "You came by. One day of that, and there's something new out here.", "requires": ["not_soft_landing", "low_mood_ok", "n_singular"] },
   { "id": "cairnlet.trail_unlock.5", "text": "Something new by the path. Have a look when you like.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.trail_unlock.6", "text": "I built a small thing by the path. Showing up paid for it.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.trail_unlock.7", "text": "There's a new thing on the ledge. No rush to see it.", "requires": ["low_mood_ok"] }

@@ -11,7 +11,7 @@ import { CRISIS_ACTIVE, GREEN_NEW_USER, NO_FLAGS, PAUSED, RED_TIER_QUIET_WINDOW,
 import type { MoodReport, PetMood, SafetyFlags } from '@/contracts/types';
 
 import { petRules } from '../index';
-import { automaticPoseAllowed, energyCapped, IDLE_PLAYFUL_AFTER_SECONDS, inQuietHours, isPoseStatic, quietFlagActive, selectMood } from '../mood';
+import { automaticPoseAllowed, energyCapped, IDLE_PLAYFUL_AFTER_SECONDS, inQuietHours, isPoseStatic, isPoseStaticForMood, quietFlagActive, selectMood } from '../mood';
 import { POSES } from '../rig';
 
 const LATER = asIsoInstant('2027-03-09T20:00:00.000Z');
@@ -359,23 +359,52 @@ describe('4.7 read-the-room caps', () => {
     expect(selectMood(input({ flags: CRISIS_ACTIVE.flags, lastEvent: 'user_win' }))).toBe('content');
   });
 
-  it('4.7 cap: on a stormy day nothing above a static proud is chosen by the app; a held ceremony falls through', () => {
-    for (const lastEvent of TRIGGERS) {
-      const mood = selectMood(input({ todayMood: 'stormy', lastEvent, idleSeconds: 90 }));
-      expect(['celebrating', 'joyful', 'playful']).not.toContain(mood);
+  it('4.7 cap: on a stormy day nothing above a static proud is ever chosen, by the app or by a touch, in any flow, under any flag', () => {
+    const flagSets: Partial<SafetyFlags>[] = [{}, { stopPraiseBlocked: true }, ...QUIET_FLAGS.map((quiet) => quiet.flags)];
+    let cases = 0;
+    for (const flags of flagSets) {
+      for (const activeFlow of FLOWS) {
+        for (const lastEvent of TRIGGERS) {
+          for (const userTouched of [false, true]) {
+            for (const idleSeconds of [0, 90]) {
+              for (const localTime of ['13:00', '23:30']) {
+                const mood = selectMood(input({ todayMood: 'stormy', flags, activeFlow, lastEvent, userTouched, idleSeconds, localTime }));
+                expect({ activeFlow, lastEvent, userTouched, lively: ['celebrating', 'joyful', 'playful'].includes(mood) }).toEqual({ activeFlow, lastEvent, userTouched, lively: false });
+                // ...and when it is proud, it is the static proud.
+                if (mood === 'proud') expect(isPoseStaticForMood({ mood, flags: { ...NO_FLAGS, ...flags }, todayMood: 'stormy' })).toBe(true);
+                cases += 1;
+              }
+            }
+          }
+        }
+      }
     }
+    expect(cases).toBe(7 * 7 * 9 * 2 * 2 * 2);
     expect(selectMood(input({ todayMood: 'stormy', lastEvent: 'recovery_action_done' }))).toBe('proud');
     expect(isPoseStatic({ flags: NO_FLAGS, todayMood: 'stormy' })).toBe(true);
+    // A held ceremony falls through to the quieter rules.
     expect(selectMood(input({ todayMood: 'stormy', lastEvent: 'stretch_ceremony_peak', localTime: '23:00' }))).toBe('sleepy');
   });
 
-  it('R-SL-5: touch responses stay on (the user starts them), in SOS and through a soft landing', () => {
+  it('4.7 cap: a touch on a stormy day falls through to quiet hours, listening or content (the lowest mood has no user-started carve-out)', () => {
+    expect(selectMood(input({ userTouched: true, todayMood: 'stormy' }))).toBe('content');
+    expect(selectMood(input({ userTouched: true, todayMood: 'stormy', localTime: '23:30' }))).toBe('sleepy');
+    expect(selectMood(input({ userTouched: true, todayMood: 'stormy', inputFocused: true }))).toBe('listening');
+    expect(selectMood(input({ userTouched: true, todayMood: 'stormy', activeFlow: 'sos' }))).toBe('content');
+    expect(selectMood(input({ userTouched: true, todayMood: 'stormy', flags: { softLandingUntil: LATER } }))).toBe('content');
+    // A recovery action on a stormy day is still answered with proud, touched or not.
+    expect(selectMood(input({ userTouched: true, todayMood: 'stormy', lastEvent: 'recovery_action_done' }))).toBe('proud');
+    // The second-lowest mood is not the lowest: a touch plays.
+    for (const todayMood of [null, 'cloudy', 'okay', 'bright', 'glowing'] as const) expect(selectMood(input({ userTouched: true, todayMood }))).toBe('playful');
+  });
+
+  it('R-SL-5: touch responses stay on (the user starts them), in SOS and under each of the five quiet flags', () => {
     expect(selectMood(input({ userTouched: true, flags: { softLandingUntil: LATER } }))).toBe('playful');
     expect(selectMood(input({ userTouched: true, activeFlow: 'sos' }))).toBe('playful');
     expect(selectMood(input({ userTouched: true, flags: { gentleDayUntil: LATER, intoxicatedUntil: LATER } }))).toBe('playful');
-    expect(selectMood(input({ userTouched: true, todayMood: 'stormy' }))).toBe('playful');
-    // ...and it is drawn as the static pose while the cap holds.
-    expect(isPoseStatic({ flags: { ...NO_FLAGS, softLandingUntil: LATER }, todayMood: null })).toBe(true);
+    expect(selectMood(input({ userTouched: true, flags: { crisisActiveUntil: LATER }, activeFlow: 'talk' }))).toBe('playful');
+    // User-started play is not one of the poses a quiet flag makes static (4.7 names `proud` only).
+    for (const quiet of QUIET_FLAGS) expect(isPoseStaticForMood({ mood: 'playful', flags: { ...NO_FLAGS, ...quiet.flags }, todayMood: 'okay' })).toBe(false);
   });
 
   it('4.7: automatic playful (a Bond level-up) is disabled in SOS', () => {
@@ -386,6 +415,7 @@ describe('4.7 read-the-room caps', () => {
   it('R-SL-5: a recovery action still earns a static proud during a soft landing', () => {
     expect(selectMood(input({ flags: SOFT_LANDING.flags, lastEvent: 'recovery_action_done' }))).toBe('proud');
     expect(isPoseStatic({ flags: SOFT_LANDING.flags, todayMood: null })).toBe(true);
+    expect(isPoseStaticForMood({ mood: 'proud', flags: SOFT_LANDING.flags, todayMood: null })).toBe(true);
   });
 
   it('R-PAUSE-3: Home while paused is a static content pose, or sleepy in quiet hours, whatever else is true', () => {
@@ -399,10 +429,14 @@ describe('4.7 read-the-room caps', () => {
       }
     }
     expect(isPoseStatic({ flags: PAUSED.flags, todayMood: null })).toBe(true);
+    // Both poses Home can show while paused are static.
+    expect(isPoseStaticForMood({ mood: 'content', flags: PAUSED.flags, todayMood: null })).toBe(true);
+    expect(isPoseStaticForMood({ mood: 'sleepy', flags: PAUSED.flags, todayMood: null })).toBe(true);
   });
 
-  it('R-PAUSE-2: SOS works as always while paused (the pacer still gives calm_breathing)', () => {
+  it('R-PAUSE-2: SOS works as always while paused (the pacer still gives calm_breathing, and it still breathes)', () => {
     expect(selectMood(input({ flags: PAUSED.flags, activeFlow: 'sos', pacerRunning: true }))).toBe('calm_breathing');
+    expect(isPoseStaticForMood({ mood: 'calm_breathing', flags: PAUSED.flags, todayMood: null })).toBe(false);
     expect(selectMood(input({ flags: PAUSED.flags, activeFlow: 'talk', inputFocused: true }))).toBe('listening');
   });
 });
@@ -433,7 +467,109 @@ describe('R-REACT-1 / R-REACT-4: no praise for a stop', () => {
   it('R-REACT-1: while stopPraiseBlocked the pose is static, so the check-in reaction is a static proud for either answer', () => {
     expect(isPoseStatic({ flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null })).toBe(true);
     expect(isPoseStatic({ flags: { ...NO_FLAGS, stopPraiseBlocked: true }, todayMood: 'glowing' })).toBe(true);
-    expect(selectMood(input({ flags: RED_TIER_QUIET_WINDOW.flags, lastEvent: 'disclosure_done', activeFlow: 'check_in' }))).toBe('proud');
+    const reaction = selectMood(input({ flags: RED_TIER_QUIET_WINDOW.flags, lastEvent: 'disclosure_done', activeFlow: 'check_in' }));
+    expect(reaction).toBe('proud');
+    expect(isPoseStaticForMood({ mood: reaction, flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null })).toBe(true);
+    expect(isPoseStaticForMood({ mood: 'proud', flags: { ...NO_FLAGS, stopPraiseBlocked: true }, todayMood: 'glowing' })).toBe(true);
+  });
+});
+
+describe('isPoseStaticForMood: the static rule narrowed to the mood being drawn (4.7, R-REACT-1, R-PAUSE-3)', () => {
+  const BLOCKED: SafetyFlags = { ...NO_FLAGS, stopPraiseBlocked: true };
+  const flagsFrom = (bits: number): SafetyFlags => ({
+    ...NO_FLAGS,
+    softLandingUntil: (bits & 1) !== 0 ? LATER : null,
+    gentleDayUntil: (bits & 2) !== 0 ? LATER : null,
+    crisisActiveUntil: (bits & 4) !== 0 ? LATER : null,
+    intoxicatedUntil: (bits & 8) !== 0 ? LATER : null,
+    paused: (bits & 16) !== 0,
+    stopPraiseBlocked: (bits & 32) !== 0,
+  });
+
+  it('R-REACT-1 seam: stopPraiseBlocked alone makes only proud static; content still bobs and the SOS pacer still breathes', () => {
+    // The contract function says "static" for these flags whatever is drawn...
+    expect(petRules.isPoseStatic({ flags: BLOCKED, todayMood: 'glowing' })).toBe(true);
+    // ...the mood-aware rule says it for `proud` and for nothing else.
+    for (const mood of PET_MOODS) {
+      expect({ mood, still: isPoseStaticForMood({ mood, flags: BLOCKED, todayMood: 'glowing' }) }).toEqual({ mood, still: mood === 'proud' });
+      expect({ mood, still: isPoseStaticForMood({ mood, flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null }) }).toEqual({ mood, still: mood === 'proud' });
+    }
+    // A withdrawal-risk user opens SOS: the pacer runs, the pet breathes with it, and the view is not frozen.
+    const sos = input({ flags: BLOCKED, activeFlow: 'sos', pacerRunning: true });
+    const mood = selectMood(sos);
+    expect(mood).toBe('calm_breathing');
+    const view = petRules.buildView({
+      pet: { species: 'lullmere', name: 'Sola', seed: 7, wearing: [] }, stage: 2, marks: 1, mood, theme: 'dark',
+      reducedMotion: isPoseStaticForMood({ mood, flags: sos.flags, todayMood: sos.todayMood }),
+    });
+    expect(view.reducedMotion).toBe(false);
+    // The same user on Home: `content`, moving.
+    const home = selectMood(input({ flags: BLOCKED }));
+    expect(home).toBe('content');
+    expect(isPoseStaticForMood({ mood: home, flags: BLOCKED, todayMood: null })).toBe(false);
+  });
+
+  it('4.7: under each quiet flag and on a stormy day proud is static; calm_breathing, listening and concerned_loving never are', () => {
+    for (let bits = 0; bits < 64; bits += 1) {
+      for (const todayMood of MOODS) {
+        const flags = flagsFrom(bits);
+        const contract = petRules.isPoseStatic({ flags, todayMood });
+        // For `proud` the two rules are the same rule.
+        expect(isPoseStaticForMood({ mood: 'proud', flags, todayMood })).toBe(contract);
+        for (const mood of ['calm_breathing', 'listening', 'concerned_loving'] as const) expect(isPoseStaticForMood({ mood, flags, todayMood })).toBe(false);
+        // Never wider than the contract's rule: whatever it holds still, `isPoseStatic` holds still too.
+        for (const mood of PET_MOODS) {
+          if (isPoseStaticForMood({ mood, flags, todayMood })) expect({ mood, bits, todayMood, contract }).toEqual({ mood, bits, todayMood, contract: true });
+        }
+      }
+    }
+  });
+
+  it('4.7 / R-SL-4 / R-PAUSE-3: celebrating and joyful are still under any cap, playful on a stormy day, content and sleepy while paused', () => {
+    for (let bits = 0; bits < 64; bits += 1) {
+      for (const todayMood of MOODS) {
+        const flags = flagsFrom(bits);
+        const capped = energyCapped(flags, todayMood);
+        expect(isPoseStaticForMood({ mood: 'celebrating', flags, todayMood })).toBe(capped);
+        expect(isPoseStaticForMood({ mood: 'joyful', flags, todayMood })).toBe(capped);
+        expect(isPoseStaticForMood({ mood: 'playful', flags, todayMood })).toBe(todayMood === 'stormy');
+        expect(isPoseStaticForMood({ mood: 'content', flags, todayMood })).toBe(flags.paused);
+        expect(isPoseStaticForMood({ mood: 'sleepy', flags, todayMood })).toBe(flags.paused);
+      }
+    }
+    expect(isPoseStaticForMood({ mood: 'joyful', flags: NO_FLAGS, todayMood: 'cloudy' })).toBe(false);
+    expect(isPoseStaticForMood({ mood: 'content', flags: { ...NO_FLAGS, softLandingUntil: LATER }, todayMood: 'stormy' })).toBe(false);
+  });
+
+  it('with selectMood: whatever mood is chosen, a lively pose is never left moving under a cap, and nothing calm is ever frozen by a flag', () => {
+    let cases = 0;
+    for (let bits = 0; bits < 64; bits += 1) {
+      const flags = flagsFrom(bits);
+      for (const todayMood of MOODS) {
+        for (const activeFlow of FLOWS) {
+          for (const lastEvent of TRIGGERS) {
+            for (let switches = 0; switches < 32; switches += 1) {
+              const chosen = input({
+                flags, todayMood, activeFlow, lastEvent,
+                pacerRunning: (switches & 1) !== 0, userTouched: (switches & 2) !== 0, nappingUntilTapped: (switches & 4) !== 0,
+                inputFocused: (switches & 8) !== 0, localTime: (switches & 16) !== 0 ? '23:30' : '13:00', idleSeconds: 60,
+              });
+              const mood = selectMood(chosen);
+              const still = isPoseStaticForMood({ mood, flags, todayMood });
+              const capped = energyCapped(flags, todayMood);
+              if (capped && (mood === 'celebrating' || mood === 'joyful')) throw new Error(`${mood} chosen under a cap`);
+              // Under a cap the only lively pose left is play the user started, on a day that is not the lowest.
+              if (capped && mood === 'playful' && !(chosen.userTouched && todayMood !== 'stormy')) throw new Error('automatic playful under a cap');
+              if (mood === 'proud' && (capped || flags.stopPraiseBlocked) && !still) throw new Error('proud left moving under a cap');
+              if ((mood === 'calm_breathing' || mood === 'listening' || mood === 'concerned_loving') && still) throw new Error(`${mood} frozen by a flag`);
+              if (chosen.pacerRunning && (mood !== 'calm_breathing' || still)) throw new Error('the pacer must always breathe');
+              cases += 1;
+            }
+          }
+        }
+      }
+    }
+    expect(cases).toBe(64 * 6 * 7 * 9 * 32);
   });
 });
 

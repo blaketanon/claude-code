@@ -2,7 +2,7 @@
   { "id": "cairnlet.checkin_over_plan.1", "text": "Over the plan today. Thanks for saying so. What would make tomorrow easier?", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.checkin_over_plan.2", "text": "Past the plan today. You said so plainly. Thank you.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.checkin_over_plan.3", "text": "Over plan. Noted, and nothing has fallen. Tomorrow is a new stone.", "requires": ["low_mood_ok"] },
-  { "id": "cairnlet.checkin_over_plan.4", "text": "Thanks for telling me straight. Plans wobble. Stacks get rebuilt.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_over_plan.4", "text": "Thanks for telling me straight. Plans wobble. The stack is still standing.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.checkin_over_plan.5", "text": "Over the plan. That's a fact, not a verdict.", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.checkin_over_plan.6", "text": "Heard. What would steady tomorrow a little?", "requires": ["low_mood_ok"] },
   { "id": "cairnlet.checkin_over_plan.7", "text": "Noted. The plan is still yours. So is tomorrow.", "requires": ["low_mood_ok"] },
