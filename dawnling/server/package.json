@@ -6,7 +6,16 @@
   "engines": {
     "node": "^22.13"
   },
-  "scripts": {},
+  "scripts": {
+    "sync": "node ../shared/sync.mjs",
+    "pretypecheck": "npm run sync",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run sync",
+    "test": "vitest run",
+    "predev": "npm run sync",
+    "dev": "node --env-file-if-exists=.env src/node.ts",
+    "start": "node src/node.ts"
+  },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
     "@hono/node-server": "2.1.11",

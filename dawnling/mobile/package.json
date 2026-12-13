@@ -59,7 +59,16 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "sync": "node ../shared/sync.mjs",
+    "pretypecheck": "npm run sync",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run sync",
+    "test": "jest",
+    "lint": "expo lint",
+    "preexport:web": "npm run sync",
+    "export:web": "expo export --platform web",
+    "e2e": "playwright test --reporter=line",
+    "spikes": "node spikes/run-spikes.mjs"
   },
   "private": true
 }
