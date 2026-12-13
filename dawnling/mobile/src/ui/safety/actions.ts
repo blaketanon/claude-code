@@ -1,18 +1,22 @@
 // From a template's action list to the buttons that may actually be drawn (spec 10.6, 10.11, 6.1 gates).
 // A call or text button whose target does not exist is replaced by its 10.11 fallback or left out; an action
 // the root gate does not allow is left out; nothing is ever drawn dead. Plain TypeScript, no React.
+import { fillSlots } from '@/contracts/copy';
 import type { FixedCardAction, UiKitCopy } from '@/contracts/copy';
 import type { Region, ResolvedResource } from '@/contracts/ports/safety';
-import { PLACEHOLDER_TOKENS, isCardActionAvailable } from '@/contracts/safetyCards';
+import { isCardActionAvailable } from '@/contracts/safetyCards';
 import type { CardActionId, PlaceholderKind } from '@/contracts/safetyCards';
 import type { RootGate } from '@/contracts/selectors';
 import { TEST_IDS } from '@/contracts/testIds';
 import type { Registry, ResourceEntry, ResourceKind } from '@/contracts/types';
 
 export type CardButton =
-  /** Opens the dialler. `label` already holds the number or name. */
+  /**
+   * Opens the dialler. `label` is "Call {target}" with `ResolvedResource.text`: the emergency number, a
+   * helpline's name or the support person's label. `number` is what is dialled.
+   */
   | { type: 'call'; id: string; kind: PlaceholderKind; label: string; number: string }
-  /** Opens the message composer; `body` is an editable draft or null. */
+  /** Opens the message composer; `label` names the same target as the call button; `body` is an editable draft or null. */
   | { type: 'text'; id: string; kind: PlaceholderKind; label: string; number: string; body: string | null }
   /** Opens a directory or treatment finder in the browser. */
   | { type: 'link'; id: 'find_helpline' | 'find_service'; label: string; url: string }
@@ -21,9 +25,12 @@ export type CardButton =
   /** Words in place of a call button the app cannot offer: "Dial your local emergency number". */
   | { type: 'note'; id: 'dial_local_emergency'; text: string };
 
-/** "Call {target}" -> "Call 999". Only the one slot the kit's copy uses. */
+/**
+ * "Call {target}" -> "Call 999", "Call Samaritans", "Call my sister". The `{target}` slot of
+ * `UiKitCopy.actions.call` / `text`, filled the one way interface copy is filled (`fillSlots`).
+ */
 export function fillTarget(template: string, target: string): string {
-  return template.split('{target}').join(target);
+  return fillSlots(template, { target });
 }
 
 /** The registry entry of one kind for a region: a matching sub-region entry first, then a country-wide one. */
@@ -53,11 +60,6 @@ export interface BuildButtonsInput {
   links: { helpline: string | null; service: string | null };
   /** The draft a text to the support person starts with (Reach a person only). */
   smsDraft?: string | null;
-}
-
-/** What the number on a text button is: the entry's own text number, or the supporter's name. */
-function textTarget(resolved: ResolvedResource): string {
-  return resolved.supporter !== null ? resolved.text : (resolved.sms ?? resolved.text);
 }
 
 function fallbackButton(resolved: ResolvedResource, input: BuildButtonsInput): CardButton | null {
@@ -101,7 +103,7 @@ export function buildCardButtons(input: BuildButtonsInput): CardButton[] {
       const resolved = input.resolve(kind);
       if (resolved.sms !== null) {
         const body = kind === 'support_person' ? (input.smsDraft ?? null) : null;
-        add({ type: 'text', id: action, kind, label: fillTarget(copy.actions.text, textTarget(resolved)), number: resolved.sms, body });
+        add({ type: 'text', id: action, kind, label: fillTarget(copy.actions.text, resolved.text), number: resolved.sms, body });
       } else if (resolved.call === null) add(fallbackButton(resolved, input));
     } else {
       const fixed = action as FixedCardAction;
@@ -130,18 +132,32 @@ export function splitRows(paragraph: string, rowTokens: Partial<Record<Placehold
 }
 
 /**
- * Running copy with its registry placeholders filled by `resolve` ("call {emergency}" -> "call 999", or the
- * 10.11 fallback words). `SafetyKit.renderLine` does the same for the user's declared region; this is for
- * text shown for ANOTHER region (the Help sheet's region switcher), where the kit's own renderer would give
- * the wrong country's numbers.
+ * Which helpline buttons get their registry row drawn directly above them: button id -> the entry to draw.
+ *
+ * A helpline button is labelled with the line's NAME ("Call Drinkline"), so its number, its text routes, what
+ * it costs and when it is open are shown only by its helpline row (10.11: "cost and hours come from the entry";
+ * text routes "are shown beside call buttons"). Three kinds have a row token the card's own words place
+ * (`rowsInBody`: the kinds whose token stands in the body). Every other helpline button (the alcohol helpline,
+ * urgent advice) would leave the number nowhere on the card, so the row is drawn above the FIRST button of
+ * that kind. Never for the emergency number (the button label is the number) nor for the support person
+ * (not a registry entry), and never twice for one kind.
  */
-export function fillPlaceholders(text: string, resolve: (kind: PlaceholderKind) => ResolvedResource): string {
-  let out = text;
-  for (const kind of Object.keys(PLACEHOLDER_TOKENS) as PlaceholderKind[]) {
-    const token = PLACEHOLDER_TOKENS[kind];
-    if (out.includes(token)) out = out.split(token).join(resolve(kind).text);
+export function helplineRowsAboveButtons(
+  buttons: readonly CardButton[],
+  rowsInBody: ReadonlySet<PlaceholderKind>,
+  resolve: (kind: PlaceholderKind) => ResolvedResource
+): Map<string, ResourceEntry> {
+  const rows = new Map<string, ResourceEntry>();
+  const drawn = new Set<PlaceholderKind>(rowsInBody);
+  for (const button of buttons) {
+    if (button.type !== 'call' && button.type !== 'text') continue;
+    if (button.kind === 'emergency' || button.kind === 'support_person' || drawn.has(button.kind)) continue;
+    const entry = resolve(button.kind).entry;
+    if (entry === null) continue;
+    drawn.add(button.kind);
+    rows.set(button.id, entry);
   }
-  return out;
+  return rows;
 }
 
 /**

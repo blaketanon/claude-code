@@ -263,6 +263,11 @@
         "offline": "You're offline, so nothing was sent.",
         "rate_limited": "One was sent a moment ago. Try again later.",
         "rejected": "That didn't go through. You can write to us at {contact} instead."
+      },
+      "outcomesNoContact": {
+        "no_backend": "This version of the app can't send them.",
+        "not_signed_in": "These can't be sent from this phone.",
+        "rejected": "That didn't go through."
       }
     }
   },
@@ -448,6 +453,11 @@
         "offline": "You're offline, so nothing was sent. Your words are still here.",
         "rate_limited": "A report was sent a moment ago. Try again later.",
         "rejected": "That didn't go through. You can write to us at {contact} instead."
+      },
+      "outcomesNoContact": {
+        "no_backend": "This version of the app can't send reports.",
+        "not_signed_in": "Reports can't be sent from this phone.",
+        "rejected": "That didn't go through."
       }
     }
   },

@@ -13,13 +13,23 @@ import { createApp } from '../../src/app.ts';
 import { fileRegistrySource, hostableRegistry, parseSignedRegistry, staticRegistrySource, verifySignedRegistry } from '../../src/config/registry.ts';
 import { API_PATHS } from '../../src/generated/protocol/common.ts';
 import { RemoteConfigSchema } from '../../src/generated/protocol/config.ts';
-import { RegistrySchema, SignedRegistrySchema } from '../../src/generated/protocol/registry.ts';
+import {
+  DIALABLE_PATTERN as PROTOCOL_DIALABLE_PATTERN,
+  HTTPS_URL_PATTERN as PROTOCOL_HTTPS_URL_PATTERN,
+  RegistrySchema,
+  registryProblems,
+  resourceEntryProblems,
+  SignedRegistrySchema,
+} from '../../src/generated/protocol/registry.ts';
 import type { Registry, ResourceEntry, SignedRegistry } from '../../src/generated/protocol/registry.ts';
 import { MemoryStore } from '../../src/store/memoryStore.ts';
 import {
   checkRegistry,
   checkRegistryForRelease,
+  DEV_KEY_ID_PREFIX,
+  DIALABLE_PATTERN,
   generateRegistryKeyPair,
+  HTTPS_URL_PATTERN,
   isEntryPoint,
   main,
   publicKeyOf,
@@ -371,8 +381,12 @@ describe('tools/sign-registry.ts', () => {
     expect(signRegistry(dated('2027-12-01'), pair.privateKeyPem, 'k', { nowMs: T0 }).ok).toBe(true);
   });
 
-  it('runs as a command on every Node the package allows: the entry check does not depend on import.meta.main', () => {
+  it('runs as a command on every Node the package allows (engines ^22.18): the entry check does not depend on import.meta.main', () => {
     const tool = join(import.meta.dirname, '..', '..', 'tools', 'sign-registry.ts');
+    // The range the guard has to work in is the one the package declares; Node 22.13 to 22.17 are outside it.
+    const engines = (JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'package.json'), 'utf8')) as { engines?: { node?: string } }).engines?.node ?? '';
+    const floor = /^\^22\.(\d+)/.exec(engines)?.[1];
+    expect(floor === undefined ? Number.NaN : Number(floor)).toBeGreaterThanOrEqual(18);
     // The check itself: the started script, symbolic links resolved, is this module.
     expect(isEntryPoint(tool, tool)).toBe(true);
     const dir = tempDir();
@@ -383,12 +397,13 @@ describe('tools/sign-registry.ts', () => {
     expect(isEntryPoint(join(dir, 'missing.ts'), tool)).toBe(false);
     expect(isEntryPoint(undefined, tool)).toBe(false);
     expect(isEntryPoint('', tool)).toBe(false);
-    // import.meta.main exists only from Node 22.18; where it is undefined the old guard made the tool do nothing and exit 0.
+    // Where import.meta.main is undefined a guard built on it makes the tool do nothing and exit 0; the path check cannot.
     expect(readFileSync(tool, 'utf8')).not.toMatch(/if \(import\.meta\.main\)/);
 
     // Started as a script it really runs: usage and status 2 with no arguments, a key file with keygen.
-    // (Before 22.18 Node needs the flag to run TypeScript at all; from 22.18 it is the default and the flag changes nothing.)
-    const run = (args: string[]) => spawnSync(process.execPath, ['--experimental-strip-types', tool, ...args], { encoding: 'utf8', timeout: 30_000 });
+    // Plain `node <file>.ts`, as the package scripts and the tool's own usage text have it: from 22.18 Node
+    // strips types without a flag.
+    const run = (args: string[]) => spawnSync(process.execPath, [tool, ...args], { encoding: 'utf8', timeout: 30_000 });
     const usage = run([]);
     expect(usage.status).toBe(2);
     expect(usage.stderr).toContain('Usage:');
@@ -435,6 +450,71 @@ describe('tools/sign-registry.ts', () => {
     expect(inAu(entry('au-e1', { kind: 'emergency', call: '00 00 00' }), entry('au-e2', { kind: 'emergency', call: '00 00 00' }))).toEqual([
       'AU: more than one country-wide emergency entry',
     ]);
+  });
+
+  // The entry rules are the protocol's (shared/protocol/registry.ts), applied by the app before it accepts an
+  // update and by this tool before it signs: one function, so the tool cannot sign what every device ignores.
+  it('the entry rules are the protocol’s own: the tool adds only whole-file id uniqueness and the issuedAt bound', () => {
+    expect(DIALABLE_PATTERN).toBe(PROTOCOL_DIALABLE_PATTERN);
+    expect(HTTPS_URL_PATTERN).toBe(PROTOCOL_HTTPS_URL_PATTERN);
+    const everyRefusal = registry(1, {
+      regions: {
+        ...registry().regions,
+        AU: [
+          entry('au-sub', { subRegions: ['US-TX'] }),
+          entry('au-letters', { kind: 'crisis_line', call: 'CALL-NOW' }),
+          entry('au-http', { url: 'http://example.invalid/au' }),
+          entry('au-dead', { kind: 'crisis_line', url: null }),
+          entry('au-emergency', { kind: 'emergency' }),
+          entry('au-finder', { kind: 'treatment_finder', call: '00 00 00', url: null }),
+          entry('au-twice'),
+          entry('au-twice'),
+        ],
+      },
+    });
+    const refusals = registryProblems(everyRefusal);
+    expect(refusals).toEqual([
+      'entry "au-sub": US-TX is not a sub-region of AU',
+      'entry "au-letters": "CALL-NOW" is not a dialable value',
+      'entry "au-http": the url must be an https link',
+      'entry "au-dead" has no way to be reached (call, sms and url are all null)',
+      'entry "au-emergency": an emergency entry needs a number',
+      'entry "au-finder": a treatment_finder entry needs a url',
+      'duplicate entry id "au-twice" in AU',
+    ]);
+    // one entry at a time, the same reasons
+    expect(resourceEntryProblems(entry('x', { kind: 'emergency', url: null }), 'AU')).toEqual([
+      'entry "x" has no way to be reached (call, sms and url are all null)',
+      'entry "x": an emergency entry needs a number',
+    ]);
+    expect(resourceEntryProblems(entry('x', { subRegions: ['AU-NSW'] }), 'AU')).toEqual([]);
+    // the tool refuses everything the app's rule refuses...
+    const toolRefusals = checkRegistry(everyRefusal, T0);
+    expect(toolRefusals).toEqual([...refusals.slice(0, -1), 'duplicate entry id "au-twice"']);
+    // ...and one thing more: the same id under two countries, which the app's rule (unique within a country) lets through
+    const sharedId = registry(1, { regions: { ...registry().regions, GB: [entry('us-directory')] } });
+    expect(registryProblems(sharedId)).toEqual([]);
+    expect(registryProblems(sharedId, { idsUniqueAcrossRegions: true })).toEqual(['duplicate entry id "us-directory"']);
+    expect(checkRegistry(sharedId, T0)).toEqual(['duplicate entry id "us-directory"']);
+    // a clean registry is clean under both
+    expect(registryProblems(registry())).toEqual([]);
+    expect(checkRegistry(registry(), T0)).toEqual([]);
+  });
+
+  // Where the app is checked out next to the server: it applies the same protocol function and keeps no
+  // pattern of its own, and the development key prefix is the same word on both sides. A server-only
+  // checkout has nothing to compare with and skips this.
+  const appSafety = join(import.meta.dirname, '..', '..', '..', 'mobile', 'src', 'domain', 'safety');
+  it.skipIf(!existsSync(join(appSafety, 'registry.ts')))('the app accepts a registry with the same protocol rules, not with a copy (mobile/src/domain/safety/registry.ts)', () => {
+    const rules = readFileSync(join(appSafety, 'registry.ts'), 'utf8');
+    expect(rules).toMatch(/registryProblems as protocolRegistryProblems,?\s*\} from '@\/contracts\/generated\/protocol\/registry'/);
+    expect(rules).toMatch(/return protocolRegistryProblems\(registry\);/);
+    // no rule of its own is left behind: no dialable or link pattern, no per-entry refusal text
+    expect(rules).not.toMatch(/https:\\\/\\\//);
+    expect(rules).not.toMatch(/\[0-9 \(\)-\]/);
+    expect(rules).not.toMatch(/is not a dialable value|must be https|needs a number|needs a url/);
+    const keys = readFileSync(join(appSafety, 'registryKeys.ts'), 'utf8');
+    expect(/export const DEV_KEY_ID_PREFIX = '([^']+)';/.exec(keys)?.[1]).toBe(DEV_KEY_ID_PREFIX);
   });
 
   it('gate G3: --release refuses a development key id', () => {

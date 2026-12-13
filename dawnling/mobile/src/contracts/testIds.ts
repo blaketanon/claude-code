@@ -21,7 +21,11 @@ export function focusedSelector(testId: string): string {
 
 export const TEST_IDS = {
   // ---- frame and overlays (6.1) ----
-  /** `HelpButton` in every `ScreenFrame` header (and in a full-height overlay's own top row). Fixed by the spec. */
+  /**
+   * `HelpButton` in every `ScreenFrame` header. Fixed by the spec. No overlay is ever full height (every
+   * sheet, the report sheet included, starts under the header and scrolls inside), so the header button is the
+   * only one on screen and stays tappable under any sheet.
+   */
   helpButton: 'help-button',
   screenFrame: 'screen-frame',
   /** Root element of a screen: `screen-${name}`, where name is the route with slashes as dashes, e.g. 'screen-check-in'. */
@@ -34,6 +38,10 @@ export const TEST_IDS = {
   sheetClose: 'sheet-close',
   confirmOk: 'confirm-ok',
   confirmCancel: 'confirm-cancel',
+  /** The one button of the break-card sheet (R-USE-3, outside Talk). */
+  breakCardOk: 'sheet-break-card-ok',
+  /** The reach-a-person SHEET's "Did you reach someone?" answers. The SOS tool screen has its own (`sos.reachedYes` / `reachedNo`), and the sheet can open over it. */
+  reachPerson: { yes: 'reach-person-yes', notThisTime: 'reach-person-not-this-time' },
   toast: 'toast',
   banner: (kind: string): string => `banner-${slug(kind)}`,
 
@@ -60,13 +68,20 @@ export const TEST_IDS = {
     retakeSafetyCheck: 'help-retake-safety-check',
     reportProblem: 'help-report-problem',
     travelBanner: 'help-travel-banner',
+    travelBannerAccept: 'help-travel-banner-accept',
+    travelBannerDismiss: 'help-travel-banner-dismiss',
   },
 
   // ---- safety surface (10.6): cards, templates, body check ----
   safety: {
     /** `safety-card-${templateId}` with dots as dashes, e.g. 'safety-card-crisis-self-harm'. */
     card: (templateId: string): string => `safety-card-${slug(templateId)}`,
-    /** A card button: `card-action-${action}` for the ids in safetyCards.ts, e.g. 'card-action-im-okay'. */
+    /**
+     * A card button: `card-action-${action}` for the ids in safetyCards.ts, e.g. 'card-action-im-okay',
+     * 'card-action-call-emergency'; the "Dial your local emergency number" note is
+     * 'card-action-dial-local-emergency'. ONE EXCEPTION: [I understand] carries `stoppingNowUnderstand`
+     * below (the id the e2e list names), never 'card-action-understand'.
+     */
     action: (action: string): string => `card-action-${slug(action)}`,
     lastLine: 'safety-card-last-line',
     helplineRow: (kind: string): string => `helpline-row-${slug(kind)}`,
@@ -91,6 +106,8 @@ export const TEST_IDS = {
     reportReason: (reason: string): string => `report-reason-${slug(reason)}`,
     reportSend: 'report-send',
     reportCancel: 'report-cancel',
+    /** The line shown in the report sheet when nothing was sent (`UiKitCopy.ai.reportNotSent`). */
+    reportNotSent: 'sheet-report-not-sent',
     consentAccept: 'ai-consent-accept',
     consentDecline: 'ai-consent-decline',
     unavailableReason: 'ai-unavailable-reason',

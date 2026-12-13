@@ -4,7 +4,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { NOT_QUIET_WINDOW_DECKS, SPECIES_ORDER } from '@/contracts/constants';
+import { CONTENT_FILTER_RUNS, NOT_QUIET_WINDOW_DECKS, SPECIES_ORDER } from '@/contracts/constants';
 import { charLength } from '@/contracts/generated/protocol/common';
 import { LINE_LIMITS } from '@/contracts/generated/protocol/companion';
 import type { DeckLine, SpeciesId, Stage, TimeBucket } from '@/contracts/types';
@@ -19,6 +19,10 @@ const DECKS = allDecks();
 const ALL_LINES: { file: string; line: DeckLine }[] = DECKS.flatMap((deck) => deck.lines.map((line) => ({ file: deck.file, line })));
 const TALK_DECKS = DECKS.filter((deck) => deck.name.startsWith('talk_') || deck.name === 'identity');
 const requires = (line: DeckLine): readonly string[] => line.requires ?? [];
+
+/** What the contract says a deck line is to the two content lints (CONTENT_FILTER_RUNS): a pet line, filtered under its own guardrails. */
+const DECK_RUN = CONTENT_FILTER_RUNS[0];
+const DECK_LINT_KIND = DECK_RUN.kind;
 
 const STAGES: readonly Stage[] = [1, 2, 3, 4, 5];
 const BUCKETS: readonly TimeBucket[] = ['morning', 'afternoon', 'evening', 'night'];
@@ -277,7 +281,7 @@ describe('line decks: a line for every state', () => {
 
 describe('content.lint: every deck line passes the language lint (11.5)', () => {
   it.each(DECKS.map((deck) => [deck.file, deck] as const))('%s', (_file, deck) => {
-    const problems = deck.lines.flatMap((line) => companionRules.lintLanguage(line.text).map((issue) => `${line.id}: ${issue.rule} (${issue.excerpt})`));
+    const problems = deck.lines.flatMap((line) => companionRules.lintLanguage(line.text, { kind: DECK_LINT_KIND }).map((issue) => `${line.id}: ${issue.rule} (${issue.excerpt})`));
     expect(problems).toEqual([]);
   });
 
@@ -385,6 +389,16 @@ describe('line decks: house rules beyond the lint', () => {
 describe('line decks: how the cross-module output-filter test reads a line (11.5)', () => {
   it('deck lines are filtered as chat lines', () => {
     expect(DECK_LINE_FILTER_MOMENT).toBe('chat');
+  });
+
+  it('the contract names the decks as pet lines with per-line guardrails, which this package exports with them (CONTENT_FILTER_RUNS)', () => {
+    expect(DECK_RUN).toEqual({ files: 'content/lines/**/*.json', kind: 'pet_line', guardrails: 'per_line' });
+    expect(typeof filterGuardrailsFor).toBe('function');
+    // a deck line is a pet line: a second question is an issue there, and only there
+    expect(companionRules.lintLanguage('Company? Or an idea?', { kind: DECK_LINT_KIND }).map((issue) => issue.rule)).toEqual(['tone.questions']);
+    expect(companionRules.lintLanguage('Company? Or an idea?', { kind: 'copy' })).toEqual([]);
+    // the seed line of 11.1 stays as written; the filter allow-list entry for it is domain-safety's record
+    expect(SHARED_DECKS.talk_unknown[0]).toMatchObject({ id: 'shared.talk_unknown.1', text: "I only have a few words when I'm on my own. Want a tool, your reasons, or just a quiet minute?" });
   });
 
   it('filterGuardrailsFor: every guardrail is on unless the line cannot be selected while it holds', () => {

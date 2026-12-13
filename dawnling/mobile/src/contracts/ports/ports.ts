@@ -89,6 +89,12 @@ export type PortName = keyof Ports;
 /**
  * `mobile/src/platform/index.ts`: `export const createPlatformPorts: CreatePlatformPorts`.
  * It needs only the clock (for the PIN wait); ids come afterwards, from `crypto.randomUuid`.
+ *
+ * THE THREE NATIVE PORTS ARE HANDED THROUGH AS THEY ARE: `ports.attest === deps.native.attest`,
+ * `ports.widget === deps.native.widget` and `ports.ageSignal === deps.native.ageSignal`. No wrapper, no cache
+ * and no second reader: in an E2E web build the registered age signal is itself the fake a Playwright spec
+ * steers, and it reads the override afresh on every `read()` (see `AgeSignal`, ./platform.ts). A wrapper that
+ * read once, or answered for the adapter, would break that path without any test of the adapter noticing.
  */
 export type CreatePlatformPorts = (deps: { clock: Clock; native: NativePorts }) => PlatformPorts;
 

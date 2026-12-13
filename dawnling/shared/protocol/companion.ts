@@ -12,6 +12,7 @@ import {
   SpeciesIdSchema,
   TimeBucketSchema,
   UiIntentSchema,
+  WIRE_ID_PATTERN,
   WIRE_LIMITS,
   charLength,
   isSubRegionOf,
@@ -37,9 +38,10 @@ export function isLineWithinLimit(moment: Moment, line: string): boolean {
 }
 
 const WireTextSchema = z.string().refine((text) => charLength(text) <= WIRE_LIMITS.textMaxChars, 'too long');
-const WireIdSchema = z.string().min(1).max(WIRE_LIMITS.idMaxChars);
+// Ids that enter the turn signature: WIRE_ID_PATTERN keeps `turnSignatureInput` injective (no '|', no ',').
+const WireIdSchema = z.string().min(1).max(WIRE_LIMITS.idMaxChars).regex(WIRE_ID_PATTERN);
 const SigSchema = z.string().min(1).max(WIRE_LIMITS.sigMaxChars);
-const CardIdsSchema = z.array(z.string().min(1).max(WIRE_LIMITS.idMaxChars)).max(WIRE_LIMITS.maxCardIds);
+const CardIdsSchema = z.array(WireIdSchema).max(WIRE_LIMITS.maxCardIds);
 
 export const ReplyOriginSchema = z.enum(['ai', 'template']);
 export type ReplyOrigin = z.infer<typeof ReplyOriginSchema>;
@@ -78,6 +80,20 @@ export const STRICTEST_GUARDRAILS: Guardrails = {
   intoxicated: true,
   crisisActive: true,
   lowMoodCap: true,
+};
+
+/**
+ * Every guardrail off. NOT a default for any request (a missing guardrail is read as `true`, R-FLAG-7): it
+ * exists for the content lint, which runs the output filter over interface copy that is shown in no
+ * particular state (mobile/src/contracts/README.md, "The two content lints").
+ */
+export const NO_GUARDRAILS: Guardrails = {
+  noModerationTalk: false,
+  noQuitCelebration: false,
+  softLanding: false,
+  intoxicated: false,
+  crisisActive: false,
+  lowMoodCap: false,
 };
 
 const strictestIfNotBoolean = z.boolean().catch(true);
@@ -301,7 +317,9 @@ export interface TurnSignatureParts {
 /**
  * The exact string the server signs: `installHash | replyId | sha256(line) | origin | cardIds.join(',')`.
  * `sig` = base64url (no padding) of HMAC-SHA256(TURN_SIGNING_KEY, UTF-8 bytes of this string).
- * Every module that signs or verifies a turn MUST build its input here.
+ * Every module that signs or verifies a turn MUST build its input here. The string is injective because
+ * `replyId` and every card id match WIRE_ID_PATTERN (the schemas above reject anything else), the hash is
+ * hex and `origin` is an enum: a signer generates reply ids inside that pattern.
  */
 export function turnSignatureInput(parts: TurnSignatureParts): string {
   return [parts.installHash, parts.replyId, parts.lineSha256Hex, parts.origin, parts.cardIds.join(',')].join('|');
@@ -343,14 +361,24 @@ export const ErrorBodySchema = z.object({
 export type ErrorBody = z.infer<typeof ErrorBodySchema>;
 
 /**
- * Error body of every route. The companion codes are the spec's; `outcome_disabled` is the 403 of
- * `POST /v1/metrics/outcome` while `outcomePingEnabled` is false (9.6 route table).
+ * Error body of every route. The companion codes are the spec's (and stay the only codes of
+ * `POST /v1/companion/reply`). The rest belong to the server as a whole:
+ *   outcome_disabled    403 of `POST /v1/metrics/outcome` while `outcomePingEnabled` is false (9.6 route table);
+ *   not_found           404 for a path or method the server does not serve;
+ *   payload_too_large   413 for a body over BODY_LIMIT_BYTES.
+ * `GET /v1/registry` with nothing hosted is 503 `unconfigured` (the server has no registry configured).
+ * A device treats every code it does not know as "unavailable": it never shows one to the user.
  */
-export const API_ERROR_CODES = [...COMPANION_ERROR_CODES, 'outcome_disabled'] as const;
+export const API_ERROR_CODES = [...COMPANION_ERROR_CODES, 'outcome_disabled', 'not_found', 'payload_too_large'] as const;
 export const ApiErrorCodeSchema = z.enum(API_ERROR_CODES);
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;
 
-export const API_ERROR_HTTP_STATUS = { ...ERROR_HTTP_STATUS, outcome_disabled: 403 } as const satisfies Record<ApiErrorCode, number>;
+export const API_ERROR_HTTP_STATUS = {
+  ...ERROR_HTTP_STATUS,
+  outcome_disabled: 403,
+  not_found: 404,
+  payload_too_large: 413,
+} as const satisfies Record<ApiErrorCode, number>;
 
 export const ApiErrorBodySchema = z.object({
   error: z.object({ code: ApiErrorCodeSchema, retryAfterSec: z.number().int().min(0).optional() }),

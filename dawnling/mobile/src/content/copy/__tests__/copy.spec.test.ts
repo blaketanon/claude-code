@@ -2,17 +2,20 @@
 // key a feature screen reads. ([DRAFT-CLIN] wording of the clinician-first pathway is domain-safety's, in
 // content/safety/copy/.)
 import {
-  BREAK_LENGTHS, GOAL_MODE_ORDER, PAUSE_OPTIONS_DAYS, SOS_TOOLS, SPECIES_ORDER,
+  BREAK_LENGTHS, GOAL_MODE_ORDER, KEEPSAKE_TITLES, PAUSE_OPTIONS_DAYS, SOS_TOOLS, SPECIES_ORDER, STRETCH_KEEPSAKES, TRAIL_KEEPSAKES,
 } from '@/contracts/constants';
 import { HOME_CARD_PRIORITY } from '@/contracts/defaults';
 import { HELP_TOPICS, KIT_LEARN_TOPICS, KIT_SECTIONS, YOU_ROWS } from '@/contracts/routes';
 import type { AiUnavailableReason, ExportOutcome, ReportOutcome, RestoreOutcome } from '@/contracts/ports/services';
-import type { Craving, FactCategory, MoodReport, TriggerTag, UiIntent } from '@/contracts/types';
+import type { Craving, FactCategory, Keepsake, KeepsakeKind, MoodReport, TriggerTag, UiIntent } from '@/contracts/types';
 
 import { SPECIES_DECKS } from '../../lines';
 import { milestoneCopy } from '../../milestones';
 import { SKILL_CARD_LIST } from '../../skills';
-import { FEATURE_COPY, allCopyFiles, copyTexts, countForm, cutBackStillYoursRows, disclosuresCopy, fillSlots, stillYoursRows, stretchCaption, uiCopy } from '..';
+import {
+  FEATURE_COPY, aboutContactRow, allCopyFiles, arrivedWithCaption, copyTexts, countForm, cutBackStillYoursRows, disclosuresCopy, fillSlots, hatchCatchUpLine,
+  keepsakeTitle, stillYoursRows, stretchCaption, uiCopy,
+} from '..';
 
 const { ceremony, checkin, haven, help, home, journey, kit, lapse, memory, onboarding, reflection, returning, settings, shelf, shell, sos, talk } = FEATURE_COPY;
 
@@ -112,6 +115,17 @@ describe('3.1 onboarding (onboarding.json)', () => {
   it('step 11 and 4.3: Hatch, and the catch-up card', () => {
     expect(onboarding.hatch.hatchButton).toBe('Hatch');
     expect(onboarding.hatch.catchUp).toBe('You arrived with {n} days. They count.');
+  });
+
+  it('4.3 against 10.12: the catch-up card is filled for a user without the flag and is not shown to a withdrawal-risk user', () => {
+    expect(hatchCatchUpLine(12, false)).toBe('You arrived with 12 days. They count.');
+    expect(hatchCatchUpLine(6, false)).toBe('You arrived with 6 days. They count.');
+    // A withdrawal-risk user's stop is never counted or rewarded: no card, and no other wording in its place.
+    for (const days of [2, 6, 12, 20, 3650]) expect(hatchCatchUpLine(days, true)).toBeNull();
+    // The string has no singular form, and the montage needs six days: never "1 days", never a fraction or a zero.
+    for (const days of [0, 1, -3, 6.5, Number.NaN]) expect(hatchCatchUpLine(days, false)).toBeNull();
+    const shown = hatchCatchUpLine(20, false);
+    expect(shown).not.toMatch(/[{}]/);
   });
 
   it('step 13: the first check-in, and the acknowledgement when the last drink was today', () => {
@@ -651,6 +665,75 @@ describe('6.3 Journey, 3.4 reflection, 6.4 shelf, 3.5 and 3.6 returning', () => 
     expect(counting).toEqual(['stretch.one', 'stretch.other']);
   });
 
+  it('10.12: the "Arrived With {n} Days" keepsake is printed without its count for a withdrawal-risk user', () => {
+    // What the log stores for the keepsake (KEEPSAKE_TITLES), for one day and for many.
+    for (const days of [1, 2, 6, 45, 3650]) {
+      const stored = { kind: 'arrived_with', title: KEEPSAKE_TITLES.arrived_with(days) } as const;
+      expect(stored.title).toMatch(/\d/);
+      // While the flag holds: one fixed title, with no number and nothing to fill.
+      expect(keepsakeTitle(stored, true)).toBe(shelf.titles.arrived_with_quiet);
+      expect(keepsakeTitle(stored, true)).toBe('Before We Met');
+      // Otherwise the stored title, count and all (4.6, 5.6).
+      expect(keepsakeTitle(stored, false)).toBe(stored.title);
+    }
+    const quiet = shelf.titles.arrived_with_quiet;
+    // No count, no word for a number or a length of time, no praise, no mention of drinking or stopping.
+    expect(quiet).not.toMatch(/\d|[{}]/);
+    expect(quiet).not.toMatch(/\b(?:days?|weeks?|months?|one|two|three|seven|first|count|alcohol|sober|dry|stop\w*|quit\w*|proud|well done|earned)\b/i);
+    // It is a title of its own: no other keepsake on the shelf has it.
+    const otherTitles: string[] = [
+      ...STRETCH_KEEPSAKES.map((entry) => entry.title),
+      ...TRAIL_KEEPSAKES.map((entry) => entry.title),
+      KEEPSAKE_TITLES.day_we_met, KEEPSAKE_TITLES.full_turn, KEEPSAKE_TITLES.brave_telling, KEEPSAKE_TITLES.way_back, KEEPSAKE_TITLES.wave_jar,
+      KEEPSAKE_TITLES.postcard, KEEPSAKE_TITLES.trail_friend,
+    ];
+    expect(otherTitles).not.toContain(quiet);
+    expect(keys(shelf.titles)).toEqual(['arrived_with_quiet']);
+  });
+
+  it('keepsakeTitle returns the stored title of every other keepsake, whatever the flag says', () => {
+    const kinds: KeepsakeKind[] = [
+      'day_we_met', 'arrived_with', 'stretch', 'trail', 'full_turn', 'brave_telling', 'way_back', 'wave_jar', 'postcard', 'found_object', 'user_win', 'trail_friend',
+    ];
+    for (const kind of kinds) {
+      const keepsake: Pick<Keepsake, 'kind' | 'title'> = { kind, title: kind === 'user_win' ? KEEPSAKE_TITLES.user_win : `Title of ${kind}` };
+      expect(keepsakeTitle(keepsake, false)).toBe(keepsake.title);
+      expect(keepsakeTitle(keepsake, true)).toBe(kind === 'arrived_with' ? 'Before We Met' : keepsake.title);
+    }
+    // A stretch keepsake keeps its name (R-KEEP-2 settles which ones a flagged user can hold); its count is in the caption.
+    for (const { title } of STRETCH_KEEPSAKES) expect(keepsakeTitle({ kind: 'stretch', title }, true)).toBe(title);
+  });
+
+  it('10.12, R-KEEP-2: its default caption is the neutral line for a withdrawal-risk user, not "They count."', () => {
+    expect(shelf.captions.arrived_with).toBe('You arrived with these. They count.');
+    expect(arrivedWithCaption(false)).toBe('You arrived with these. They count.');
+    expect(arrivedWithCaption(true)).toBe(shelf.captions.stretch_quiet);
+    expect(arrivedWithCaption(true)).toBe('A keepsake for the shelf.');
+    expect(arrivedWithCaption(true)).not.toMatch(/count|arrived|\d|[{}]/i);
+    // With both helpers nothing printed for the keepsake carries a number or a slot while the flag holds.
+    const printed = `${keepsakeTitle({ kind: 'arrived_with', title: KEEPSAKE_TITLES.arrived_with(12) }, true)} ${arrivedWithCaption(true)}`;
+    expect(printed).toBe('Before We Met A keepsake for the shelf.');
+    expect(fillSlots(shelf.item.a11y, { title: keepsakeTitle({ kind: 'arrived_with', title: KEEPSAKE_TITLES.arrived_with(12) }, true), date: '3 June' })).toBe(
+      'Before We Met, 3 June'
+    );
+  });
+
+  it('a keepsake title reaches the screen through three strings, each filled with what keepsakeTitle returns', () => {
+    // A string that prints a keepsake title has the `{title}` slot. A new one must be filled the same way, so
+    // the list is pinned here and named in the header of copy/index.ts.
+    const withTitle = allCopyFiles().flatMap(({ file, content }) =>
+      copyTexts(content)
+        .filter(({ text }) => text.includes('{title}'))
+        .map(({ path }) => `${file}#${path}`)
+    );
+    expect(withTitle.sort()).toEqual(['content/copy/ceremony.json#keepsakeA11y', 'content/copy/onboarding.json#meet.keepsake', 'content/copy/shelf.json#item.a11y']);
+    const arrived = { kind: 'arrived_with', title: KEEPSAKE_TITLES.arrived_with(9) } as const;
+    for (const text of [ceremony.keepsakeA11y, onboarding.meet.keepsake, shelf.item.a11y]) {
+      expect(fillSlots(text, { title: keepsakeTitle(arrived, true), date: '3 June' })).not.toMatch(/\d+ Days?\b|\b9\b|\{title\}/);
+      expect(fillSlots(text, { title: keepsakeTitle(arrived, false), date: '3 June' })).toContain('Arrived With 9 Days');
+    }
+  });
+
   it('4.11: the Trail friends card', () => {
     expect(shelf.captions.trail_friend).toBe('{old name} is tending the far end of the trail');
     expect(settings.companion.change.done).toBe(shelf.captions.trail_friend);
@@ -829,9 +912,27 @@ describe('6.3 You and 6.4 settings (settings.json)', () => {
     );
   });
 
-  it('the contact address is a slot, never written into copy', () => {
+  it('the contact address is a slot, never written into copy, and its About row is left out while none is published', () => {
     expect(words(settings)).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}|https?:\/\//i);
     expect(settings.about.links.contact).toContain('{contact}');
+    expect(settings.about.links.contact).toBe('Contact for reports: {contact}');
+    expect(aboutContactRow(null)).toBeNull();
+  });
+
+  it('a report or diagnostics outcome that points to the address has wording for a build with none', () => {
+    const needAddress = ['no_backend', 'not_signed_in', 'rejected'];
+    expect(keys(settings.about.report.outcomesNoContact)).toEqual(needAddress);
+    expect(keys(settings.privacy.diagnostics.outcomesNoContact)).toEqual(needAddress);
+    expect(settings.about.report.outcomesNoContact).toEqual({
+      no_backend: "This version of the app can't send reports.",
+      not_signed_in: "Reports can't be sent from this phone.",
+      rejected: "That didn't go through.",
+    });
+    expect(settings.privacy.diagnostics.outcomesNoContact).toEqual({
+      no_backend: "This version of the app can't send them.",
+      not_signed_in: "These can't be sent from this phone.",
+      rejected: "That didn't go through.",
+    });
   });
 });
 

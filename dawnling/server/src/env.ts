@@ -240,6 +240,9 @@ const ENV_SCHEMA = z.object({
 
 type EnvVarName = keyof z.infer<typeof ENV_SCHEMA>;
 
+/** Every variable the server reads. `.env.example` documents exactly these (test `env.production`). */
+export const ENV_VAR_NAMES: readonly string[] = Object.keys(ENV_SCHEMA.shape);
+
 /** What a valid value looks like, for the error message. Never the value itself. */
 const EXPECTED: Record<EnvVarName, string> = {
   NODE_ENV: 'must be development, test or production',

@@ -5,11 +5,13 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 
 import { fromBase64, fromHex, utf8Decode } from '@/contracts/bytes';
-import { COUNTRY_CODES, isSubRegionOf } from '@/contracts/generated/protocol/common';
-import { REGISTRY_MAX_FUTURE_ISSUE_HOURS, RegistrySchema, SignedRegistrySchema } from '@/contracts/generated/protocol/registry';
+import { COUNTRY_CODES } from '@/contracts/generated/protocol/common';
+import {
+  REGISTRY_MAX_FUTURE_ISSUE_HOURS, RegistrySchema, SignedRegistrySchema, registryProblems as protocolRegistryProblems,
+} from '@/contracts/generated/protocol/registry';
 import type { VerifyRegistry } from '@/contracts/ports/rules';
 import { daysBetween, isLocalDay } from '@/contracts/schemas';
-import type { CountryCode, LocalDay, Registry, ResourceEntry } from '@/contracts/types';
+import type { CountryCode, LocalDay, Registry } from '@/contracts/types';
 
 import { DEV_KEY_ID_PREFIX, REGISTRY_PUBLIC_KEYS } from './registryKeys';
 
@@ -17,9 +19,6 @@ const SIGNATURE_BYTES = 64;
 const PUBLIC_KEY_BYTES = 32;
 const MS_PER_HOUR = 3_600_000;
 const STRICT_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
-/** What a dialable value may hold: digits, spaces and the usual separators. Never letters, never a scheme. */
-const DIALABLE = /^\+?[0-9][0-9 ()-]{1,24}$/;
-const HTTPS_URL = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#][^\s]*)?$/i;
 
 function decodeBase64(text: string): Uint8Array | null {
   if (text.length === 0 || text.length % 4 !== 0 || !STRICT_BASE64.test(text)) return null;
@@ -30,37 +29,14 @@ function decodeBase64(text: string): Uint8Array | null {
   }
 }
 
-/** Why an entry is not acceptable, or null. The schema has already checked the shape. */
-function entryProblem(entry: ResourceEntry, country: CountryCode): string | null {
-  for (const value of [entry.call, entry.sms, entry.textRelay]) {
-    if (value !== null && !DIALABLE.test(value)) return `${entry.id}: "${value}" is not a dialable value`;
-  }
-  if (entry.url !== null && !HTTPS_URL.test(entry.url)) return `${entry.id}: the url must be https`;
-  if (entry.call === null && entry.sms === null && entry.url === null) return `${entry.id}: no call, sms or url`;
-  if (entry.kind === 'emergency' && entry.call === null) return `${entry.id}: an emergency entry needs a number`;
-  if ((entry.kind === 'treatment_finder' || entry.kind === 'directory') && entry.url === null) return `${entry.id}: a link-out entry needs a url`;
-  if (entry.subRegions !== null && !entry.subRegions.every((code) => isSubRegionOf(country, code))) {
-    return `${entry.id}: a sub-region is not part of ${country}`;
-  }
-  return null;
-}
-
-/** Every problem that makes a registry unusable (beyond its schema). [] = valid. */
+/**
+ * Every problem that makes a registry unusable (beyond its schema). [] = valid. These are the protocol's own
+ * rules (shared/protocol/registry.ts: what a dialable value and a link may look like, what each kind of entry
+ * needs, one country-wide emergency entry, ids unique within a country), and the offline signing tool applies
+ * the same function before it signs, so the two cannot drift.
+ */
 export function registryProblems(registry: Registry): string[] {
-  const problems: string[] = [];
-  for (const country of COUNTRY_CODES) {
-    // Ids are unique within a region; one link-out entry may be listed under several regions.
-    const ids = new Set<string>();
-    const emergencies = registry.regions[country].filter((entry) => entry.kind === 'emergency' && entry.subRegions === null);
-    if (emergencies.length > 1) problems.push(`${country}: more than one country-wide emergency entry`);
-    for (const entry of registry.regions[country]) {
-      if (ids.has(entry.id)) problems.push(`${entry.id}: duplicate id in ${country}`);
-      ids.add(entry.id);
-      const problem = entryProblem(entry, country);
-      if (problem !== null) problems.push(problem);
-    }
-  }
-  return problems;
+  return protocolRegistryProblems(registry);
 }
 
 /** Parses and validates a registry payload: the schema, every country present, every entry acceptable. */

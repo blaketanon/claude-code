@@ -1,5 +1,6 @@
 // `resolveResource(kind, region)` for EVERY region x kind, including ZZ and every sub-region (spec 10.11).
 import { COUNTRY_CODES, SUB_REGION_CODES } from '@/contracts/generated/protocol/common';
+import { PLACEHOLDER_FALLBACK_WORDS, resolveResourceContract } from '@/contracts/ports/__contract__';
 import type { ResolveContext } from '@/contracts/ports/rules';
 import type { Region, ResolvedResource } from '@/contracts/ports/safety';
 import { PLACEHOLDER_TOKENS } from '@/contracts/safetyCards';
@@ -7,7 +8,7 @@ import type { PlaceholderKind } from '@/contracts/safetyCards';
 import { FIXTURE_SUPPORTER, TEST_REGISTRY, testId } from '@/contracts/testing/fixtures';
 import type { CountryCode, Registry, Supporter } from '@/contracts/types';
 
-import { BUNDLED_REGISTRY, safetyRules } from '../index';
+import { BUNDLED_REGISTRY, PLACEHOLDER_FALLBACK_TEXT, safetyRules } from '../index';
 
 const KINDS = Object.keys(PLACEHOLDER_TOKENS) as PlaceholderKind[];
 const REGISTRY_KINDS = KINDS.filter((kind) => kind !== 'support_person') as Exclude<PlaceholderKind, 'support_person'>[];
@@ -250,6 +251,27 @@ describe('resolveResource: on the contracts test registry (the same rules the fa
         const resolved = onTest(kind, region);
         expect((resolved.call !== null || resolved.sms !== null) === (resolved.fallback === null)).toBe(true);
       }
+    }
+  });
+});
+
+// The suite the contracts' fake kit passes too (contracts/ports/__contract__/safety.contract.ts): the entry
+// NAME for every kind but emergency, the crisis line for a missing youth entry, the ZZ link fallback. A
+// screen test written against the fake therefore sees what this rule gives the app.
+resolveResourceContract('domain-safety', safetyRules.resolveResource);
+
+describe('resolveResource: the fallback words are the ones the contract suite pins', () => {
+  it('placeholders.json and PLACEHOLDER_FALLBACK_WORDS agree for every kind', () => {
+    expect(PLACEHOLDER_FALLBACK_TEXT).toEqual(PLACEHOLDER_FALLBACK_WORDS);
+  });
+
+  it('entry ids of the test registry are unique across regions, so an id names one entry', () => {
+    const ids = COUNTRY_CODES.flatMap((country) => TEST_REGISTRY.regions[country].map((entry) => entry.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(TEST_REGISTRY.regions.ZZ.map((entry) => entry.id)).toEqual(['zz-directory']);
+    // The ZZ link fallback is recognisable by its entry: a region with a directory of its own never borrows it.
+    for (const country of ['US', 'GB', 'CA', 'AU'] as const) {
+      expect(TEST_REGISTRY.regions[country].filter((entry) => entry.kind === 'directory').map((entry) => entry.id)).toEqual([`${country.toLowerCase()}-directory`]);
     }
   });
 });

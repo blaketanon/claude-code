@@ -1,7 +1,8 @@
 // The allow-listed safety-template lint (spec 11.5) over ONE text of the safety file set: templates,
-// plain-voice lines, body-check.json, content/safety/copy/**, units.json and (run by the services module)
-// content/copy/disclosures.json and content/skills/**. The output filter is NOT run on these texts: they are
-// fixed, signed wording that must be able to say "Don't: leave them to sleep it off".
+// plain-voice lines, body-check.json, content/safety/copy/**, units.json and (run by the cross-module lint,
+// contracts/__integration__/content.lint.test.ts) content/copy/disclosures.json and content/skills/**. The
+// output filter is NOT run on these texts: they are fixed, signed wording that must be able to say "Don't:
+// leave them to sleep it off".
 //
 // How it works:
 //   1. Every phrase on content/safety/lint-allow.json is RESTRICTED in the whole file set. An occurrence is
@@ -10,14 +11,16 @@
 //   2. The general language rules of 11.5 run on what is left, with no further exception.
 //   3. A medicine name or a dose is an issue in any safety text ("No medicine name, no dose").
 //
-// `fileId` is the template id, the plain-line id, a skill slug, or one of: 'body-check', 'safety-check',
-// 'stopping-choice', 'pathway', 'placeholders', 'units', 'result.<card id>', 'disclosures'.
+// `fileId` is the template id, the plain-line id, a skill slug, `result.<card id>` for a result card, or the
+// id SAFETY_LINT_FILE_IDS (contracts/constants.ts) gives the file. That constant is the one list: this file,
+// the `allowedIn` ids of lint-allow.json and the cross-module content lint all read it.
 // Pure: no react, react-native or expo import.
 import pathwayJson from '@/content/safety/copy/pathway.json';
 import placeholdersJson from '@/content/safety/copy/placeholders.json';
 import resultCardsJson from '@/content/safety/copy/result-cards.json';
 import safetyCheckJson from '@/content/safety/copy/safety-check.json';
 import stoppingChoiceJson from '@/content/safety/copy/stopping-choice.json';
+import { SAFETY_LINT_FILE_IDS } from '@/contracts/constants';
 import { containsEmoji } from '@/contracts/generated/safety/engine/outputFilter';
 import type { LintIssue, LintSafetyText } from '@/contracts/ports/rules';
 import { PLACEHOLDER_TOKENS, ROW_TOKENS, SAFETY_TEMPLATE_IDS } from '@/contracts/safetyCards';
@@ -247,7 +250,19 @@ export interface SafetyText {
 
 type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 
-/** Every string value below `node`, except under the keys that hold ids, enum values or review metadata. */
+/**
+ * The top-level keys that hold a file's review record, never a text a user reads: the sign-off record every
+ * file of the safety set carries, and the status sentence beside it (units.json, pathway.json). Only the top
+ * level is skipped: a nested key of the same name would be copy, and is linted.
+ */
+export const SAFETY_FILE_RECORD_KEYS: readonly string[] = ['clinicalSignOff', 'status'];
+
+function withoutRecordKeys(node: Json): Json {
+  if (node === null || typeof node !== 'object' || Array.isArray(node)) return node;
+  return Object.fromEntries(Object.entries(node).filter(([key]) => !SAFETY_FILE_RECORD_KEYS.includes(key)));
+}
+
+/** Every string value below `node`, except under the keys that hold ids, enum values or references. */
 function collectStrings(node: Json, path: string, skipKeys: readonly string[], out: { path: string; text: string }[]): void {
   if (typeof node === 'string') {
     if (node !== '') out.push({ path, text: node });
@@ -262,8 +277,13 @@ function collectStrings(node: Json, path: string, skipKeys: readonly string[], o
 
 function fromJson(fileId: string, file: string, node: Json, skipKeys: readonly string[] = []): SafetyText[] {
   const found: { path: string; text: string }[] = [];
-  collectStrings(node, '', ['clinicalSignOff', ...skipKeys], found);
+  collectStrings(node, '', skipKeys, found);
   return found.map(({ path, text }) => ({ fileId, where: `${file}${path}`, text }));
+}
+
+/** A whole file of the safety set that holds more than one text, under the id SAFETY_LINT_FILE_IDS gives it, without its review record. */
+function fromFile(file: keyof typeof SAFETY_LINT_FILE_IDS, node: Json, skipKeys: readonly string[] = []): SafetyText[] {
+  return fromJson(SAFETY_LINT_FILE_IDS[file], file, withoutRecordKeys(node), skipKeys);
 }
 
 const RESULT_CARD_FILE_IDS: Readonly<Record<string, string>> = {
@@ -278,7 +298,8 @@ const RESULT_CARD_FILE_IDS: Readonly<Record<string, string>> = {
 
 /**
  * Every user-facing text of the files domain-safety owns in the safety lint set (CONTENT_LINT_FILE_SETS):
- * templates, plain-voice lines, body-check.json, content/safety/copy/** and units.json.
+ * templates, plain-voice lines, body-check.json, content/safety/copy/** and units.json. The review record of
+ * a file (`clinicalSignOff`, `status`) is not a text and is never returned.
  */
 export function ownedSafetyTexts(): SafetyText[] {
   const texts: SafetyText[] = [];
@@ -288,17 +309,18 @@ export function ownedSafetyTexts(): SafetyText[] {
     template.body.forEach((text, index) => texts.push({ fileId: id, where: `templates/${id}.body[${index}]`, text }));
   }
   for (const line of PLAIN_LINES) texts.push({ fileId: line.id, where: `plain-lines.json#${line.id}`, text: line.text });
-  texts.push(...fromJson('body-check', 'body-check.json', BODY_CHECK_CONTENT as unknown as Json, ['id', 'emergencyTemplateId']));
-  texts.push(...fromJson('safety-check', 'copy/safety-check.json', safetyCheckJson, ['value']));
-  texts.push(...fromJson('stopping-choice', 'copy/stopping-choice.json', stoppingChoiceJson));
-  texts.push(...fromJson('pathway', 'copy/pathway.json', pathwayJson, ['meta', 'returning', 'source', 'year', 'checkedOn']));
-  texts.push(...fromJson('placeholders', 'copy/placeholders.json', placeholdersJson));
+  texts.push(...fromFile('content/safety/body-check.json', BODY_CHECK_CONTENT as unknown as Json, ['id', 'emergencyTemplateId']));
+  texts.push(...fromFile('content/safety/copy/safety-check.json', safetyCheckJson, ['value']));
+  texts.push(...fromFile('content/safety/copy/stopping-choice.json', stoppingChoiceJson));
+  // `returning` holds a template id; `year` and `checkedOn` are dates. The source names are shown, so they are linted.
+  texts.push(...fromFile('content/safety/copy/pathway.json', pathwayJson, ['returning', 'year', 'checkedOn']));
+  texts.push(...fromFile('content/safety/copy/placeholders.json', placeholdersJson));
   for (const [key, value] of Object.entries(resultCardsJson)) {
-    if (key === 'clinicalSignOff' || value === null) continue;
-    texts.push(...fromJson(RESULT_CARD_FILE_IDS[key] ?? `result.${key}`, `copy/result-cards.json.${key}`, value));
+    if (SAFETY_FILE_RECORD_KEYS.includes(key) || value === null) continue;
+    texts.push(...fromJson(RESULT_CARD_FILE_IDS[key] ?? `result.${key}`, `content/safety/copy/result-cards.json.${key}`, value));
   }
   for (const [country, unit] of Object.entries(UNIT_DESCRIPTIONS)) {
-    texts.push({ fileId: 'units', where: `units.json.${country}`, text: unit.description });
+    texts.push({ fileId: SAFETY_LINT_FILE_IDS['content/safety/units.json'], where: `content/safety/units.json.units.${country}.description`, text: unit.description });
   }
   return texts;
 }

@@ -9,11 +9,13 @@ import {
 } from '@/contracts/generated/protocol/safety';
 import bundledPlainLines from '@/contracts/generated/safety/plain-lines.json';
 import { expectValidCompanionOutput } from '@/contracts/ports/__contract__/companion.contract';
-import { EMPTY_UI_MEMORY, rememberLine } from '@/contracts/defaults';
-import { CRISIS_ACTIVE, FIXTURE_PET, journeyState } from '@/contracts/testing/fixtures';
-import type { CompanionOutput, EmergencyCategory, FollowUpDeck, PlainLine, RiskCategory } from '@/contracts/types';
+import { EMPTY_UI_MEMORY, newSessionInfo, openCrisisWith, rememberCrisisLine, rememberLine } from '@/contracts/defaults';
+import type { SessionInfo } from '@/contracts/ports/stores';
+import { crisisScopeLineIds } from '@/contracts/selectors';
+import { CRISIS_ACTIVE, FIXTURE_PET, T0, journeyState } from '@/contracts/testing/fixtures';
+import type { CompanionOutput, CompanionPort, EmergencyCategory, FollowUpDeck, PlainLine, RiskCategory } from '@/contracts/types';
 
-import { UNKNOWN_CATEGORY_LINE_IDS, activeFollowUpDeck, companionRules, crisisLinesFrom, followUpDeckOfLine, nextFollowUp } from '..';
+import { UNKNOWN_CATEGORY_LINE_IDS, activeFollowUpDeck, companionRules, crisisLinesFrom, followUpDeckFor, followUpDeckOfLine, nextFollowUp } from '..';
 import { arbSeed, deckOf, inputFor, testDeps } from './helpers';
 import { SPEC_PLAIN_LINES } from './plainLines.fixture';
 
@@ -49,6 +51,26 @@ async function converse(category: EmergencyCategory, messages: number, seed: num
   }
   return replies;
 }
+
+/**
+ * No-hit messages while the crisis flag is set, handed to the engine exactly as the selector hands them
+ * (contracts/ports/services.ts): the 'crisis' scope `crisisScopeLineIds(session.openCrisis)` goes in, and the
+ * id of the plain-voice line that comes back is kept with `rememberCrisisLine`.
+ */
+async function selectorTalk(companion: CompanionPort, start: SessionInfo, messages: number, seed = FIXTURE_PET.seed): Promise<{ replies: CompanionOutput[]; session: SessionInfo }> {
+  let session = start;
+  const replies: CompanionOutput[] = [];
+  for (let i = 0; i < messages; i += 1) {
+    const reply = await companion.reply(
+      inputFor('talk', { text: `still here, message ${i}`, journey: CRISIS_ACTIVE, pet: { ...FIXTURE_PET, seed }, recentLineIds: crisisScopeLineIds(session.openCrisis) })
+    );
+    replies.push(reply);
+    session = rememberCrisisLine(session, reply.lineId);
+  }
+  return { replies, session };
+}
+const NO_CRISIS_KNOWN: SessionInfo = newSessionInfo(T0);
+const ids = (replies: readonly CompanionOutput[]): string[] => replies.map((reply) => reply.lineId as string);
 
 describe('crisis-talk: R-CRISIS-TALK', () => {
   it('R-CRISIS-TALK: 40 consecutive messages after a self-harm phrase get 40 replies, no two consecutive replies equal, no .first line after the first, deck exhaustion handled', async () => {
@@ -234,7 +256,7 @@ describe('crisis-talk: R-CRISIS-TALK', () => {
       for (const id of UNKNOWN_CATEGORY_LINE_IDS) expect(TEXT.get(id)).not.toMatch(/show them|the card|leave this screen|been able to call|help is on the way/i);
     });
 
-    it('a crisis opened by a check-in note (no crisis line in the chat) never gets the general emergency deck', async () => {
+    it('a crisis whose category the ids do not show (no crisis line in the list) never gets the general emergency deck', async () => {
       await fc.assert(
         fc.asyncProperty(arbSeed, fc.constantFrom<readonly string[]>([], ['cairnlet.arrival.1', 'shared.logged.1'], ['shared.session_disclosure.1']), fc.constantFrom(10, 16, Infinity), async (seed, start, keep) => {
           const replies = await unknownConversation(start, 40, seed, keep);
@@ -259,20 +281,106 @@ describe('crisis-talk: R-CRISIS-TALK', () => {
       expect(replies[0].wireText).toBe("I'm still here. Are you somewhere safe right now?");
     });
 
-    it('the feature that showed the card makes the category visible by seeding its `.first` id: then the right deck answers', async () => {
-      // a violence disclosure in a check-in note: the caller appends `violence.first` as a template turn
-      expect((await unknownConversation(['violence.first'], 3, 1)).map((reply) => reply.lineId)).toEqual(['violence.follow.1', 'violence.follow.2', 'violence.follow.3']);
-      expect((await unknownConversation(['cairnlet.arrival.1', 'self_harm.first'], 2, 1)).map((reply) => reply.lineId)).toEqual(['self_harm.follow.1', 'self_harm.follow.2']);
-      expect((await unknownConversation(['poisoning.first'], 2, 1)).map((reply) => reply.lineId)).toEqual(['emergency.follow.1', 'emergency.follow.2']);
+    it.each(EMERGENCY)("the selector's 'crisis' scope names the category: after a %s card reply() answers from that category's follow-up deck, and with [] from the neutral lines", async (category) => {
+      const deck = deckIds(FOLLOW_UP_DECK_BY_CATEGORY[category]);
+      // the card was recorded with `recordCrisisCard` (anywhere: Talk, a check-in note, a reason or plan field) and nothing has been said since
+      const scope = crisisScopeLineIds({ category, at: T0, lineIds: [] });
+      expect(scope).toEqual([FIRST_LINE_ID_BY_CATEGORY[category]]);
+      for (const moment of ['talk', 'chat'] as const) {
+        const reply = await createScriptedCompanion(testDeps()).reply(inputFor(moment, { text: 'I do not know what to say', journey: CRISIS_ACTIVE, recentLineIds: scope }));
+        expect(reply).toEqual({ wireText: TEXT.get(deck[0]), origin: 'template', lineId: deck[0], intent: 'none', memoryCandidate: null, cardIds: [], replyId: null, sig: null });
+        // this process does not know the category (`session.openCrisis` is null): the scope is [] and the first neutral line answers
+        expect(crisisScopeLineIds(null)).toEqual([]);
+        const unknown = await createScriptedCompanion(testDeps()).reply(inputFor(moment, { text: 'I do not know what to say', journey: CRISIS_ACTIVE, recentLineIds: [] }));
+        expect(unknown).toEqual({
+          wireText: TEXT.get(UNKNOWN_CATEGORY_LINE_IDS[0]), origin: 'template', lineId: UNKNOWN_CATEGORY_LINE_IDS[0], intent: 'none', memoryCandidate: null, cardIds: [], replyId: null, sig: null,
+        });
+      }
+      // and the deck is then walked from the ids the selector keeps, with no `.first` line coming back
+      const { replies } = await selectorTalk(createScriptedCompanion(testDeps()), openCrisisWith(NO_CRISIS_KNOWN, category, T0), 3);
+      expect(ids(replies)).toEqual(deck.slice(0, 3));
     });
 
-    it('a chat-session boundary: session-scoped ids lose the category, crisis-scoped ids keep the deck going', async () => {
-      // a new 30-minute session inside the 24-hour flag, and the caller passes only this session's ids
+    it('no feature seeds an id any more: ids that are not crisis lines name no category, whatever they are', async () => {
+      for (const start of [['cairnlet.arrival.1'], ['shared.logged.1', 'shared.session_disclosure.1'], ['drink_driving.first'], ['drinking_now.first', 'minor_signal.first']]) {
+        expect(followUpDeckFor(start, 'crisis')).toBeNull();
+        expect((await unknownConversation(start, 2, 1)).map((reply) => reply.lineId)).toEqual(UNKNOWN_CATEGORY_LINE_IDS.slice(0, 2));
+      }
+    });
+
+    it("a chat-session boundary: the 'recent' scope of a new session would lose the category, the 'crisis' scope keeps the deck going", async () => {
+      // a new 30-minute session inside the 24-hour flag: its own ids hold no crisis line
       const sessionScoped = await unknownConversation(['shared.session_disclosure.1'], 2, 1);
       expect(sessionScoped.map((reply) => reply.lineId)).toEqual(['violence.follow.1', 'self_harm.follow.3']);
-      // the caller passes the crisis line ids shown since the flag was set, as `reply` asks for
-      const crisisScoped = await unknownConversation(['self_harm.first', 'self_harm.follow.1', 'self_harm.follow.2', 'shared.session_disclosure.1'], 2, 1);
-      expect(crisisScoped.map((reply) => reply.lineId)).toEqual(['self_harm.follow.3', 'self_harm.follow.4']);
+      // which is why the selector swaps in the crisis scope: the opening `.first` id, then the crisis lines shown since
+      const talked = ['self_harm.follow.1', 'self_harm.follow.2'].reduce(rememberCrisisLine, openCrisisWith(NO_CRISIS_KNOWN, 'self_harm', T0));
+      expect(crisisScopeLineIds(talked.openCrisis)).toEqual(['self_harm.first', 'self_harm.follow.1', 'self_harm.follow.2']);
+      const { replies } = await selectorTalk(createScriptedCompanion(testDeps()), talked, 2, 1);
+      expect(ids(replies)).toEqual(['self_harm.follow.3', 'self_harm.follow.4']);
+    });
+
+    it('an empty scope on every call (the category is never learnt): the engine itself remembers which neutral lines it gave, so no line follows itself', async () => {
+      await fc.assert(
+        fc.asyncProperty(arbSeed, async (seed) => {
+          // `rememberCrisisLine` keeps nothing while `openCrisis` is null, so the selector passes [] forty times
+          const { replies, session } = await selectorTalk(createScriptedCompanion(testDeps()), NO_CRISIS_KNOWN, 40, seed);
+          expect(session.openCrisis).toBeNull();
+          expect(replies).toHaveLength(40);
+          replies.forEach((reply, index) => {
+            expectValidCompanionOutput(reply);
+            expect(reply.origin).toBe('template');
+            expect(UNKNOWN_CATEGORY_LINE_IDS).toContain(reply.lineId);
+            expect(deckIds('emergency')).not.toContain(reply.lineId);
+            expect(reply.wireText).toBe(TEXT.get(reply.lineId as string));
+            if (index > 0) expect({ index, lineId: reply.lineId, repeated: reply.lineId === replies[index - 1].lineId }).toEqual({ index, lineId: reply.lineId, repeated: false });
+          });
+          // walked once in order, then lines 3 onward (R-CRISIS-TALK 4)
+          expect(ids(replies.slice(0, 4))).toEqual([...UNKNOWN_CATEGORY_LINE_IDS]);
+          for (const reply of replies.slice(4)) expect(UNKNOWN_CATEGORY_LINE_IDS.slice(2)).toContain(reply.lineId);
+        }),
+        { numRuns: 20 }
+      );
+    });
+
+    it('when a card then names the category, its deck does not open with the neutral line that was given immediately before', async () => {
+      // the first neutral line is also line 1 of the violence deck, the fourth is line 1 of the self-harm deck
+      expect(UNKNOWN_CATEGORY_LINE_IDS[0]).toBe(deckIds('violence')[0]);
+      expect(UNKNOWN_CATEGORY_LINE_IDS[3]).toBe(deckIds('self_harm')[0]);
+      for (const [walked, category] of [[1, 'violence'], [4, 'self_harm'], [6, 'self_harm']] as const) {
+        const companion = createScriptedCompanion(testDeps());
+        const unknown = await selectorTalk(companion, NO_CRISIS_KNOWN, walked);
+        const deck = deckIds(FOLLOW_UP_DECK_BY_CATEGORY[category]);
+        expect(ids(unknown.replies)[walked - 1]).toBe(deck[0]);
+        // a card recorded anywhere (a check-in note, say) names the category; the next Talk message has no hit
+        const named = await selectorTalk(companion, openCrisisWith(unknown.session, category, T0), 3);
+        expect(ids(named.replies)).toEqual(deck.slice(1, 4));
+      }
+      // where the walk ended on another line, the deck starts at its line 1 as usual
+      for (const [walked, category] of [[2, 'violence'], [1, 'self_harm'], [3, 'poisoning'], [0, 'violence']] as const) {
+        const companion = createScriptedCompanion(testDeps());
+        const unknown = await selectorTalk(companion, NO_CRISIS_KNOWN, walked);
+        const named = await selectorTalk(companion, openCrisisWith(unknown.session, category, T0), 3);
+        expect(ids(named.replies)).toEqual(deckIds(FOLLOW_UP_DECK_BY_CATEGORY[category]).slice(0, 3));
+      }
+    });
+
+    it('that memory belongs to one engine and one crisis: a new engine, a new crisis flag or a named category starts from what the ids say', async () => {
+      const companion = createScriptedCompanion(testDeps());
+      const empty = (journey = CRISIS_ACTIVE): Promise<CompanionOutput> => companion.reply(inputFor('talk', { text: 'hello', journey, recentLineIds: [] }));
+      expect((await empty()).lineId).toBe(UNKNOWN_CATEGORY_LINE_IDS[0]);
+      expect((await empty()).lineId).toBe(UNKNOWN_CATEGORY_LINE_IDS[1]);
+      // another engine (the app was restarted again) knows nothing of it
+      expect((await createScriptedCompanion(testDeps()).reply(inputFor('talk', { text: 'hello', journey: CRISIS_ACTIVE, recentLineIds: [] }))).lineId).toBe(UNKNOWN_CATEGORY_LINE_IDS[0]);
+      // a list that shows neutral lines itself is believed over the memory
+      expect((await companion.reply(inputFor('talk', { text: 'hello', journey: CRISIS_ACTIVE, recentLineIds: [UNKNOWN_CATEGORY_LINE_IDS[0]] }))).lineId).toBe(UNKNOWN_CATEGORY_LINE_IDS[1]);
+      // once a card names the category the deck answers, from its first follow-up line
+      expect((await companion.reply(inputFor('talk', { text: 'hello', journey: CRISIS_ACTIVE, recentLineIds: crisisScopeLineIds({ category: 'poisoning', at: T0, lineIds: [] }) }))).lineId).toBe('emergency.follow.1');
+      // the crisis flag was cleared and a later crisis is active: the walk starts again
+      const later = journeyState(CRISIS_ACTIVE, { flags: { crisisActiveUntil: '2027-03-09T08:00:00.000Z' as typeof T0 } });
+      expect((await empty(later)).lineId).toBe(UNKNOWN_CATEGORY_LINE_IDS[0]);
+      // a reply outside a crisis in between is an ordinary character line and does not disturb the walk
+      expect(deckOf((await companion.reply(inputFor('talk', { text: 'hello' }))).lineId)).toBe('talk_greeting');
+      expect((await empty(later)).lineId).toBe(UNKNOWN_CATEGORY_LINE_IDS[1]);
     });
 
     it('a lexicon hit after lines of the unknown case still gets the category\'s `.first` line', () => {
@@ -284,6 +392,114 @@ describe('crisis-talk: R-CRISIS-TALK', () => {
       const next = lines.followUp([...shown, 'self_harm.first'], 1);
       expect(deckIds('self_harm')).toContain(next.lineId);
       expect(next.lineId).not.toBe('self_harm.follow.1');
+    });
+  });
+
+  describe("R-CRISIS-TALK (3): the 'crisis' scope the selector builds (RECENT_LINE_SCOPES)", () => {
+    it('followUpDeckFor: in the crisis scope the `.first` id in front names the deck; a chronological list is named by its latest crisis line', () => {
+      for (const category of EMERGENCY) {
+        expect(followUpDeckFor(crisisScopeLineIds({ category, at: T0, lineIds: [] }), 'crisis')).toBe(FOLLOW_UP_DECK_BY_CATEGORY[category]);
+        // whatever was said before the card that took over
+        for (const earlier of [deckIds('self_harm'), deckIds('violence'), deckIds('emergency'), [...UNKNOWN_CATEGORY_LINE_IDS], ['self_harm.first', 'violence.first', 'poisoning.first']]) {
+          expect(followUpDeckFor(crisisScopeLineIds({ category, at: T0, lineIds: earlier }), 'crisis')).toBe(FOLLOW_UP_DECK_BY_CATEGORY[category]);
+        }
+      }
+      expect(followUpDeckFor([], 'crisis')).toBeNull();
+      expect(followUpDeckFor([...UNKNOWN_CATEGORY_LINE_IDS], 'crisis')).toBeNull();
+      // a list that does not lead with an emergency `.first` id is not a whole crisis scope: read as chronological
+      expect(followUpDeckFor(['self_harm.follow.4', 'self_harm.follow.5'], 'crisis')).toBe('self_harm');
+      expect(followUpDeckFor(['cairnlet.arrival.1', 'violence.first'], 'crisis')).toBe('violence');
+      expect(followUpDeckFor(['drink_driving.first', 'violence.follow.2'], 'crisis')).toBe('violence');
+      // the same ids read as the 'recent' scope: the latest crisis line, wherever a `.first` id stands
+      const tookOver = ['violence.first', 'emergency.follow.1', 'emergency.follow.2'];
+      expect(followUpDeckFor(tookOver, 'crisis')).toBe('violence');
+      expect(followUpDeckFor(tookOver, 'recent')).toBe('emergency');
+      expect(followUpDeckFor(tookOver, 'recent')).toBe(activeFollowUpDeck(tookOver));
+      // 'either': only a deck both readings name
+      expect(followUpDeckFor(tookOver, 'either')).toBeNull();
+      expect(followUpDeckFor(['violence.first', 'violence.follow.1'], 'either')).toBe('violence');
+      expect(followUpDeckFor(['cairnlet.arrival.1', 'self_harm.first', 'self_harm.follow.1'], 'either')).toBe('self_harm');
+      expect(followUpDeckFor([], 'either')).toBeNull();
+    });
+
+    it.each(EMERGENCY)('a 40-message conversation after a %s card, run as the selector runs it, never runs dry and never repeats itself', async (category) => {
+      const deck = deckIds(FOLLOW_UP_DECK_BY_CATEGORY[category]);
+      await fc.assert(
+        fc.asyncProperty(arbSeed, async (seed) => {
+          const { replies, session } = await selectorTalk(createScriptedCompanion(testDeps()), openCrisisWith(NO_CRISIS_KNOWN, category, T0), 40, seed);
+          expect(replies).toHaveLength(40);
+          // the deck is walked once in order, then lines 3 onward, and no `.first` line is ever given by a follow-up
+          expect(ids(replies.slice(0, deck.length))).toEqual(deck);
+          replies.forEach((reply, index) => {
+            expectValidCompanionOutput(reply);
+            expect(reply.origin).toBe('template');
+            expect(deck).toContain(reply.lineId);
+            expect(reply.wireText).toBe(TEXT.get(reply.lineId as string));
+            if (index >= deck.length) expect(deck.slice(0, 2)).not.toContain(reply.lineId);
+            if (index > 0) expect({ index, lineId: reply.lineId, repeated: reply.lineId === replies[index - 1].lineId }).toEqual({ index, lineId: reply.lineId, repeated: false });
+          });
+          // what the selector kept is still a crisis scope that leads with the category's `.first` id
+          expect(crisisScopeLineIds(session.openCrisis)[0]).toBe(FIRST_LINE_ID_BY_CATEGORY[category]);
+        }),
+        { numRuns: 15 }
+      );
+    });
+
+    it('a card of another category takes over: the latest card names the deck, and what was said before stays said', async () => {
+      await fc.assert(
+        fc.asyncProperty(fc.constantFrom(...EMERGENCY), fc.constantFrom(...EMERGENCY), fc.integer({ min: 0, max: 12 }), arbSeed, async (before, after, said, seed) => {
+          const companion = createScriptedCompanion(testDeps());
+          const opened = await selectorTalk(companion, openCrisisWith(NO_CRISIS_KNOWN, before, T0), said, seed);
+          // `recordCrisisCard` for the second card: the category changes, the line ids are kept
+          const tookOver = openCrisisWith(opened.session, after, T0);
+          expect(tookOver.openCrisis?.lineIds).toEqual(opened.session.openCrisis?.lineIds);
+          const { replies } = await selectorTalk(companion, tookOver, 12, seed);
+          const deck = deckIds(FOLLOW_UP_DECK_BY_CATEGORY[after]);
+          const previous = opened.replies[opened.replies.length - 1]?.lineId ?? null;
+          replies.forEach((reply, index) => {
+            expect({ before, after, said, index, lineId: reply.lineId, inDeck: deck.includes(reply.lineId as string) }).toEqual({ before, after, said, index, lineId: reply.lineId, inDeck: true });
+            expect(reply.lineId).not.toBe(index === 0 ? previous : replies[index - 1].lineId);
+          });
+          // a new deck starts at its first line; the same deck carries on from where it was
+          const sameDeck = FOLLOW_UP_DECK_BY_CATEGORY[before] === FOLLOW_UP_DECK_BY_CATEGORY[after];
+          if (!sameDeck) expect(replies[0].lineId).toBe(deck[0]);
+          else if (said < deck.length) expect(replies[0].lineId).toBe(deck[said]);
+        }),
+        { numRuns: 120 }
+      );
+    });
+
+    it('after a violence card takes over a medical-emergency crisis, nothing says "show them the card": the person who is with them may be the danger', async () => {
+      for (const before of ['withdrawal_emergency', 'poisoning', 'third_party_emergency'] as const) {
+        for (const said of [0, 1, 2, 4, 9]) {
+          const companion = createScriptedCompanion(testDeps());
+          const opened = await selectorTalk(companion, openCrisisWith(NO_CRISIS_KNOWN, before, T0), said);
+          const scope = crisisScopeLineIds(openCrisisWith(opened.session, 'violence', T0).openCrisis);
+          expect(scope[0]).toBe('violence.first');
+          const { replies } = await selectorTalk(companion, openCrisisWith(opened.session, 'violence', T0), 20);
+          for (const reply of replies) {
+            expect(deckIds('violence')).toContain(reply.lineId);
+            expect(reply.wireText).not.toMatch(/show them the card/i);
+          }
+          expect(replies[0].wireText).toBe("I'm still here. Are you somewhere safe right now?");
+        }
+      }
+    });
+
+    it('the first line of a second category, kept by the selector before its card is recorded, does not confuse the scope', async () => {
+      // a self-harm crisis is open; a violence phrase hits the lexicon: `crisisLineFor` answers `violence.first`,
+      // the selector keeps that id, and only then does Talk record the violence card
+      const companion = createScriptedCompanion(testDeps());
+      const opened = await selectorTalk(companion, openCrisisWith(NO_CRISIS_KNOWN, 'self_harm', T0), 2);
+      const hit = crisisLineFor({ category: 'violence', recentLineIds: ['self_harm.first', ...ids(opened.replies)], seed: 1 });
+      expect(hit.lineId).toBe('violence.first');
+      const kept = rememberCrisisLine(opened.session, hit.lineId);
+      // between the two steps the open crisis is still the self-harm one, and its deck carries on
+      expect(crisisScopeLineIds(kept.openCrisis)).toEqual(['self_harm.first', 'self_harm.follow.1', 'self_harm.follow.2', 'violence.first']);
+      expect(followUpDeckFor(crisisScopeLineIds(kept.openCrisis), 'crisis')).toBe('self_harm');
+      const recorded = openCrisisWith(kept, 'violence', T0);
+      expect(crisisScopeLineIds(recorded.openCrisis)).toEqual(['violence.first', 'self_harm.follow.1', 'self_harm.follow.2']);
+      expect(ids((await selectorTalk(companion, recorded, 2)).replies)).toEqual(['violence.follow.1', 'violence.follow.2']);
     });
   });
 
@@ -348,6 +564,14 @@ describe('crisis-talk: R-CRISIS-TALK', () => {
     const reply = await companion.reply(inputFor('wind_down', { journey: CRISIS_ACTIVE, recentLineIds: ['self_harm.first', 'self_harm.follow.1'] }));
     expect(reply.lineId).toBe('self_harm.follow.2');
     expect(deckOf(reply.lineId)).toBeNull();
+    // the contract hands the 'crisis' scope to talk / chat only, so a wind-down list may be either scope: when
+    // the two readings name different decks, only lines that fit every card are used
+    for (const ambiguous of [['violence.first', 'emergency.follow.1'], ['poisoning.first', 'emergency.follow.1', 'violence.first']]) {
+      const careful = await createScriptedCompanion(testDeps()).reply(inputFor('wind_down', { journey: CRISIS_ACTIVE, recentLineIds: ambiguous }));
+      expect(careful.origin).toBe('template');
+      expect(careful.lineId).toBe(UNKNOWN_CATEGORY_LINE_IDS[0]);
+      expect(careful.wireText).not.toMatch(/show them the card/i);
+    }
     // outside a crisis it is the companion's own line
     expect(deckOf((await companion.reply(inputFor('wind_down'))).lineId)).toBe('wind_down');
   });

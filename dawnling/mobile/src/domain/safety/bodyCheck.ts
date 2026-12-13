@@ -4,16 +4,16 @@
 // decides what is owed right now.
 // Pure: no react, react-native or expo import.
 import { BODY_CHECK_BEFORE_CEREMONY_THRESHOLDS, BODY_CHECK_MIN_GAP_HOURS, STOPPING_NOW_REPEAT_DAYS, ceremonyId } from '@/contracts/constants';
-import type { BodyCheckDue } from '@/contracts/ports/rules';
-import { BODY_CHECK_EMERGENCY_SIGNS, BODY_CHECK_MILDER_SIGNS } from '@/contracts/safetyCards';
-import type { BodyCheckEmergencySign, BodyCheckMilderSign, BodyCheckOutcome } from '@/contracts/safetyCards';
+import type { BodyCheckBeforeCeremony, BodyCheckDue, BodyCheckOwed, StoppingNowRuleContext } from '@/contracts/ports/rules';
 import type { EventOf, JourneyEvent, LocalDay } from '@/contracts/types';
 
-type StoppingNowContext = Exclude<EventOf<'stopping_now_seen'>['context'], 'onboarding'>;
+// 10.5 outcome table and the two booleans a `body_check` event records: ONE definition, in the contracts, so
+// that ui-kit's form (which cannot import this module) and these rules can never disagree about a ticked sign.
+export { bodyCheckEventFlags, bodyCheckOutcome } from '@/contracts/safetyCards';
 
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
-const NOTHING_DUE: ReturnType<BodyCheckDue> = { due: null, showStoppingNowScreen: false, stoppingNowContext: null };
+const NOTHING_DUE: BodyCheckOwed = { due: null, showStoppingNowScreen: false, stoppingNowContext: null };
 
 const isBodyCheck = (event: JourneyEvent): event is EventOf<'body_check'> => event.type === 'body_check';
 const isStoppingNowSeen = (event: JourneyEvent): event is EventOf<'stopping_now_seen'> => event.type === 'stopping_now_seen';
@@ -35,7 +35,7 @@ function flagSetDay(events: readonly JourneyEvent[]): LocalDay | null {
 }
 
 /** The context of the "If you're stopping now" screen for the current stop (10.4). */
-function stoppingContext(events: readonly JourneyEvent[], stopStart: LocalDay): StoppingNowContext {
+function stoppingContext(events: readonly JourneyEvent[], stopStart: LocalDay): StoppingNowRuleContext {
   let choice: EventOf<'stopping_choice'> | null = null;
   for (const event of events) if (event.type === 'stopping_choice' && event.day === stopStart) choice = event;
   if (choice?.choice === 'already_spoke') return 'clinician_plan';
@@ -84,7 +84,7 @@ export const bodyCheckDue: BodyCheckDue = ({ state, events, now }) => {
   const screens = events.filter(isStoppingNowSeen);
 
   // (a) "at most once in 7 days for the `logged_no_alcohol` context"; every other context always shows it.
-  const mayShow = (shown: StoppingNowContext): boolean =>
+  const mayShow = (shown: StoppingNowRuleContext): boolean =>
     shown !== 'logged_no_alcohol' ||
     !screens.some((event) => event.context === 'logged_no_alcohol' && elapsedMs(nowMs, event.at) < STOPPING_NOW_REPEAT_DAYS * MS_PER_DAY);
 
@@ -94,7 +94,7 @@ export const bodyCheckDue: BodyCheckDue = ({ state, events, now }) => {
   // (d) the one repeat of the screen this stop showed
   const screensSinceStop = screens.filter((event) => event.day >= stopStart);
   const shown = screensSinceStop.length === 1 ? screensSinceStop[0] : null;
-  const repeatContext: StoppingNowContext | null =
+  const repeatContext: StoppingNowRuleContext | null =
     shown !== null && elapsedMs(nowMs, shown.at) >= BODY_CHECK_MIN_GAP_HOURS * MS_PER_HOUR
       ? shown.context === 'onboarding'
         ? 'logged_no_alcohol'
@@ -116,30 +116,11 @@ export const bodyCheckDue: BodyCheckDue = ({ state, events, now }) => {
  * receives them. Returns its context ('h24' for the 1-day ceremony, 'd3' for the 3-day one), or null when
  * the ceremony is another one or the check was already done on or after the day the ceremony became pending.
  */
-export function bodyCheckBeforeCeremony(input: {
-  ceremony: string;
-  events: readonly JourneyEvent[];
-  /** `JourneyState.today`. */
-  today: LocalDay;
-}): 'h24' | 'd3' | null {
+export const bodyCheckBeforeCeremony: BodyCheckBeforeCeremony = (input) => {
   const ref = ceremonyId.parse(input.ceremony);
   if (ref === null || ref.kind !== 'stretch' || !BODY_CHECK_BEFORE_CEREMONY_THRESHOLDS.includes(ref.days)) return null;
   const context = ref.days === 1 ? 'h24' : 'd3';
+  // `input.today` is `JourneyState.today`.
   const done = input.events.some((event) => isBodyCheck(event) && event.context === context && event.day >= ref.chapterStart && event.day <= input.today);
   return done ? null : context;
-}
-
-/** 10.5 outcome table: any emergency sign wins; otherwise any milder sign; otherwise none. */
-export function bodyCheckOutcome(ticked: readonly (BodyCheckEmergencySign | BodyCheckMilderSign)[]): BodyCheckOutcome {
-  if (ticked.some((sign) => (BODY_CHECK_EMERGENCY_SIGNS as readonly string[]).includes(sign))) return 'emergency';
-  if (ticked.some((sign) => (BODY_CHECK_MILDER_SIGNS as readonly string[]).includes(sign))) return 'milder';
-  return 'none';
-}
-
-/** The two booleans a `body_check` event records for a set of ticked signs. */
-export function bodyCheckEventFlags(ticked: readonly (BodyCheckEmergencySign | BodyCheckMilderSign)[]): { emergencySign: boolean; milderSign: boolean } {
-  return {
-    emergencySign: ticked.some((sign) => (BODY_CHECK_EMERGENCY_SIGNS as readonly string[]).includes(sign)),
-    milderSign: ticked.some((sign) => (BODY_CHECK_MILDER_SIGNS as readonly string[]).includes(sign)),
-  };
-}
+};

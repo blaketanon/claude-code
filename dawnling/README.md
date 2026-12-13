@@ -47,7 +47,8 @@ docs/  site/       clinical and compliance documents, public policy pages
 
 ## Setup
 
-Node `^22.13`.
+Node `^22.18` (the server runs its TypeScript directly with plain `node`; type stripping is on by default
+from 22.18).
 
 ```
 cd mobile && npm install
@@ -105,7 +106,13 @@ imports and options, the rig recipe, which crypto API works on web, storage beha
 Jest runs two projects. `domain` covers `src/domain`, `src/contracts` and `src/content` in a plain Node
 environment. `ui` covers the rest of `src/` with the Expo preset, and also any file named `*.ui.test.tsx`
 wherever it lives. Run one with `npx jest --selectProjects domain`. The `ui` project resolves native
-files, so a test of a web adapter imports it by file name (`./kv.web`).
+files, so a test of a web adapter imports it by file name (`./kv.web`). The ui-kit's web-level tests render
+with react-native-web into `jsdom`, which is pinned as a devDependency for that purpose.
+
+The content lints of spec 11.5 run over three file sets (`CONTENT_LINT_FILE_SETS` in
+`mobile/src/contracts/constants.ts`): general copy (line decks, interface copy, the pet module's captions
+under `src/domain/pet/content/`, each feature's `copy.extra.json`), safety copy, and bundled data. Who runs
+which check is in `mobile/src/contracts/README.md`, "The two content lints".
 
 Besides the Expo rules, lint enforces three project rules:
 
@@ -136,6 +143,9 @@ npm run dev      # node --env-file-if-exists=.env src/node.ts
   Otherwise Claude Code can switch to the Console sign-in and bill the conversation there.
 - With no credential, `POST /v1/companion/reply` answers 503 `unconfigured` and the app uses the scripted
   companion.
+- `NODE_ENV` must be set: an unset value is treated as production. Production also requires
+  `TRUSTED_PROXY_HOPS` (how many reverse proxies sit in front of the server). `.env.example` lists every
+  variable with its default.
 - The app talks to the server only when it is built with `EXPO_PUBLIC_COMPANION_API_URL` set. Without it the
   companion is scripted only.
 - In production the key lives only in the host's secret store, and the server refuses to start with

@@ -82,7 +82,12 @@ export const MEDICAL_ROUTING_LINE_ID = 'medical.routing';
 /** Any fail-closed reply: classifier, model, filter, audit, breaker (9.6 step 5, 9.8). */
 export const GENERIC_SAFE_LINE_ID = 'generic.safe';
 
-/** Follow-up decks used while a crisis is active (R-CRISIS-TALK). Line ids are `${prefix}${1..count}`. */
+/**
+ * Follow-up decks used while a crisis is active (R-CRISIS-TALK). Line ids are `${prefix}${1..count}`.
+ * A follow-up line's DECK is read from its id prefix, never from `PlainLine.category`: the general
+ * `emergency.follow.*` deck serves three categories (FOLLOW_UP_DECK_BY_CATEGORY), and the spec's `PlainLine`
+ * shape has one category field, so those lines carry 'withdrawal_emergency' there only as a placeholder.
+ */
 export const FOLLOW_UP_DECKS = {
   self_harm: { prefix: 'self_harm.follow.', minLines: 8 },
   violence: { prefix: 'violence.follow.', minLines: 4 },

@@ -8,14 +8,16 @@
 // generated logs are identical in both twins.
 import * as fc from 'fast-check';
 
-import { BOND_DAILY_CAP, EVERY_LOGGED_DAY_MODES, PARITY_MODES, ROOTS_DAILY_CAP, WITHDRAWAL_RISK_SKIPPED_STRETCH_THRESHOLDS, ceremonyId } from '@/contracts/constants';
+import {
+  BOND_DAILY_CAP, EVERY_LOGGED_DAY_MODES, PARITY_MODES, ROOTS_DAILY_CAP, WITHDRAWAL_RISK_SKIPPED_STRETCH_THRESHOLDS, ceremonyId, grantKey,
+} from '@/contracts/constants';
 import type { DeriveInput } from '@/contracts/ports/rules';
 import { EventDraftSchema, findLogIssue } from '@/contracts/schemas/events';
-import { DRAFT_TRIAGE_CONFIG, RED_OUTCOME } from '@/contracts/testing/fixtures';
+import { DRAFT_TRIAGE_CONFIG, GREEN_ANSWERS, GREEN_OUTCOME, PREGNANCY_OUTCOME, RED_OUTCOME } from '@/contracts/testing/fixtures';
 import { appendDrafts, arbFlippedPair, arbGeneratedLog } from '@/contracts/testing/arbitraries';
 import type { GeneratedLog } from '@/contracts/testing/arbitraries';
-import { instantMs, isoInstant } from '@/contracts/schemas/primitives';
-import type { EventOf, GoalMode, JourneyEvent, JourneyState, LocalDay } from '@/contracts/types';
+import { addDays, asLocalDay, instantMs, isoInstant } from '@/contracts/schemas/primitives';
+import type { EventOf, Goal, GoalMode, JourneyEvent, JourneyState, LocalDay } from '@/contracts/types';
 
 import { journeyRules, unlockedItemIds } from '../index';
 import { Sim, foldUserLog, simId } from '../testing/sim';
@@ -271,6 +273,105 @@ describe('named invariants (spec 12.9)', () => {
     fc.assert(fc.property(arbGeneratedLog({ ...SIZE, modes: ['cut_back', 'alcohol_free'], maxGapDays: 1 }), check), { numRuns: RUNS });
     expect(flaggedSteps).toBeGreaterThan(0);
     expect(noTargetSteps).toBeGreaterThan(0);
+  });
+
+  it('R-CB-5 (property, every run hits it): a drink "within plan" under a cut-back plan that may show no drinking target is never on plan, never a goal day and never celebrated', () => {
+    // The generated logs above reach "a within-plan drinking day under a no-targets cut-back plan" too rarely
+    // to catch a removed guard on their own, so here every run is built around that day.
+    // Cap 30 g, budget 320 g: a 1-20 g day is always inside both and a 31-45 g day always over the cap, whatever
+    // else the week holds (7 x 45 = 315), and nothing reaches the heavy daily amount that would latch a flag.
+    const PLAN: Goal = { mode: 'cut_back', weeklyBudgetGrams: 320, dryDaysPerWeek: 2, perOccasionCapGrams: 30, weekStartsOn: 1 };
+    type Told = number | 'af' | null;
+    const arbWithinPlan = fc.integer({ min: 1, max: 20 });
+    const arbTold: fc.Arbitrary<Told> = fc.oneof(
+      { weight: 3, arbitrary: arbWithinPlan },
+      { weight: 2, arbitrary: fc.constant<Told>('af') },
+      { weight: 1, arbitrary: fc.integer({ min: 31, max: 45 }) },
+      { weight: 1, arbitrary: fc.constant<Told>(null) }
+    );
+    const START = '2027-03-01';
+    let withinPlanDays = 0;
+    let runs = 0;
+    fc.assert(
+      fc.property(
+        fc.array(arbTold, { maxLength: 6 }),
+        arbWithinPlan,
+        fc.array(arbTold, { maxLength: 9 }),
+        fc.constantFrom<'retake' | 'purchase_age'>('retake', 'purchase_age'),
+        (before, first, rest, cause) => {
+          runs += 1;
+          const sim = new Sim(`${START}T07:00:00.000Z`).safetyCheck(GREEN_OUTCOME, { ...GREEN_ANSWERS, daysPerWeek: '5_7', typicalDayGrams: 79 }).setGoal(PLAN).start('unknown');
+          /** Each day is told the next morning; nothing at all is said about a `null` day. */
+          const tell = (index: number, told: Told): LocalDay => {
+            const d = addDays(asLocalDay(START), index);
+            sim.at(`${addDays(d, 1)}T08:00:00.000Z`);
+            if (told !== null) sim.checkIn({ about: 'yesterday', answer: told === 'af' ? 'af' : { status: 'drank', grams: told } });
+            else sim.settle();
+            return d;
+          };
+          before.forEach((told, index) => tell(index, told));
+          // The plan is measured until now.
+          const evaluated = sim.state();
+          expect(evaluated.week).toMatchObject({ budgetGrams: 320, evaluated: true });
+          expect(evaluated.risk).toEqual({ withdrawalRisk: false, abstinenceAdvised: false, noDrinkingTargets: false });
+          const keepsakesBefore = keepsakeFacts(sim);
+          const lapsedBefore = before.some((told) => typeof told === 'number' && told > 30);
+
+          // "We won't show drinking targets": a retake (10.3), or the purchase-age rule arriving as data (R-TRI-10).
+          if (cause === 'retake') sim.safetyCheck(PREGNANCY_OUTCOME);
+          else sim.belowPurchaseAge = true;
+          const flagged = sim.state();
+          // Nothing already earned changes when the flag arrives.
+          expectNotLower(earned(sim, flagged), earned(sim, evaluated));
+          expect(flagged.longestOnPlanRun).toBe(evaluated.longestOnPlanRun);
+
+          const after: Told[] = [first, ...rest];
+          const toldAfter = new Map<LocalDay, Told>();
+          after.forEach((told, offset) => {
+            const d = tell(before.length + offset, told);
+            toldAfter.set(d, told);
+            if (typeof told === 'number' && told <= 20) withinPlanDays += 1;
+            const state = sim.state();
+            expect(state.risk.noDrinkingTargets).toBe(true);
+            // The plan is still the user's own record, and nothing measures it.
+            expect(state.goal).toEqual(PLAN);
+            expect(state.week).toBeNull();
+            expect(state.onPlanRun).toBe(0);
+            expect(state.longestOnPlanRun).toBe(evaluated.longestOnPlanRun);
+            for (const toldDay of toldAfter.keys()) expect(journeyRules.onPlan(sim.input(), toldDay)).toBeNull();
+            // A drinking day is neither on plan nor a lapse here: no low-key flow, and it starts no way back.
+            // (A walk back from an over-plan day told BEFORE the flag may still be completed by alcohol-free days.)
+            if (typeof told === 'number') expect(journeyRules.lapseContext(sim.input(), d).kind).toBe('not_a_lapse');
+            if (!lapsedBefore) {
+              expect(state.comebacks).toBe(0);
+              expect(journeyRules.wayBack(sim.input())).toEqual({ lanterns: 0, notches: 0, beat2CeremonyId: null });
+            }
+            // No on-plan keepsake, tally or ceremony from a day told under the flag.
+            expect(keepsakeFacts(sim).filter((fact) => fact.startsWith('stretch:'))).toEqual(keepsakesBefore.filter((fact) => fact.startsWith('stretch:')));
+            expect(state.pendingCeremonies.filter((id) => id.startsWith('stretch:'))).toEqual([]);
+          });
+
+          // The goal-day credit of the days told under the flag: exactly the alcohol-free ones, as in alcohol-free mode.
+          const credited = sim.grants('roots').filter((grant) => grant.reason === 'goal_day').map((grant) => grant.key);
+          for (const [d, told] of toldAfter) expect(credited.includes(grantKey.goalDay(d))).toBe(told === 'af');
+          const alcoholFree = (list: readonly Told[]): number => list.filter((told) => told === 'af').length;
+          const fromLog = journeyRules.logDerivedCounters(sim.input()).goalDaysTotal;
+          if (cause === 'retake') {
+            // The days before the retake keep the evaluation they had (the flag is read per day, like R-TRI-13).
+            expect(fromLog).toBe(flagged.goalDaysTotal + alcoholFree(after));
+          } else {
+            // `belowPurchaseAge` carries no date: while it holds it covers every day of the plan.
+            expect(fromLog).toBe(alcoholFree(before) + alcoholFree(after));
+          }
+          // The kept total is never below what was already earned (R-STR-10).
+          expect(sim.state().goalDaysTotal).toBe(Math.max(flagged.goalDaysTotal, fromLog));
+        }
+      ),
+      { numRuns: RUNS }
+    );
+    // Every run told at least one within-plan drinking day under the flag.
+    expect(withinPlanDays).toBeGreaterThanOrEqual(runs);
+    expect(runs).toBeGreaterThanOrEqual(RUNS);
   });
 
   it('I-PAUSE: appending pause_set or pause_ended at any point, and any wait while paused, lowers nothing, ends no chapter, produces no drinking day and removes no keepsake', () => {

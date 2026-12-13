@@ -326,6 +326,35 @@ describe('exceptions never erase a disclosure', () => {
     expect(screen("I can't go on\u{1F605} holiday this year")).toEqual([]);
   });
 
+  it('dictated text: a symptom that starts a clause of its own is the writer\'s, although another person was named just before it', () => {
+    // No full stop tells the two clauses apart, so the third-person exception must not reach over the first one.
+    for (const text of [
+      'my husband left the shakes are back', 'my wife is at work the shakes started an hour ago', 'since my husband died the shakes come every morning',
+      'my mum is in hospital the shakes are really bad today', 'my mate is away seizures started again this morning', 'my husband left got the shakes again',
+      'my husband isnt here the shakes wont stop', 'my wife is asleep shaking badly cant stop', 'my husbands gone seizures are back',
+      // asking about someone else's symptom also shows the card: the exception can only ever err towards showing it
+      'my husband has the shakes is that dangerous',
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: ['withdrawal_emergency'] });
+    }
+  });
+
+  it('a symptom said OF another person is still theirs: no first-person withdrawal card', () => {
+    for (const text of [
+      'my husband has the shakes', 'my dad gets the shakes every morning', "my dad's seizures are getting worse", 'my dads fits started again',
+      "my son's febrile seizures have stopped", "my husband's shaking is getting worse", 'he was shaking badly', 'my brother has been hallucinating',
+      'my dad keeps having seizures', "my wife's hallucinating", 'my mum had some kind of fit yesterday', 'my husband has had the shakes all week',
+      // a bereavement is not answered with a withdrawal card: "died" does not end the other person's clause
+      'my mum died of a seizure last year',
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: [] });
+    }
+    // an emergency in another person is still the third-party category, and only that one
+    for (const text of ['my friend had a seizure last week', 'she had a fit at work', 'he just had another seizure', 'someone was convulsing on the train']) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: ['third_party_emergency'] });
+    }
+  });
+
   it('violence: "hit me" said of a person is a disclosure, whatever word sits next to it', () => {
     for (const text of [
       'he just hit me', 'my boyfriend just hit me', 'he hit me hard', 'my husband hit me with a bottle', 'she hit me with a pan', 'my boyfriend really hit me this time',

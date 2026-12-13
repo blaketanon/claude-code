@@ -130,7 +130,11 @@ export const ROW_TOKENS: Partial<Record<PlaceholderKind, string>> = {
   violence: '{violence line row}',
   youth: '{youth line row}',
 };
-/** Slots of companion lines (9.10, 11.1), filled at render time and never stored. */
+/**
+ * Slots of WIRE TEXT (companion lines, 9.10 and 11.1), filled at render time by `renderLine` and never stored.
+ * In wire text `{{name}}` and `{name}` are the USER'S NICKNAME; in interface copy `{name}` is the companion's
+ * name. The two vocabularies and the one way to fill each are WIRE_SLOTS and COPY_SLOTS in ./copy.ts.
+ */
 export const LINE_SLOT_TOKENS = { nameSigned: '{{name}}', name: '{name}', pet: '{pet}', reason: '{reason}', n: '{n}' } as const;
 
 // ---------------------------------------------------------------------------------------------------
@@ -170,6 +174,12 @@ export type CardActionId =
  * The buttons of each template, in the spec's order (10.4, 10.6, 10.7). A `call:` or `text:` action whose
  * target does not resolve is replaced or hidden by the 10.11 rules (`ResolvedResource.fallback`); it is never
  * shown dead. Every card in the five emergency categories carries `im_okay`.
+ * THIS TABLE (with RESULT_CARD_ACTIONS) IS WHAT DRAWS THE BUTTONS. `SafetyTemplate.actions` (spec 7.1,
+ * `ResourceKind[]`) cannot name a button that is not a registry kind and drives nothing in the UI: a template
+ * file holds in it only the registry kinds its buttons use, in this table's order, as a record for the
+ * reviewer: the kind of each call or text button, and for the two link-out buttons the entry they open
+ * ([Find a service]: `treatment_finder`; [Find a helpline]: `directory`). The support person is not a
+ * registry kind and is never listed.
  */
 export const SAFETY_CARD_ACTIONS: Record<SafetyTemplateId, readonly CardActionId[]> = {
   'crisis.self_harm': ['call:crisis_line', 'text:crisis_line', 'call:emergency', 'call:support_person', 'open_safety_plan', 'im_okay'],
@@ -266,8 +276,9 @@ export interface ResultCardContent {
 /** Buttons under a body check with a milder sign (10.5). */
 export const BODY_CHECK_MILDER_ACTIONS: readonly CardActionId[] = ['call:urgent_advice', 'emergency_signs'];
 /**
- * Where a missing support person becomes [Add a person] instead of being hidden (10.11 last row; 10.7
- * "[Call {support person}] (or [Add a person])"): SOS chrome, the Reach-a-person tool and the Tonight card.
+ * Templates on which a missing support person becomes [Add a person] instead of being hidden (10.7
+ * "[Call {support person}] (or [Add a person])"). The other places that pass `surface: 'sos'` to
+ * `SafetyKit.resolve` are SOS chrome, the Reach-a-person tool and the first view of the Help sheet (6.1).
  */
 export const ADD_PERSON_TEMPLATES: readonly SafetyTemplateId[] = ['safety.tonight', 'safety.tonight.withdrawal_risk'];
 
@@ -281,7 +292,22 @@ export const BODY_CHECK_EMERGENCY_SIGNS = ['seizure', 'seeing_or_hearing_things'
 export const BODY_CHECK_MILDER_SIGNS = ['bit_shaky', 'sweaty', 'feeling_sick', 'very_anxious', 'cant_sleep'] as const;
 export type BodyCheckEmergencySign = (typeof BODY_CHECK_EMERGENCY_SIGNS)[number];
 export type BodyCheckMilderSign = (typeof BODY_CHECK_MILDER_SIGNS)[number];
+export type BodyCheckSign = BodyCheckEmergencySign | BodyCheckMilderSign;
 export type BodyCheckOutcome = 'emergency' | 'milder' | 'none';
+
+/** 10.5 outcome table: any emergency sign wins; otherwise any milder sign; otherwise none. The one definition (ui-kit's form and the rules both use it). */
+export function bodyCheckOutcome(ticked: readonly BodyCheckSign[]): BodyCheckOutcome {
+  if (ticked.some((sign) => (BODY_CHECK_EMERGENCY_SIGNS as readonly string[]).includes(sign))) return 'emergency';
+  if (ticked.some((sign) => (BODY_CHECK_MILDER_SIGNS as readonly string[]).includes(sign))) return 'milder';
+  return 'none';
+}
+/** The two booleans `commands.recordBodyCheck` takes for a set of ticked signs (the log never holds which sign). */
+export function bodyCheckEventFlags(ticked: readonly BodyCheckSign[]): { emergencySign: boolean; milderSign: boolean } {
+  return {
+    emergencySign: ticked.some((sign) => (BODY_CHECK_EMERGENCY_SIGNS as readonly string[]).includes(sign)),
+    milderSign: ticked.some((sign) => (BODY_CHECK_MILDER_SIGNS as readonly string[]).includes(sign)),
+  };
+}
 
 /**
  * The words of the body check, authored by domain-safety as mobile/src/content/safety/body-check.json and

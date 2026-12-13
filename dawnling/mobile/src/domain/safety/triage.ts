@@ -2,10 +2,14 @@
 // The log-derived halves of R-TRI-8a and R-TRI-13 (which days were heavy, whether a flag is still latched)
 // belong to domain-journey and arrive here as plain data in `TriageInput.latched`.
 // Pure: no react, react-native or expo import.
-import { GOAL_MODE_ORDER, HEAVY_BUDGET_DAILY_MULTIPLE, HEAVY_EPISODE, LOGGED_HEAVY_DAILY, SAFETY_CHECK_REASK_DAYS } from '@/contracts/constants';
+import { GOAL_MODE_ORDER, HEAVY_EPISODE, LOGGED_HEAVY_DAILY, SAFETY_CHECK_REASK_DAYS } from '@/contracts/constants';
 import type { EffectiveTriageConfig, Triage, TriageInput } from '@/contracts/ports/rules';
 import { addDays } from '@/contracts/schemas';
 import type { GoalMode, ResultCardId, SafetyAnswers, Tier, TriageConfig, TriageOutcome, TriageReason, Tri } from '@/contracts/types';
+
+// R-CB-2 (a weekly budget of at least 5 x heavyDailyGrams latches the flag, `TriageInput.latched.heavyBudget`):
+// ONE definition, in the contracts, shared with domain-journey's `checkGoal`.
+export { isHeavyBudget } from '@/contracts/selectors';
 
 /** R-TRI-9: a licensed AUDIT total at or above this sets `withdrawalRisk`, although no AUDIT questionnaire ships. */
 export const AUDIT_WITHDRAWAL_RISK_TOTAL = 20;
@@ -193,15 +197,12 @@ export function heavyOrUnknownDays(loggedDays: readonly LoggedDay[], config: Pic
 
 /**
  * R-TRI-8a (heavy episode: 3 or more) and R-TRI-LIVE (5 or more, which latches the withdrawal-risk flag).
- * domain-journey's `logRisk` reads the same two answers from the event log; this is the rule itself, stated
- * over plain data, and it feeds `TriageInput.latched.loggedHeavyDaily` in tests of R-TRI-13.
+ * NOT public API: the app reads both answers from the event log through `journeyRules.logRisk`
+ * (domain-journey), and a second public implementation could drift from it. This is the rule stated over
+ * plain data for this module's own tests of R-TRI-13 (`TriageInput.latched.loggedHeavyDaily`); it is not
+ * exported from the module's index.
  */
 export function logRiskOf(loggedDays: readonly LoggedDay[], config: Pick<TriageConfig, 'heavyDailyGrams'>): { heavyEpisode: boolean; loggedHeavyDaily: boolean } {
   const count = heavyOrUnknownDays(loggedDays, config);
   return { heavyEpisode: count >= HEAVY_EPISODE.minDays, loggedHeavyDaily: count >= LOGGED_HEAVY_DAILY.minDays };
-}
-
-/** R-CB-2: a saved weekly budget at or above 5 x heavyDailyGrams latches the flag (`TriageInput.latched.heavyBudget`). */
-export function isHeavyBudget(weeklyBudgetGrams: number, config: Pick<TriageConfig, 'heavyDailyGrams'>): boolean {
-  return weeklyBudgetGrams >= HEAVY_BUDGET_DAILY_MULTIPLE * config.heavyDailyGrams;
 }

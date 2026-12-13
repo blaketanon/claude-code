@@ -9,6 +9,9 @@
 // Wave 1: every bridge is a stub that is safe to ship to nobody. Attestation is unavailable, the widget
 // bridge does nothing, and the age signal answers 'not_required' on web and 'unknown' elsewhere. The real
 // bridges replace the default files in wave 5; this file and the `.web.ts` files stay as they are.
+//
+// The shell does not wrap these ports. In an E2E web build the registered age signal is itself the fake a
+// Playwright spec steers (`ageSignal.web.ts`; see `AgeSignal` in contracts/ports/platform.ts).
 import type { NativePorts } from '@/contracts';
 
 import { createAgeSignal } from './ageSignal';

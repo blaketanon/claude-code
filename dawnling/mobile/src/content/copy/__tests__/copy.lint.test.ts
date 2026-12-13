@@ -1,7 +1,7 @@
 // The general language lint of spec 11.5 over the general copy this module authors: every string of
 // content/copy/** except disclosures.json, which is in the safety lint set. `lintLanguage` is the whole
 // "General rules" table with no exception. The output filter over the same texts, and the allow-listed lint
-// over disclosures.json, need domain-safety and are run by the services module (contracts/README.md).
+// over disclosures.json, need domain-safety and are run by contracts/__integration__/content.lint.test.ts (contracts/README.md).
 import { companionRules } from '@/domain/companion';
 
 import { allCopyFiles, copyTexts } from '..';

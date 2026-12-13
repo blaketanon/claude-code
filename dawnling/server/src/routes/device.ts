@@ -4,8 +4,10 @@
 // Reports hold no install hash, so the server cannot find "this install's reports": the device names them
 // by the random ids it kept, and an id that matches nothing is ignored.
 //
-// After the call the token is dead (its live record is gone) and no key that holds the install hash is
-// left; a device that wants AI replies again opens a new session.
+// After the call the token is dead (its live record is gone), no key that holds the install hash is left,
+// and no stored value names it either: every attested-key record that pointed at the install is deleted,
+// also when the install id was attested under more than one key over time (auth/sessions.ts). A device
+// that wants AI replies again opens a new session.
 //
 // What is NOT forgotten for the rest of the UTC day, for an attested install: how much of the day's
 // allowance the device has used. Those numbers move to a record keyed by the hashed attested key, with no

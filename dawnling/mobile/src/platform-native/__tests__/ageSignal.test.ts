@@ -1,6 +1,10 @@
 // AgeSignal bridges (spec 10.10 R-AGE-1, 12.4): the shared contract suite, then the two promises of the
 // wave-1 stubs: web answers 'not_required' in every build a user can reach, and the default build answers
 // 'unknown' and can never be made to claim an adult.
+//
+// Who answers what is written once, on `AgeSignal` in contracts/ports/platform.ts. The web adapter is the
+// "fake used in e2e" of R-AGE-1 and the only reader of `E2E_OVERRIDE_KEYS.ageSignal`; the shell does not wrap
+// the port. The contract suite runs with `IS_E2E` false, so the E2E-build path is tested here (`inBuild`).
 import * as fc from 'fast-check';
 
 import type { AgeSignalValue } from '@/contracts';

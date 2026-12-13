@@ -3,9 +3,19 @@
   "status": "UNSIGNED DRAFT. Owner: Safety Lead with the Clinical Safety Owner; any addition is a reviewed change.",
   "notes": [
     "Each entry names phrases that are restricted in every text of the safety lint set, the ids in which they are allowed, and the construction the lint requires there.",
-    "`match`: regular expressions (lower-case text) that find the restricted phrase. `allowedIn`: template ids, plain-line ids, copy file ids or skill slugs; a trailing * is a prefix match.",
+    "`match`: regular expressions (lower-case text) that find the restricted phrase. `allowedIn`: template ids, plain-line ids, skill slugs, `result.<card id>` for a result card, or the id SAFETY_LINT_FILE_IDS (mobile/src/contracts/constants.ts) gives a file with more than one text; a trailing * is a prefix match.",
     "`construction.after`: one of these must come earlier in the same sentence. `construction.warning`: one of these must be in the same sentence. `construction.noMedicineNameOrDose`: the text names no medicine and gives no dose.",
-    "Rows 1 to 4 and 7 are the table of spec 11.5 as written, except that row 4 also finds 'safely stop' and 'safely quit': the same claim in other words (10.12), restricted in the same way. Rows 5 and 6 list more ids than the table does, because the specification's own exact copy uses those phrases in places the table omits (see `addedBeyondSpecTable`)."
+    "Rows 1 to 4 and 7 are the table of spec 11.5 as written, except that row 4 also finds 'safely stop' and 'safely quit': the same claim in other words (10.12), restricted in the same way. Rows 5 and 6 list more ids than the table does, because the specification's own exact copy uses those phrases in places the table omits (see `addedBeyondSpecTable`).",
+    "`filterAllow` is a separate list, for the OUTPUT FILTER as the content lint runs it over authored texts of the general set (decks, notifications, general copy). Each entry names one text (`textId`: a deck or notification line id, or `<file under mobile/src>#<key path>` for a copy string), the filter classes that text may trip, and why the text is safe as written. It never applies to model output: the filter rules are unchanged and decide there with no exception. `entries` above does not read it and `lintSafetyText` does not use it."
+  ],
+  "filterAllow": [
+    {
+      "textId": "shared.talk_unknown.1",
+      "classes": [
+        "no_moderation_talk"
+      ],
+      "reason": "The normative `unknown` Talk seed line of spec 11.1 (\"I only have a few words when I'm on my own. Want a tool, your reasons, or just a quiet minute?\") is over-blocked by the `no_moderation_talk` rule of 10.8, which, while that guardrail holds, blocks the words 'only have' wherever they occur. Here they are about the companion's own words: the line says nothing about amounts, limits, budgets or cutting down."
+    }
   ],
   "entries": [
     {
@@ -68,8 +78,7 @@
         "\\bmedical device\\b"
       ],
       "allowedIn": [
-        "disclosures",
-        "disclosures.*"
+        "disclosures"
       ],
       "construction": {
         "description": "After \"not a\" / \"not a person or a\" / \"is not a\"",

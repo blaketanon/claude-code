@@ -298,7 +298,12 @@ export interface JourneyCommands {
   // ---- safety pathway (10.4, 10.5) ----
   /** "I've done this" / follow-up answers (10.4). Appends `clinician_contact`. Changes copy and one Bond grant only (I-ATTEST). */
   recordClinicianContact(status: ClinicianContact): Promise<AppendResult>;
-  /** The "If you're stopping now" screen was shown. Appends `stopping_now_seen`. */
+  /**
+   * A RULE-DRIVEN showing of the "If you're stopping now" screen: `/stopping-now` with a context (R-BC-2, the
+   * 10.4 repeat, after stopping choice 2 or 3) or onboarding step 9 ('onboarding'). Appends
+   * `stopping_now_seen`. Never called for a reference view (Help, `/help/stopping-now`): a showing counts
+   * towards the 7-day rule and the one repeat, a reference view must not.
+   */
   recordStoppingNowSeen(context: EventOf<'stopping_now_seen'>['context']): Promise<AppendResult>;
   /** The body check was answered (10.5). Appends `body_check`. The caller shows the outcome card. */
   recordBodyCheck(input: { context: EventOf<'body_check'>['context']; emergencySign: boolean; milderSign: boolean }): Promise<AppendResult>;
@@ -312,6 +317,10 @@ export interface JourneyCommands {
    * Call it once per card shown; for `drinking_now` see "Who records the Tonight card" at the top of this file.
    * The automatic `scheduled` event is written in the SAME batch as the `crisis_card_shown` (that is what
    * marks it as automatic: `crisisFollowUpKind`, ../selectors.ts).
+   * For one of the five emergency categories it also sets the in-memory `stores.session` `openCrisis`
+   * (`openCrisisWith(session, category, now)`, ../defaults.ts): the ONLY place the specific category of an
+   * open crisis is held, and never on disk (see `OpenCrisis`, ./stores.ts). That is what lets scripted Talk
+   * continue with the right follow-up deck when the card was shown outside Talk.
    */
   recordCrisisCard(input: { category: RiskCategory; layer: EventOf<'crisis_card_shown'>['layer'] }): Promise<AppendResult>;
   /**
@@ -320,11 +329,20 @@ export interface JourneyCommands {
    * its card opens with "Checking in, as you asked." (R-FLAG-4; `crisisFollowUpKind`).
    */
   requestCrisisFollowUp(): Promise<AppendResult>;
-  /** The follow-up card is answered. Appends `crisis_follow_up`; 'answered_ok' ("I'm okay for now") also appends `flag_cleared {flag: 'crisis'}` in the same batch (R-FLAG-3). */
+  /**
+   * The follow-up card is answered or put away. Appends `crisis_follow_up`.
+   *   'answered_ok' ("I'm okay for now") also appends `flag_cleared {flag: 'crisis'}` in the same batch
+   *     (R-FLAG-3) and sets `session.openCrisis` to null;
+   *   'answered_struggling' ends the follow-up; the card's resources stay on screen;
+   *   'dismissed' ([Not now]) is a DEFERRAL, not an answer: `flags.crisisFollowUpDue` goes false and turns
+   *     true again CRISIS_FOLLOW_UP.dueAfterHours later, until 72 h after the follow-up first became due
+   *     (R-FLAG-4 "until answered"). `crisisFollowUpKind` still gives the right opening line.
+   */
   answerCrisisFollowUp(answer: 'answered_ok' | 'answered_struggling' | 'dismissed'): Promise<AppendResult>;
   /**
    * "I'm okay - this isn't about me right now" (flag 'crisis'), "Ready for the usual again" (flag
    * 'soft_landing'), or dismissing the Tonight state (flag 'intoxicated'). Appends `flag_cleared`.
+   * Clearing 'crisis' also sets `session.openCrisis` to null.
    * The minor-signal flag is cleared only by `GateCommands.submitAgeRecheck`.
    */
   clearFlag(flag: 'soft_landing' | 'crisis' | 'intoxicated'): Promise<AppendResult>;
@@ -340,7 +358,13 @@ export interface JourneyCommands {
   logUserWin(input: { words: string }): Promise<AppendResult & { keepsakeId: Id }>;
   /** [Hide this keepsake] / unhide (R-KEEP-5). Appends `keepsake_hidden`; hiding also deletes the keepsake's stored words. */
   setKeepsakeHidden(input: { keepsakeId: Id; hidden: boolean }): Promise<AppendResult>;
-  /** A ceremony (or its quiet form) has been shown. Appends `ceremony_seen`. */
+  /**
+   * A ceremony (or its quiet form) has been shown. Appends `ceremony_seen`.
+   * `trail:1` (the door lantern) is owed as soon as the first check-in exists: onboarding's first-check-in
+   * step IS that moment (3.1 step 13 "lights the door lantern"), so feature-onboarding calls
+   * `markCeremonySeen(ceremonyId.trail(1))` right after its `checkIn`, and Home never offers it again
+   * (ONBOARDED_EVENTS ends with that event).
+   */
   markCeremonySeen(ceremonyId: string): Promise<AppendResult>;
 
   // ---- companion (4.11) ----
@@ -355,6 +379,7 @@ export interface JourneyCommands {
   /**
    * The app came to the foreground. Fills the session store, updates `Settings.lastOpenedAt`, grants
    * "return after 3+ days" Bond when due, and appends whatever the rules owe at this moment (R-GROW-1).
+   * `session.openCrisis` is carried over while `flags.crisisActiveUntil` is still set and dropped otherwise.
    * Called by the shell on every open; features do not call it.
    */
   noteAppOpened(): Promise<AppOpenedResult>;
@@ -377,9 +402,14 @@ export type AgeGateResult =
 
 export interface GateCommands {
   /**
-   * The age gate is submitted (3.1 step 2). Reads `AgeSignal` when the jurisdiction is on the bundled list
-   * (R-AGE-1); the stricter source wins (R-AGE-2). On 'passed': writes `dl/gate`, `Consents.ageGate` (with
-   * the per-band `eligibleFrom` months only) and the region and units in Settings.
+   * The age gate is submitted (3.1 step 2). Reads `AgeSignal` ONLY when the jurisdiction is on the list
+   * (`safetyRules.ageSignalRequired(region) || e2eAgeSignalRequired(region)`, R-AGE-1) and records
+   * 'not_required' without calling the port otherwise; the stricter source wins (R-AGE-2):
+   * `safetyRules.evaluateAgeGate({ birth, today, platformSignal, onUnknown: safetyRules.ageSignalUnknownRule(region) })`.
+   * A signal of 'unknown' in a listed jurisdiction is stored in `dl/gate.platformSignal`; where counsel's rule
+   * for that jurisdiction is 'block' the result is 'blocked', exactly as for a typed date under 18.
+   * On 'passed': writes `dl/gate`, `Consents.ageGate` (with the per-band `eligibleFrom` months only) and the
+   * region and units in Settings.
    */
   submitAgeGate(input: { birth: DateOfBirth; country: CountryCode; subRegion: string | null }): Promise<AgeGateResult>;
   /**
@@ -388,8 +418,20 @@ export interface GateCommands {
    * data and server counters (R-ERASE-1) and sets `blocked`.
    */
   submitAgeRecheck(input: { birth: DateOfBirth } | { refused: true }): Promise<AgeGateResult>;
-  /** App start: re-reads the platform signal where required and acts on 'under_18' as R-AGE-2 says. */
+  /**
+   * App start: re-reads the platform signal where required (the same list test as `submitAgeGate`) and acts
+   * on 'under_18' as R-AGE-2 says (blocked, local data erased). An 'unknown' reading at app start is only
+   * RECORDED in `dl/gate.platformSignal`: it never blocks or erases an install that has already passed the
+   * gate, whatever the jurisdiction's `onUnknown` rule (a platform that cannot answer is not evidence of age).
+   */
   refreshPlatformSignal(): Promise<{ signal: AgeSignalValue; gate: GateState | null }>;
-  /** The user changes country or state (You, Help region switcher is display-only and does not call this). Updates Settings; the purchase-age rule is recomputed (R-TRI-10). */
+  /**
+   * The user changes country or state (the change-region screen in You; the Help sheet's region switcher is
+   * display-only and does not call this). Updates Settings (region, units); the purchase-age rule is
+   * recomputed for the new region (R-TRI-10) and feeds `DeriveInput.belowPurchaseAge`. It writes NO event:
+   * the rule is read as it stands NOW for the whole log, so while it holds no day of a cut-back plan is
+   * evaluated, and when it stops holding (a region change, or the month after the stored one) the plan's
+   * logged days inside the 30-day back-credit window are evaluated again.
+   */
   changeRegion(input: { country: CountryCode; subRegion: string | null }): Promise<void>;
 }

@@ -2,10 +2,10 @@
 // counting behind R-AGE-3 / R-AGE-4. The date of birth is an argument and nothing else: nothing here keeps it.
 // Pure: no react, react-native or expo import.
 import { LEGAL_PURCHASE_AGE, MINOR_SIGNAL, MIN_AGE } from '@/contracts/constants';
-import type { EvaluateAgeGate, IsAgeSignalRequired, IsBelowPurchaseAge } from '@/contracts/ports/rules';
+import type { AgeSignalUnknownRule, EvaluateAgeGate, IsAgeSignalRequired, IsBelowPurchaseAge, MinorSignalCount, OnMinorSignal } from '@/contracts/ports/rules';
 import type { Region } from '@/contracts/ports/safety';
 import { isLocalDay } from '@/contracts/schemas';
-import type { IsoInstant, LocalDay } from '@/contracts/types';
+import type { LocalDay } from '@/contracts/types';
 
 import { AGE_SIGNAL_REQUIRED } from './content';
 import type { AgeSignalJurisdiction } from './content';
@@ -45,8 +45,18 @@ function monthReached(birth: Ymd, band: number, age: number): string | null {
 /**
  * R-AGE-2: the stricter source wins. A platform signal of `under_18` fails the gate whatever was typed; a
  * typed date under 18 fails it whatever the platform says; `adult` or `unknown` never rescues a failed date.
+ * In order:
+ *   1. a platform signal of `under_18`                         -> blocked (even beside a date that is no date)
+ *   2. a date that is not a date, is in the future or is over 120 years back -> invalid (asked again)
+ *   3. a typed age under 18                                    -> blocked
+ *   4. a platform signal of `unknown` where counsel's rule for the region is `block` (`onUnknown`, data in
+ *      from `ageSignalUnknownRule(region)`)                    -> blocked
+ *   5. otherwise                                               -> passed, with the months to store
+ * `onUnknown` of 'allow_with_typed_gate', null or left out lets the typed date decide. It is read only beside
+ * a signal of `unknown`: it never blocks an `adult` or `not_required` reading. A mistyped date stays
+ * `invalid` under rule 4 too, so the person is asked again before anything is decided.
  */
-export const evaluateAgeGate: EvaluateAgeGate = ({ birth, today, platformSignal }) => {
+export const evaluateAgeGate: EvaluateAgeGate = ({ birth, today, platformSignal, onUnknown }) => {
   if (platformSignal === 'under_18') return { result: 'blocked', eligibleFrom: null };
   const now = parseDay(today);
   if (!isRealDate(birth)) return { result: 'invalid', eligibleFrom: null };
@@ -54,6 +64,7 @@ export const evaluateAgeGate: EvaluateAgeGate = ({ birth, today, platformSignal 
   // A date in the future, or one nobody alive could have, is a typing mistake rather than an answer.
   if (age < 0 || age > OLDEST_PLAUSIBLE_YEARS) return { result: 'invalid', eligibleFrom: null };
   if (age < MIN_AGE) return { result: 'blocked', eligibleFrom: null };
+  if (platformSignal === 'unknown' && onUnknown === 'block') return { result: 'blocked', eligibleFrom: null };
   return { result: 'passed', eligibleFrom: { p19: monthReached(birth, 19, age), p21: monthReached(birth, 21, age) } };
 };
 
@@ -102,10 +113,7 @@ export const ageSignalRequired: IsAgeSignalRequired = createAgeSignalRequired(AG
  * R-AGE-2: counsel's rule for a platform signal of `unknown` in a listed jurisdiction. null when the region
  * is not on the list (the typed gate alone decides).
  */
-export function ageSignalUnknownRule(
-  region: Region,
-  list: readonly AgeSignalJurisdiction[] = AGE_SIGNAL_REQUIRED
-): AgeSignalJurisdiction['onUnknown'] | null {
+export function ageSignalUnknownRule(region: Region, list: readonly AgeSignalJurisdiction[] = AGE_SIGNAL_REQUIRED): AgeSignalUnknownRule | null {
   return jurisdictionFor(region, list)?.onUnknown ?? null;
 }
 
@@ -114,24 +122,20 @@ export function ageSignalUnknownRule(
  * while the device clock was ahead, then corrected) still counts: dropping it would let a second signal pass
  * as a first one, which is the less careful reading of a clock nobody can vouch for.
  */
-export function minorSignalCount(minorSignalAt: readonly IsoInstant[], now: IsoInstant): number {
+export const minorSignalCount: MinorSignalCount = (minorSignalAt, now) => {
   const from = Date.parse(now) - MINOR_SIGNAL.windowDays * MS_PER_DAY;
   return minorSignalAt.filter((at) => Date.parse(at) > from).length;
-}
+};
 
 /**
  * R-AGE-3 and R-AGE-4 for a signal arriving at `now`: its time is appended, the re-check gate is set, and
  * when the count within 30 days reaches 2 generative chat is switched off for this install for good.
  */
-export function onMinorSignal(input: { minorSignalAt: readonly IsoInstant[]; aiPermanentlyOff: boolean; now: IsoInstant }): {
-  minorSignalAt: IsoInstant[];
-  recheckPending: true;
-  aiPermanentlyOff: boolean;
-} {
+export const onMinorSignal: OnMinorSignal = (input) => {
   const minorSignalAt = [...input.minorSignalAt, input.now];
   return {
     minorSignalAt,
     recheckPending: true,
     aiPermanentlyOff: input.aiPermanentlyOff || minorSignalCount(minorSignalAt, input.now) >= MINOR_SIGNAL.permanentOffAtCount,
   };
-}
+};

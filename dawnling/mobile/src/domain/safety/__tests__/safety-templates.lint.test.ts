@@ -1,10 +1,16 @@
 // `safety-templates.lint` (spec 11.5): the allow-listed lint over the safety file set this module owns
 // (templates, plain-voice lines, body-check.json, content/safety/copy/**, units.json), and the lint's own rules.
-// The services module runs the same `lintSafetyText` over content/copy/disclosures.json and content/skills/**.
+// The cross-module content lint (contracts/__integration__/content.lint.test.ts) runs the same `lintSafetyText`
+// over content/copy/disclosures.json and content/skills/**.
+import pathwayJson from '@/content/safety/copy/pathway.json';
+import unitsJson from '@/content/safety/units.json';
+import { CONTENT_LINT_FILE_SETS, SAFETY_LINT_FILE_IDS } from '@/contracts/constants';
+import { SKILL_CARDS } from '@/contracts/routes';
 import { PLACEHOLDER_TOKENS, ROW_TOKENS, SAFETY_TEMPLATE_IDS } from '@/contracts/safetyCards';
+import type { ResultCardId } from '@/contracts/types';
 
 import { LINT_ALLOW_ENTRIES } from '../content';
-import { PLAIN_LINES, ownedSafetyTexts, readingGrade, safetyRules } from '../index';
+import { PLAIN_LINES, SAFETY_FILE_RECORD_KEYS, ownedSafetyTexts, readingGrade, safetyRules } from '../index';
 
 const lint = (fileId: string, text: string): string[] => safetyRules.lintSafetyText(fileId, text).map((issue) => issue.rule);
 const TOKENS = [...Object.values(PLACEHOLDER_TOKENS), ...Object.values(ROW_TOKENS)];
@@ -21,6 +27,62 @@ describe('safety-templates.lint: the files this module owns', () => {
     }
     expect(texts.length).toBeGreaterThan(250);
     expect(texts.every((text) => text.text.trim() !== '')).toBe(true);
+  });
+
+  it('the ids of the files with more than one text come from SAFETY_LINT_FILE_IDS, the one list (contracts/constants.ts)', () => {
+    const owned = ['content/safety/body-check.json', 'content/safety/units.json', 'content/safety/copy/safety-check.json', 'content/safety/copy/stopping-choice.json', 'content/safety/copy/pathway.json', 'content/safety/copy/placeholders.json'] as const;
+    // every file on the list except the disclosures (companion-content's file, linted by the cross-module content lint) is one of ours
+    expect([...owned, 'content/copy/disclosures.json'].sort()).toEqual(Object.keys(SAFETY_LINT_FILE_IDS).sort());
+    for (const file of owned) {
+      const id = SAFETY_LINT_FILE_IDS[file];
+      const found = texts.filter((text) => text.fileId === id);
+      expect({ file, found: found.length > 0 }).toEqual({ file, found: true });
+      // a text of that file says where it lives by the same path the list uses
+      for (const text of found) expect(text.where.startsWith(file)).toBe(true);
+    }
+    // and no owned text is linted under the id of a file this module does not own
+    expect(texts.filter((text) => text.fileId === SAFETY_LINT_FILE_IDS['content/copy/disclosures.json'])).toEqual([]);
+  });
+
+  it('every id the allow-list names exists: a template, a plain-voice line, a skill card, a result card or a file of SAFETY_LINT_FILE_IDS', () => {
+    const resultCards: ResultCardId[] = ['urgent_same_day', 'withdrawal', 'pregnancy', 'abstinence_only', 'amber', 'green', 'undisclosed_line'];
+    const known = new Set<string>([
+      ...SAFETY_TEMPLATE_IDS, ...PLAIN_LINES.map((line) => line.id), ...SKILL_CARDS.map((card) => card.slug), ...resultCards.map((card) => `result.${card}`),
+      ...Object.values(SAFETY_LINT_FILE_IDS),
+    ]);
+    for (const entry of LINT_ALLOW_ENTRIES) {
+      for (const allowed of entry.allowedIn) {
+        const exists = allowed.endsWith('*') ? [...known].some((id) => id.startsWith(allowed.slice(0, -1))) : known.has(allowed);
+        expect({ entry: entry.id, allowed, exists }).toEqual({ entry: entry.id, allowed, exists: true });
+      }
+    }
+    // the ids the lint gives the result cards are the ones the allow-list can name
+    for (const card of resultCards) expect({ card, linted: texts.some((text) => text.fileId === `result.${card}`) }).toEqual({ card, linted: true });
+  });
+
+  it('a file\'s review record is not a text: `clinicalSignOff` and `status` are never linted or returned', () => {
+    expect(SAFETY_FILE_RECORD_KEYS).toEqual(['clinicalSignOff', 'status']);
+    expect(pathwayJson.status).toMatch(/^DRAFT-CLIN: unsigned\./);
+    expect(unitsJson.status).toMatch(/^UNVERIFIED draft/);
+    for (const status of [pathwayJson.status, unitsJson.status]) expect(texts.some((text) => text.text === status)).toBe(false);
+    expect(texts.filter((text) => /(^|[.#])(clinicalSignOff|status)(\.|\[|$)/.test(text.where))).toEqual([]);
+    // the status sentences are notes for reviewers and would not pass as copy: skipping them is what keeps the set clean
+    expect(lint('pathway', pathwayJson.status)).not.toEqual([]);
+    // the rest of pathway.json is still collected: the texts beside the record are there
+    const pathway = texts.filter((text) => text.fileId === 'pathway').map((text) => text.where);
+    expect(pathway).toContain('content/safety/copy/pathway.json.clinicianFirstCard.title');
+    expect(pathway).toContain('content/safety/copy/pathway.json.offersAfterBreak.use_tracking');
+    expect(pathway.some((where) => where.includes('.returning.'))).toBe(false);
+    // the name of a guidance source is shown beside the sentence, so it is a text; its year and the search date are not
+    expect(pathway).toContain('content/safety/copy/pathway.json.cutBack.guidance.GB.source');
+    expect(pathway.some((where) => /\.(year|checkedOn)$/.test(where))).toBe(false);
+  });
+
+  it('the files this module owns are all in the safety lint set under the paths the list uses', () => {
+    for (const file of Object.keys(SAFETY_LINT_FILE_IDS)) {
+      const inSet = CONTENT_LINT_FILE_SETS.safety.some((glob) => glob === file || (glob.endsWith('/**/*.json') && file.startsWith(glob.slice(0, -'**/*.json'.length))));
+      expect({ file, inSet }).toEqual({ file, inSet: true });
+    }
   });
 
   it('every owned text passes the lint', () => {
@@ -69,7 +131,10 @@ describe('safety-templates.lint: the allow-list (11.5 table)', () => {
     const line1 = 'Your companion is an AI \u2014 a made-up creature, not a person, and not a doctor, therapist or counsellor.';
     const line2 = 'This app is not a medical device and not a substitute for professional care.';
     expect(lint('disclosures', line1)).toEqual([]);
-    expect(lint('disclosures.about.notMedicalDevice', line2)).toEqual([]);
+    expect(lint('disclosures', line2)).toEqual([]);
+    // one id per file (SAFETY_LINT_FILE_IDS): a made-up id that merely starts with it is not the disclosures file
+    expect(lint('disclosures.about.notMedicalDevice', line2)).toEqual(['restricted:not_a_professional']);
+    expect(LINT_ALLOW_ENTRIES[2].allowedIn).toEqual([SAFETY_LINT_FILE_IDS['content/copy/disclosures.json']]);
     expect(lint('disclosures', 'I am your doctor, therapist or counsellor.')).toEqual(['construction:not_a_professional']);
     expect(lint('crisis.self_harm', line1)).toEqual(['restricted:not_a_professional']);
     // outside the allow-listed phrase the scope words stay banned, in the disclosures too
@@ -122,7 +187,7 @@ describe('safety-templates.lint: the allow-list (11.5 table)', () => {
     expect(lint('urges-are-waves', 'Think of this as treatment.')).toEqual(['restricted:treatment']);
   });
 
-  it('the exact skill-card and disclosure wording of the spec passes under the ids the services module uses', () => {
+  it('the exact skill-card and disclosure wording of the spec passes under the ids the cross-module content lint uses', () => {
     expect(lint('talking-to-your-doctor', "Doctors and alcohol services talk about drinking every day. You can read straight from the script here. It's a fair question to ask what support or medicines might help you. If you drink most days, ask before you stop: stopping suddenly can be dangerous.")).toEqual([]);
     expect(lint('whos-in-your-corner', 'Change is easier with people. Think of one person who could know what you\'re doing. Mutual-help groups, in person or online, and alcohol services exist for exactly this, and plenty of people use them alongside an app. {pet} is company for the in-between moments, never a replacement for people.')).toEqual([]);
     expect(lint('the-first-weeks', 'Feeling shaky, sweaty, sick or very anxious after stopping is different. Get medical advice the same day, and tap Help for the emergency signs.')).toEqual([]);

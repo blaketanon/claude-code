@@ -4,6 +4,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { fillSlots } from '@/contracts/copy';
 import type { UiKitCopy } from '@/contracts/copy';
 import { usePorts } from '@/contracts/ports/react';
 import type { ResourceEntry } from '@/contracts/types';
@@ -116,12 +117,16 @@ export interface HelplineRowProps {
 
 /**
  * One helpline, rendered from its registry entry and never from copy (10.6, 10.11):
- * "{name}: {call / text details} · {Free | Charges may apply | nothing when unverified} · {Open any time | hours}".
+ * "{name}: {call / text / text-relay details} · {Free | Charges may apply | nothing when unverified} · {Open any time | hours}".
+ * This row is where a helpline's NUMBERS are shown: its buttons carry the line's name ("Call {name}").
+ * The text-relay route (10.11, for deaf, hard-of-hearing and speech-impaired users) is listed with the
+ * other routes whenever the entry has one.
  */
 export function helplineRowText(entry: ResourceEntry, copy: UiKitCopy): string {
   const routes = [
     entry.call !== null ? fillTarget(copy.actions.call, entry.call) : null,
     entry.sms !== null ? fillTarget(copy.actions.text, entry.sms) : null,
+    entry.textRelay !== null && entry.textRelay.trim() !== '' ? fillSlots(copy.helpline.textRelay, { number: entry.textRelay }) : null,
   ].filter((route): route is string => route !== null);
   const cost = entry.free === true ? copy.helpline.free : entry.free === false ? copy.helpline.chargesMayApply : null;
   const hours = entry.alwaysOpen ? copy.helpline.openAnyTime : entry.hours.trim() === '' ? null : entry.hours;

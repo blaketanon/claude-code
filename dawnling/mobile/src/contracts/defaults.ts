@@ -4,7 +4,8 @@
 import { AI_NOTICE_VERSION, DEFAULT_QUIET_HOURS, DEFAULT_ROLLOVER_HOUR, UNIT_SYSTEMS } from './constants';
 import { RECENT_LINE_IDS_STORED } from './schemas/stores';
 import type {
-  ConfigCache, Consents, CountryCode, HighWater, IsoInstant, MemoryState, NotificationPrefs, Outbox, Settings, UiMemory, UserContent,
+  ConfigCache, Consents, CountryCode, EmergencyCategory, HighWater, IsoInstant, MemoryState, NotificationPrefs, Outbox, Settings, UiMemory,
+  UserContent,
 } from './types';
 import type { AppLockState } from './ports/platform';
 import type { AppStatus } from './ports/services';
@@ -105,7 +106,26 @@ export const EMPTY_HIGH_WATER: HighWater = {
 };
 
 export function newSessionInfo(openedAt: IsoInstant): SessionInfo {
-  return { openedAt, previousOpenedAt: null, hoursAway: null, nappingUntilTapped: false, welcomeBackPending: false };
+  return { openedAt, previousOpenedAt: null, hoursAway: null, nappingUntilTapped: false, welcomeBackPending: false, openCrisis: null };
+}
+
+/**
+ * `SessionInfo` after an emergency card was recorded at `at` (`JourneyCommands.recordCrisisCard`): the card's
+ * category names the open crisis; the line ids of a crisis that is already open are kept.
+ */
+export function openCrisisWith(session: SessionInfo, category: EmergencyCategory, at: IsoInstant): SessionInfo {
+  return { ...session, openCrisis: { category, at, lineIds: session.openCrisis?.lineIds ?? [] } };
+}
+
+/**
+ * `SessionInfo` after one more plain-voice crisis line was shown while a crisis is open (the selector calls it
+ * with `stores.session.update`). A repeat moves to the end; the list keeps its newest RECENT_LINE_IDS_STORED
+ * ids. Nothing changes when no crisis is open or `lineId` is null.
+ */
+export function rememberCrisisLine(session: SessionInfo, lineId: string | null): SessionInfo {
+  if (lineId === null || session.openCrisis === null) return session;
+  const lineIds = [...session.openCrisis.lineIds.filter((id) => id !== lineId), lineId].slice(-RECENT_LINE_IDS_STORED);
+  return { ...session, openCrisis: { ...session.openCrisis, lineIds } };
 }
 export const UNLOCKED_APP_LOCK: AppLockState = { enabled: false, locked: false, biometricAvailable: false, failedAttempts: 0, waitUntil: null };
 export const PENDING_APP_STATUS: AppStatus = { hydration: 'pending', integrityDegraded: false, storageFull: false, encryption: 'none' };

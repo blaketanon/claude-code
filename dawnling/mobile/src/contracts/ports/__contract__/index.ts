@@ -20,3 +20,7 @@ export { companionContract, expectValidCompanionOutput } from './companion.contr
 export type { CompanionContractOptions } from './companion.contract';
 export { commandsContract } from './commands.contract';
 export type { CommandsContractOptions } from './commands.contract';
+export { petRulesContract } from './petRules.contract';
+export type { PetRulesContractOptions } from './petRules.contract';
+export { PLACEHOLDER_FALLBACK_WORDS, resolveResourceContract, safetyKitContract } from './safety.contract';
+export type { SafetyKitContractOptions } from './safety.contract';

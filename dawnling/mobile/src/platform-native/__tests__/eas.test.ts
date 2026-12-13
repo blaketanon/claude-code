@@ -1,5 +1,10 @@
 // mobile/eas.json (spec 12.10): three build profiles, and no over-the-air update configuration (2.2:
 // clinician-signed content changes only through store releases).
+//
+// The file was also read, offline, by the schema eas-cli itself uses (@expo/eas-json 28.3.1): it is valid,
+// every build and submit profile resolves for android and ios, and production resolves to a store build.
+// That package is not a dependency of this project, so the check is not repeated here. What still needs a
+// networked machine and an Expo account is the project link and credentials (`eas init`, `eas build`).
 import appConfig from '../../../app.json';
 import easConfig from '../../../eas.json';
 import packageJson from '../../../package.json';

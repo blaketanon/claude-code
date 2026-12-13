@@ -17,7 +17,8 @@ import { renderWithPorts } from '@/contracts/testing/renderWithPorts';
 import { ScreenFrame } from '../frame/ScreenFrame';
 import { HelpContent } from '../help/HelpContent';
 import { OverlayHost } from '../overlay/OverlayHost';
-import { ALL_GATES, REPORT_MESSAGES, Themed, portsAtGate, styleOf } from './testkit';
+import { helplineRowText } from '../safety/SafetyCard';
+import { ALL_GATES, Themed, portsAtGate, styleOf } from './testkit';
 
 function App(): ReactElement {
   return (
@@ -25,7 +26,7 @@ function App(): ReactElement {
       <ScreenFrame name="under">
         <Text>body</Text>
       </ScreenFrame>
-      <OverlayHost reportMessages={REPORT_MESSAGES} />
+      <OverlayHost />
     </View>
   );
 }
@@ -61,9 +62,13 @@ describe('HelpSheet first view (6.1)', () => {
       TEST_IDS.help.retakeSafetyCheck,
       TEST_IDS.help.reportProblem,
     ]);
+    // The emergency button carries the number; a helpline button carries the line's name, and the row above
+    // it shows the number that button dials.
     expect(screen.getByTestId(TEST_IDS.help.callEmergency)).toHaveTextContent('Call 555-0110');
-    expect(screen.getByTestId(TEST_IDS.help.crisisLine)).toHaveTextContent('Call 555-0111');
-    expect(screen.getByTestId(TEST_IDS.help.alcoholHelpline)).toHaveTextContent('Call 555-0112');
+    expect(screen.getByTestId(TEST_IDS.help.crisisLine)).toHaveTextContent('Call Test crisis line (GB)');
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent(/Call 555-0111/);
+    expect(screen.getByTestId(TEST_IDS.help.alcoholHelpline)).toHaveTextContent('Call Test alcohol helpline (GB)');
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('alcohol_helpline'))).toHaveTextContent(/Call 555-0112/);
     expect(screen.getByTestId(TEST_IDS.help.addPerson)).toHaveTextContent('Add a person');
     expect(screen.getByTestId(TEST_IDS.help.anywhereLine)).toHaveTextContent('Anywhere: dial your local emergency number.');
     expect(within(sheet).getByText("No person is reading this, and this app can't send help.")).toBeTruthy();
@@ -144,8 +149,31 @@ describe('helpline rows come from the registry entry, never from copy (10.11)', 
     expect(screen.getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent(
       'Test crisis line (AU): Call 555-0131 / Text 555-0132 · Open any time'
     );
-    await fireEvent.press(screen.getByText('Text 555-0132'));
+    // The text button names the line, as the call button does, and opens the composer for the entry's text number.
+    await fireEvent.press(screen.getByText('Text Test crisis line (AU)'));
     expect(ports.dialer.opened).toEqual([{ kind: 'text', number: '555-0132', body: null }]);
+  });
+
+  it('lists a text-relay route with the other routes when the entry has one, and nothing about relay when it has none', async () => {
+    const { ports } = await renderWithPorts(<HelpContent />, { wrapper: Themed });
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).not.toHaveTextContent(/relay/);
+
+    const registry = ports.safety.registry();
+    await act(async () =>
+      ports.safety.setRegistry({
+        ...registry,
+        regions: { ...registry.regions, GB: registry.regions.GB.map((entry) => (entry.id === 'gb-crisis' ? { ...entry, textRelay: '555-0191' } : entry)) },
+      })
+    );
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent(
+      'Test crisis line (GB): Call 555-0111 / [text relay] 555-0191 · Free · Open any time'
+    );
+    // The label is the kit's copy with its {number} slot filled; no slot is left on screen.
+    expect(helplineRowText({ ...registry.regions.GB[1], call: null, textRelay: '555-0191' }, ports.copy)).toBe(
+      'Test crisis line (GB): [text relay] 555-0191 · Free · Open any time'
+    );
+    expect(screen.queryByText(/[{}]/)).toBeNull();
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('alcohol_helpline'))).not.toHaveTextContent(/relay/);
   });
 });
 
@@ -177,7 +205,7 @@ describe('placeholder fallbacks on the Help sheet (10.11)', () => {
 
   it('CA without a provincial entry: [Find a service] for the alcohol helpline, the crisis line as usual', async () => {
     await renderWithPorts(<HelpContent />, { wrapper: Themed, settings: { country: 'CA', subRegion: null } });
-    expect(screen.getByTestId(TEST_IDS.help.crisisLine)).toHaveTextContent('Call 555-0121');
+    expect(screen.getByTestId(TEST_IDS.help.crisisLine)).toHaveTextContent('Call Test crisis line (CA)');
     expect(screen.queryByTestId(TEST_IDS.help.alcoholHelpline)).toBeNull();
     expect(screen.getByTestId(TEST_IDS.help.findService)).toHaveTextContent('Find a service');
   });
@@ -273,13 +301,43 @@ describe('region switcher and travellers (10.11)', () => {
 
     await fireEvent.press(screen.getByTestId(TEST_IDS.help.region('US')));
     expect(screen.getByTestId(TEST_IDS.help.callEmergency)).toHaveTextContent('Call 555-0100');
-    expect(screen.getByTestId(TEST_IDS.help.crisisLine)).toHaveTextContent('Call 555-0101');
+    expect(screen.getByTestId(TEST_IDS.help.crisisLine)).toHaveTextContent('Call Test crisis line (US)');
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent(/Test crisis line \(US\): Call 555-0101 \/ Text 555-0101/);
     expect(screen.getByText('[help.signs line 1] 555-0100')).toBeTruthy();
     expect(screen.getByTestId(TEST_IDS.help.regionSwitcher)).toHaveTextContent(/United States/);
 
     expect(ports.stores.settings.get().country).toBe('GB');
     expect(ports.ageGate.calls).toHaveLength(0);
     expect(ports.safety.region().country).toBe('GB');
+  });
+
+  it("the switched region's words come from SafetyKit.renderLine(text, slots, { region }): every wire slot is filled, not only the registry ones", async () => {
+    const { ports } = await renderWithPorts(<HelpContent />, { wrapper: Themed, settings: { country: 'GB', subRegion: null, nickname: 'Sam' } });
+    const original = ports.safety.template;
+    ports.safety.template = (id) => {
+      const template = original(id);
+      return template !== null && id === 'help.signs'
+        ? { ...template, title: 'Signs to act on, {name}', body: ['Call {emergency} now.', 'Or contact {urgent advice} today, {{name}}.'] }
+        : template;
+    };
+    const rendered = jest.spyOn(ports.safety, 'renderLine');
+    await act(async () => ports.safety.setRegistry(ports.safety.registry()));
+    // Declared region: the kit's renderer speaks for GB, with no region named.
+    expect(screen.getByRole('header', { name: 'Signs to act on, Sam' })).toBeTruthy();
+    expect(screen.getByText('Call 555-0110 now.')).toBeTruthy();
+    expect(screen.getByText('Or contact Test urgent advice (GB) today, Sam.')).toBeTruthy();
+    expect(rendered.mock.calls.every((call) => call[2] === undefined)).toBe(true);
+
+    rendered.mockClear();
+    await fireEvent.press(screen.getByTestId(TEST_IDS.help.regionSwitcher));
+    await fireEvent.press(screen.getByTestId(TEST_IDS.help.region('US')));
+    // Switched: the same renderer, told the region. US has no urgent-advice entry, so the 10.11 fallback words stand in.
+    expect(screen.getByRole('header', { name: 'Signs to act on, Sam' })).toBeTruthy();
+    expect(screen.getByText('Call 555-0100 now.')).toBeTruthy();
+    expect(screen.getByText('Or contact your doctor or local urgent care today, Sam.')).toBeTruthy();
+    expect(screen.queryByText(/[{}]/)).toBeNull();
+    expect(rendered).toHaveBeenCalledWith('Call {emergency} now.', {}, { region: { country: 'US', subRegion: null } });
+    expect(rendered.mock.calls.every((call) => call[2]?.region?.country === 'US')).toBe(true);
   });
 
   it("opens straight on the country list when asked ({ kind: 'help', view: 'regions' })", async () => {
@@ -296,9 +354,33 @@ describe('region switcher and travellers (10.11)', () => {
     await renderWithPorts(<HelpContent />, { with: ports, wrapper: Themed });
     const banner = screen.getByTestId(TEST_IDS.help.travelBanner);
     expect(within(banner).getByText('Show numbers for United States?')).toBeTruthy();
-    await fireEvent.press(within(banner).getByText('OK'));
+    // Two answers in words, each with its own contract id and its own label (not the generic OK / Close).
+    const accept = within(banner).getByTestId(TEST_IDS.help.travelBannerAccept);
+    const dismiss = within(banner).getByTestId(TEST_IDS.help.travelBannerDismiss);
+    expect(accept).toHaveTextContent(ports.copy.help.travelBannerAccept);
+    expect(dismiss).toHaveTextContent(ports.copy.help.travelBannerDismiss);
+    expect(within(banner).getAllByRole('button').map((button) => button.props.testID)).toEqual([TEST_IDS.help.travelBannerAccept, TEST_IDS.help.travelBannerDismiss]);
+    for (const button of [accept, dismiss]) expect(styleOf(button).minHeight).toBeGreaterThanOrEqual(48);
+    expect(within(banner).queryByText(ports.copy.common.ok)).toBeNull();
+    expect(within(banner).queryByLabelText(ports.copy.common.close)).toBeNull();
+
+    await fireEvent.press(accept);
     expect(screen.getByTestId(TEST_IDS.help.callEmergency)).toHaveTextContent('Call 555-0100');
     expect(screen.queryByTestId(TEST_IDS.help.travelBanner)).toBeNull();
+    // Display only: the declared region is untouched (10.11 travellers).
+    expect(ports.stores.settings.get().country).toBe('GB');
+    expect(ports.ageGate.calls).toHaveLength(0);
+  });
+
+  it('the banner\'s other answer keeps the declared region\'s numbers and puts the banner away', async () => {
+    const ports = await portsAtGate('app');
+    ports.locale.setRegion('US');
+    await renderWithPorts(<HelpContent />, { with: ports, wrapper: Themed });
+    await fireEvent.press(screen.getByTestId(TEST_IDS.help.travelBannerDismiss));
+    expect(screen.queryByTestId(TEST_IDS.help.travelBanner)).toBeNull();
+    expect(screen.getByTestId(TEST_IDS.help.callEmergency)).toHaveTextContent('Call 555-0110');
+    expect(screen.getByTestId(TEST_IDS.help.regionSwitcher)).toHaveTextContent(/United Kingdom/);
+    expect(ports.stores.settings.get().country).toBe('GB');
   });
 
   it.each([['GB'], ['FR'], [null]])('shows no travel banner when the device region is %s', async (regionCode) => {

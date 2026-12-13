@@ -73,6 +73,49 @@ describe('uiBus', () => {
     await expect(other).resolves.toBe(false);
   });
 
+  it('a close that names no kind reaches only the top overlay: a confirmation under Help stays pending', async () => {
+    const bus = createUiBus();
+    const ids: string[] = [];
+    bus.on('overlay/open', (event) => {
+      if (event.overlay.kind === 'confirm') ids.push(event.overlay.id);
+    });
+    let settled: boolean | null = null;
+    const pending = bus.confirm({ title: 'Erase?', body: null, confirmLabel: 'Erase', cancelLabel: 'Cancel', tone: 'destructive' });
+    void pending.then((answer) => {
+      settled = answer;
+    });
+    bus.openHelp();
+    bus.closeOverlay();
+    await Promise.resolve();
+    expect(settled).toBeNull();
+    // Help is gone, so the confirmation is on top again: now a kind-less close answers it "no".
+    bus.closeOverlay();
+    await expect(pending).resolves.toBe(false);
+    // Two confirmations: the top one is closed, the one under it can still be answered "yes".
+    const under = bus.confirm({ title: 'One', body: null, confirmLabel: 'OK', cancelLabel: 'Cancel', tone: 'neutral' });
+    const top = bus.confirm({ title: 'Two', body: null, confirmLabel: 'OK', cancelLabel: 'Cancel', tone: 'neutral' });
+    bus.closeOverlay();
+    await expect(top).resolves.toBe(false);
+    bus.emit({ type: 'overlay/result', id: ids[1], confirmed: true });
+    await expect(under).resolves.toBe(true);
+  });
+
+  it('an overlay host that answers a closed confirmation itself is heard first', async () => {
+    const bus = createUiBus();
+    // A host that says "yes" on a kind-less close (no real host does; it proves whose answer counts).
+    bus.on('overlay/open', (event) => {
+      if (event.overlay.kind !== 'confirm') return;
+      const { id } = event.overlay;
+      const stop = bus.on('overlay/close', () => {
+        stop();
+        bus.emit({ type: 'overlay/result', id, confirmed: true });
+      });
+    });
+    const pending = bus.confirm({ title: 'One', body: null, confirmLabel: 'OK', cancelLabel: 'Cancel', tone: 'neutral' });
+    bus.closeOverlay();
+    await expect(pending).resolves.toBe(true);
+  });
+
   it('carries no React Native value: every event is plain data', () => {
     const bus = createUiBus();
     const events: UiEvent[] = [];

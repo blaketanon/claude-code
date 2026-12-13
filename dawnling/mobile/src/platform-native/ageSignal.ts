@@ -11,7 +11,10 @@
 //   - never 'not_required': that is the answer for a jurisdiction off the list, which the caller gives
 //     without calling the port at all;
 //   - 'unknown' is recorded in `dl/gate.platformSignal`, and counsel's rule for that jurisdiction (allow
-//     with the typed gate, or block) is applied from the same bundled list (R-AGE-2).
+//     with the typed gate, or block) is applied from the same bundled list at the age gate (R-AGE-2); read
+//     again at a later app start it is only recorded (contracts README, decision 27).
+// The contracts record both halves on `AgeSignal` in contracts/ports/platform.ts: the caller checks the
+// list, and this stub answers 'unknown'. It reads no end-to-end override: that is the web adapter's alone.
 //
 // Metro picks `ageSignal.web.ts` on web and this file everywhere else. Both export the same names.
 import type { AgeSignal } from '@/contracts';

@@ -246,7 +246,7 @@ export function allDecks(): { file: string; species: SpeciesId | 'shared'; name:
 }
 
 // ---------------------------------------------------------------------------------------------------
-// For the cross-module content lint (11.5; services, `content.lint.test.ts`): how to run the output filter
+// For the cross-module content lint (11.5; contracts/__integration__/content.lint.test.ts): how to run the output filter
 // (domain-safety's `filterOutput`, every class) over a deck line.
 // ---------------------------------------------------------------------------------------------------
 

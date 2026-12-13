@@ -1,7 +1,7 @@
 // The overlay host (spec 6.1): the ONE place sheets, confirmations, toasts and screen-reader announcements
 // are drawn. The root layout renders it once, after the navigator:
 //
-//   <View style={{ flex: 1 }}><Stack ... /><OverlayHost reportMessages={...} /></View>
+//   <View style={{ flex: 1 }}><Stack ... /><OverlayHost /></View>
 //
 // It listens on `ports.ui`. Its box starts at `insets.top + HEADER_HEIGHT`, directly under the ScreenFrame
 // header row, so no sheet and no scrim can cover the header: the Help button stays visible and tappable
@@ -20,7 +20,6 @@ import { HEADER_HEIGHT, MIN_TARGET } from '@/contracts/theme/tokens';
 import type { UiBus, UiEvent, UiEventOf } from '@/contracts/uiBus';
 
 import { ReportSheet } from '../ai/ReportSheet';
-import type { ReportMessages } from '../ai/ReportSheet';
 import { useInsets } from '../frame/useInsets';
 import { OverlayActiveContext, OverlayScopeContext } from '../navigation';
 import { AppText } from '../primitives/AppText';
@@ -39,16 +38,6 @@ export const TOAST_MS = 5000;
 /** Where the overlay host's box starts: the first dp under the ScreenFrame header row. */
 export function overlayTop(topInset: number): number {
   return topInset + HEADER_HEIGHT;
-}
-
-export interface OverlayHostProps {
-  /**
-   * What the report sheet says after [Send report]: `sent` when the report was accepted, `notSent` when
-   * nothing could be sent (the published contact address goes here). Required, so a report can never fail
-   * or succeed without a word. The kit's own copy (`UiKitCopy`) has no key for either, so the shell passes
-   * them from its copy file.
-   */
-  reportMessages: ReportMessages;
 }
 
 interface ToastState { key: number; message: string; tone: UiEventOf<'toast'>['tone'] }
@@ -75,13 +64,13 @@ function closeEntry(ui: UiBus, entry: OverlayEntry): void {
   else ui.closeOverlay(entry.request.kind);
 }
 
-function SheetFor({ entry, reportMessages }: { entry: OverlayEntry; reportMessages: ReportMessages }): ReactElement | null {
+function SheetFor({ entry }: { entry: OverlayEntry }): ReactElement | null {
   const request = entry.request;
   switch (request.kind) {
     case 'help':
       return <HelpSheet view={request.view} />;
     case 'report':
-      return <ReportSheet target={request.target} messages={reportMessages} />;
+      return <ReportSheet target={request.target} />;
     case 'confirm':
       return <ConfirmSheet request={request} />;
     case 'reach_person':
@@ -101,11 +90,10 @@ function SheetFor({ entry, reportMessages }: { entry: OverlayEntry; reportMessag
  * and visible to a screen reader.
  */
 function OverlayLayer({
-  entry, active, reportMessages, onGone,
+  entry, active, onGone,
 }: {
   entry: OverlayEntry;
   active: boolean;
-  reportMessages: ReportMessages;
   /** Called with the entry's key once its sheet has left the screen. */
   onGone: (key: number) => void;
 }): ReactElement {
@@ -125,14 +113,14 @@ function OverlayLayer({
     >
       <OverlayScopeContext.Provider value={close}>
         <OverlayActiveContext.Provider value={active}>
-          <SheetFor entry={entry} reportMessages={reportMessages} />
+          <SheetFor entry={entry} />
         </OverlayActiveContext.Provider>
       </OverlayScopeContext.Provider>
     </View>
   );
 }
 
-export function OverlayHost({ reportMessages }: OverlayHostProps): ReactElement {
+export function OverlayHost(): ReactElement {
   const { ui } = usePorts();
   const theme = useTheme();
   const insets = useInsets();
@@ -174,19 +162,17 @@ export function OverlayHost({ reportMessages }: OverlayHostProps): ReactElement 
         nextKey += 1;
         return;
       }
-      // A close that names no kind, or names 'confirm', has already answered "no" to every pending
-      // `ui.confirm()` (that is how the bus helper works). So every open confirmation goes with it, each with
-      // its own `overlay/result`, and none is left on screen whose answer nobody is waiting for.
-      if (event.type === 'overlay/close' && (event.kind === undefined || event.kind === 'confirm')) {
-        const stack = latest.current.stack;
-        const top = stack.length === 0 ? null : stack[stack.length - 1];
-        if (event.kind === undefined && top !== null && top.request.kind !== 'confirm') apply(event);
-        for (const entry of stack) {
-          if (entry.request.kind === 'confirm') ui.emit({ type: 'overlay/result', id: entry.request.id, confirmed: false });
-        }
-        return;
-      }
+      const before = latest.current.stack;
       apply(event);
+      if (event.type !== 'overlay/close') return;
+      // A confirmation that a close took away is answered "no" with an `overlay/result` of its own, so whoever
+      // asked hears it whether they used `ui.confirm()` or a raw event. The bus and this host keep the same
+      // stack rule (contracts/uiBus.ts): a close that names no kind reaches only the top overlay, so a
+      // confirmation under an open Help sheet stays on the stack, still waiting for its answer.
+      const after = latest.current.stack;
+      for (const entry of before) {
+        if (entry.request.kind === 'confirm' && !after.includes(entry)) ui.emit({ type: 'overlay/result', id: entry.request.id, confirmed: false });
+      }
     });
     publishOverlayOpen(ui, latest.current.stack.length > 0);
     // One way to close the top sheet, shared by every "back": Android's back button, Escape, and the header
@@ -260,7 +246,7 @@ export function OverlayHost({ reportMessages }: OverlayHostProps): ReactElement 
   return (
     <View testID={TEST_IDS.overlayHost} style={[styles.host, { top: overlayTop(insets.top) }, open ? styles.blocking : styles.passThrough]}>
       {overlays.stack.map((entry) => (
-        <OverlayLayer key={entry.key} entry={entry} active={entry.key === topKey} reportMessages={reportMessages} onGone={giveFocusBack} />
+        <OverlayLayer key={entry.key} entry={entry} active={entry.key === topKey} onGone={giveFocusBack} />
       ))}
 
       {toast !== null ? (

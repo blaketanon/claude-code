@@ -37,5 +37,27 @@ export const CrisisMetricsRequestSchema = z
   });
 export type CrisisMetricsRequest = z.infer<typeof CrisisMetricsRequestSchema>;
 
-// `POST /v1/metrics/outcome` has no body schema in v1: the route answers 403 `outcome_disabled`
-// (ApiErrorBody) unless RemoteConfig.outcomePingEnabled, which stays false until gate G9.
+/**
+ * `CrisisCount.month` is any well-formed 'YYYY-MM': a schema cannot know the date. Both sides use this window
+ * instead. The device sends a count only for a month inside it; the server adds a count outside it to the
+ * month 'other' of the same country and group rather than creating a new total (12.7: content-free, bounded).
+ */
+export const CRISIS_MONTH_WINDOW = { monthsBack: 12, monthsAhead: 1 } as const;
+/** The month a server total is kept under for a count outside CRISIS_MONTH_WINDOW. Never sent by a device. */
+export const CRISIS_MONTH_OTHER = 'other';
+
+/** Is `month` ('YYYY-MM') inside CRISIS_MONTH_WINDOW around the UTC month of `now` (an ISO instant)? */
+export function isCrisisMonthInWindow(month: string, now: string): boolean {
+  const index = (yearMonth: string): number => Number(yearMonth.slice(0, 4)) * 12 + Number(yearMonth.slice(5, 7)) - 1;
+  const distance = index(month) - index(now.slice(0, 7));
+  return Number.isFinite(distance) && distance >= -CRISIS_MONTH_WINDOW.monthsBack && distance <= CRISIS_MONTH_WINDOW.monthsAhead;
+}
+
+/**
+ * `POST /v1/metrics/outcome`. The route answers 403 `outcome_disabled` (ApiErrorBody) unless
+ * RemoteConfig.outcomePingEnabled, which stays false until gate G9. Version 1 defines NO outcome payload: what
+ * may be sent is decided by the ethics review, not here. Until then the only valid body is the empty object,
+ * the enabled route stores nothing, and the device never calls it.
+ */
+export const OutcomeMetricsRequestSchema = z.strictObject({});
+export type OutcomeMetricsRequest = z.infer<typeof OutcomeMetricsRequestSchema>;

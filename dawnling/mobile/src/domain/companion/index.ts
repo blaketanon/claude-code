@@ -28,13 +28,17 @@ export const companionRules: CompanionRules = {
  * R-CRISIS-TALK over an explicit set of plain-voice lines: `crisisLinesFrom(plainLines).lineFor(...)`.
  * `companionRules.crisisLineFor` is the same selector over the bundled plain-lines.json; neither holds state.
  *
- * The two uses of `recentLineIds` need two lists (crisisTalk.ts): `crisisLineFor` / `lineFor` take the
- * companion line ids of the current chat session; the scripted companion's `reply` (and `followUp`) takes,
- * while a crisis is active, the crisis line ids shown since the crisis flag was last set.
+ * `recentLineIds` has the two scopes the contract names (RECENT_LINE_SCOPES; crisisTalk.ts): `crisisLineFor` /
+ * `lineFor` take 'recent', the companion line ids of the current chat session; the scripted companion's `reply`
+ * to `talk` / `chat` (and `followUp`) takes 'crisis' while a crisis is active, which only the selector builds:
+ * `crisisScopeLineIds(session.openCrisis)`. A feature never seeds an id to name a category; `recordCrisisCard`
+ * names it.
  */
-export { CRAVING_STILL_STRONG, STILL_LISTENING_LINE_ID, crisisLinesFrom, slotNumberFor } from './scripted';
-export { UNKNOWN_CATEGORY_LINE_IDS, activeFollowUpDeck, followUpDeckOfLine, nextFollowUp } from './crisisTalk';
-export type { CrisisLines, WireLine } from './crisisTalk';
+export { STILL_LISTENING_LINE_ID, crisisLinesFrom, slotNumberFor } from './scripted';
+/** The contract's constant (contracts/constants.ts), kept under this path for callers of the first build. */
+export { CRAVING_STILL_STRONG } from '@/contracts/constants';
+export { UNKNOWN_CATEGORY_LINE_IDS, activeFollowUpDeck, followUpDeckFor, followUpDeckOfLine, nextFollowUp } from './crisisTalk';
+export type { CrisisLines, FollowUpOptions, LineIdScope, WireLine } from './crisisTalk';
 /**
  * Scripted Talk's keyword intents; the selector uses `isIdentityQuestion` to answer identity questions locally
  * (9.6 step 1). `readTalk` is what the engine itself uses: the intent plus whether the message is only thanked.

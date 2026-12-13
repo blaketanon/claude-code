@@ -38,22 +38,28 @@ export function energyCapped(flags: SafetyFlags, todayMood: MoodReport | null): 
   return quietFlagActive(flags) || todayMood === LOWEST_MOOD;
 }
 
-/**
- * The contract's `IsPoseStatic`, exactly as ports/rules.ts states it and as the contract fake answers: true
- * while a read-the-room cap is active, or while `stopPraiseBlocked` holds (R-REACT-1: the check-in reaction
- * is a static `proud`).
- *
- * IT DOES NOT KNOW WHICH MOOD IS BEING DRAWN, so it is the answer for the poses the caps make static and for
- * nothing else. `stopPraiseBlocked` is true every day for every withdrawal-risk user and for everyone in
- * tracking or getting-ready mode: passing this value straight to `buildView` as `reducedMotion` would also
- * stop the `content` bob and blink for them and turn the SOS pacer (`calm_breathing`) into its still pose.
- * Use `isPoseStaticForMood` (below) for what goes into `reducedMotion`.
- */
-export const isPoseStatic: IsPoseStatic = ({ flags, todayMood }) => flags.stopPraiseBlocked || energyCapped(flags, todayMood);
+/** What the static-pose rule reads: the flags of the derive and today's reported mood. Local to this file. */
+interface StaticPoseContext { flags: SafetyFlags; todayMood: MoodReport | null }
 
 /**
- * Whether THIS mood must be drawn as its static pose right now. This is `isPoseStatic` narrowed by the mood
- * that is about to be drawn, which is what spec 4.7, R-REACT-1 and R-PAUSE-3 actually ask for:
+ * `proud` is drawn as its static pose: a read-the-room cap is active (4.7: "`proud` uses its static pose";
+ * lowest mood: "nothing above a static `proud`"), or `stopPraiseBlocked` holds (R-REACT-1: the check-in
+ * reaction is a static `proud`).
+ *
+ * This is the answer for `proud` AND FOR NOTHING ELSE, which is why it is not exported and why it does not
+ * carry the contract's type: `stopPraiseBlocked` is true every day for every withdrawal-risk user and for
+ * everyone in tracking or getting-ready mode, so used for any other mood it would stop the `content` bob and
+ * blink for them and turn the SOS pacer (`calm_breathing`) into its still pose.
+ */
+function proudIsStatic({ flags, todayMood }: StaticPoseContext): boolean {
+  return flags.stopPraiseBlocked || energyCapped(flags, todayMood);
+}
+
+/**
+ * The contract's `IsPoseStatic` (ports/rules.ts): must THIS mood be drawn as its static pose right now? The
+ * answer depends on the mood about to be drawn, which is what spec 4.7, R-REACT-1 and R-PAUSE-3 ask for. The
+ * contracts restate the table as STATIC_POSE_RULE, and `petRulesContract` checks this function against it
+ * for every mood, flag set and mood of the day:
  *
  *   proud                   static under a read-the-room cap (4.7: "`proud` uses its static pose"; lowest
  *                           mood: "nothing above a static `proud`") and while `stopPraiseBlocked` (R-REACT-1)
@@ -65,13 +71,16 @@ export const isPoseStatic: IsPoseStatic = ({ flags, todayMood }) => flags.stopPr
  *   listening, concerned_loving, calm_breathing
  *                           never made static by a flag: the SOS pacer runs for everyone (R-PAUSE-2)
  *
- * What a screen passes to `buildView`:
- *   reducedMotion: osReduceMotion || calmVisuals || IS_E2E || isPoseStaticForMood({ mood, flags, todayMood })
+ * What a screen passes to `buildView`, with the `mood` it is about to draw:
+ *   reducedMotion: calm || ports.pet.isPoseStatic({ mood, flags, todayMood })
+ *
+ * The switch is written out rather than read from STATIC_POSE_RULE so that the contract suite compares two
+ * independent statements of the rule, and so that a tenth mood does not compile without a decision here.
  */
-export function isPoseStaticForMood({ mood, flags, todayMood }: { mood: PetMood; flags: SafetyFlags; todayMood: MoodReport | null }): boolean {
+export const isPoseStatic: IsPoseStatic = ({ mood, flags, todayMood }) => {
   switch (mood) {
     case 'proud':
-      return isPoseStatic({ flags, todayMood });
+      return proudIsStatic({ flags, todayMood });
     case 'celebrating':
     case 'joyful':
       return energyCapped(flags, todayMood);
@@ -85,7 +94,13 @@ export function isPoseStaticForMood({ mood, flags, todayMood }: { mood: PetMood;
     case 'calm_breathing':
       return false;
   }
-}
+};
+
+/**
+ * The name this rule had before the contract took a mood (wave 1). It IS `isPoseStatic`: kept so that code
+ * written against the earlier export keeps working. New code calls `ports.pet.isPoseStatic`.
+ */
+export const isPoseStaticForMood: IsPoseStatic = isPoseStatic;
 
 function minutesOf(time: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(time);

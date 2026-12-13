@@ -4,6 +4,7 @@ import * as fc from 'fast-check';
 import { COUNTRY_CODES, SUB_REGION_CODES } from '@/contracts/generated/protocol/common';
 import type { DateOfBirth } from '@/contracts/ports/journey';
 import type { AgeSignalValue } from '@/contracts/ports/platform';
+import type { AgeSignalUnknownRule } from '@/contracts/ports/rules';
 import { asIsoInstant, asLocalDay } from '@/contracts/schemas';
 import { E2E_AGE_SIGNAL_REGION } from '@/contracts/env';
 import type { IsoInstant } from '@/contracts/types';
@@ -99,6 +100,88 @@ describe('R-AGE-2: the stricter source wins', () => {
     expect(ageSignalUnknownRule({ country: 'US', subRegion: 'US-UT' }, list)).toBe('allow_with_typed_gate');
     expect(ageSignalUnknownRule({ country: 'US', subRegion: 'US-CA' }, list)).toBeNull();
     expect(ageSignalUnknownRule({ country: 'US', subRegion: 'US-TX' })).toBeNull();
+  });
+});
+
+describe("R-AGE-2: counsel's rule for a platform signal of 'unknown' (`onUnknown`, data in)", () => {
+  const ADULT: DateOfBirth = { year: 1990, month: 5, day: 17 };
+  const CHILD: DateOfBirth = { year: 2012, month: 5, day: 17 };
+  const NOT_A_DATE: DateOfBirth = { year: 2001, month: 2, day: 30 };
+  const evaluate = (birth: DateOfBirth, platformSignal: AgeSignalValue, onUnknown?: AgeSignalUnknownRule | null) =>
+    onUnknown === undefined
+      ? safetyRules.evaluateAgeGate({ birth, today: TODAY, platformSignal })
+      : safetyRules.evaluateAgeGate({ birth, today: TODAY, platformSignal, onUnknown });
+  const PASSED = { result: 'passed', eligibleFrom: { p19: null, p21: null } };
+  const BLOCKED = { result: 'blocked', eligibleFrom: null };
+
+  it("'block': an unknown signal fails the gate although the typed date says adult", () => {
+    expect(evaluate(ADULT, 'unknown', 'block')).toEqual(BLOCKED);
+    // nothing about the date is kept for a blocked result, also for an adult still under a purchase age
+    expect(evaluate({ year: 2009, month: 1, day: 20 }, 'unknown', 'block')).toEqual(BLOCKED);
+  });
+
+  it("'allow_with_typed_gate': an unknown signal leaves the typed date to decide", () => {
+    expect(evaluate(ADULT, 'unknown', 'allow_with_typed_gate')).toEqual(PASSED);
+    expect(evaluate({ year: 2009, month: 1, day: 20 }, 'unknown', 'allow_with_typed_gate')).toEqual({ result: 'passed', eligibleFrom: { p19: '2028-01', p21: '2030-01' } });
+    expect(evaluate(CHILD, 'unknown', 'allow_with_typed_gate')).toEqual(BLOCKED);
+  });
+
+  it('null (the region is not on the list) and an omitted rule both leave the typed date to decide', () => {
+    expect(evaluate(ADULT, 'unknown', null)).toEqual(PASSED);
+    expect(evaluate(ADULT, 'unknown')).toEqual(PASSED);
+    expect(evaluate(CHILD, 'unknown', null)).toEqual(BLOCKED);
+    expect(evaluate(CHILD, 'unknown')).toEqual(BLOCKED);
+  });
+
+  it("the rule is read only beside a signal of 'unknown': 'block' never fails an adult or not_required reading", () => {
+    expect(evaluate(ADULT, 'adult', 'block')).toEqual(PASSED);
+    expect(evaluate(ADULT, 'not_required', 'block')).toEqual(PASSED);
+  });
+
+  it('order: under_18 first, then a date that is no date, then a typed age under 18, then the unknown rule', () => {
+    // 1. under_18 wins over everything, even a date that is not a date
+    for (const rule of ['block', 'allow_with_typed_gate', null] as const) {
+      expect(evaluate(ADULT, 'under_18', rule)).toEqual(BLOCKED);
+      expect(evaluate(NOT_A_DATE, 'under_18', rule)).toEqual(BLOCKED);
+    }
+    // 2. a mistyped, future or over-120 date is asked again before the unknown rule can block anyone
+    for (const birth of [NOT_A_DATE, { year: 2031, month: 1, day: 1 }, { year: 1850, month: 1, day: 1 }]) {
+      expect(evaluate(birth, 'unknown', 'block')).toEqual({ result: 'invalid', eligibleFrom: null });
+    }
+    // 3. a typed age under 18 is blocked with or without the rule
+    expect(evaluate(CHILD, 'unknown', 'block')).toEqual(BLOCKED);
+    // 4. only then the rule
+    expect(evaluate(ADULT, 'unknown', 'block')).toEqual(BLOCKED);
+  });
+
+  it('the rule can only make the gate stricter, and the two permissive values equal leaving it out (property)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1900, max: 2030 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 31 }), fc.constantFrom(...SIGNALS),
+        (year, month, day, signal) => {
+          const birth = { year, month, day };
+          const without = evaluate(birth, signal);
+          expect(evaluate(birth, signal, 'allow_with_typed_gate')).toEqual(without);
+          expect(evaluate(birth, signal, null)).toEqual(without);
+          const blocking = evaluate(birth, signal, 'block');
+          // 'block' changes exactly one case: a passing typed date beside an unknown signal
+          if (signal === 'unknown' && without.result === 'passed') expect(blocking).toEqual(BLOCKED);
+          else expect(blocking).toEqual(without);
+        }
+      )
+    );
+  });
+
+  it('composes with the bundled list as the state module will call it: no region is listed yet, so nothing is blocked', () => {
+    const region = { country: 'US', subRegion: 'US-TX' } as const;
+    const onUnknown = safetyRules.ageSignalUnknownRule(region);
+    expect(onUnknown).toBeNull();
+    expect(safetyRules.evaluateAgeGate({ birth: ADULT, today: TODAY, platformSignal: 'unknown', onUnknown })).toEqual(PASSED);
+    // and with a list that does name the region, the rule read from it decides
+    const list = [{ code: 'US-TX', onUnknown: 'block' as const }, { code: 'US-UT', onUnknown: 'allow_with_typed_gate' as const }];
+    expect(evaluate(ADULT, 'unknown', ageSignalUnknownRule(region, list))).toEqual(BLOCKED);
+    expect(evaluate(ADULT, 'unknown', ageSignalUnknownRule({ country: 'US', subRegion: 'US-UT' }, list))).toEqual(PASSED);
+    expect(evaluate(ADULT, 'unknown', ageSignalUnknownRule({ country: 'US', subRegion: 'US-CA' }, list))).toEqual(PASSED);
   });
 });
 

@@ -12,7 +12,10 @@
 //     because of a pause at that moment (R-STR-9);
 //   - `pause_set` / `pause_ended` alternate; a break's `endsOn` follows from its start and length.
 // The logs contain what a USER does. They contain no `grant`, `keepsake_*`, `high_water` or `ceremony_seen`
-// event: a test that needs those folds `journeyRules.dueEvents` over the log with `appendDrafts`.
+// event. A test that needs those AT THE END of a log folds `journeyRules.dueEvents` over it with
+// `appendDrafts` (which stamps the drafts just after the last event). A test that needs the follow-ups
+// INTERLEAVED after each user action, as the store writes them, plays the log through domain-journey's
+// simulator instead (`Sim` / `foldUserLog` in mobile/src/domain/journey/testing/sim.ts).
 import * as fc from 'fast-check';
 
 import { ABSTINENCE_MODES, BREAK_LENGTHS, DEFAULT_ROLLOVER_HOUR, FIRST_SEQ, SAFETY_CHECK_REASK_DAYS } from '../constants';
@@ -81,7 +84,26 @@ export function arbGoal(today: LocalDay, modes?: readonly GoalMode[]): fc.Arbitr
   return fc.oneof(...(modes ?? (Object.keys(all) as GoalMode[])).map((mode) => all[mode]));
 }
 
-/** Structurally valid safety-check answers: S2 is 'not_asked' exactly when S1 is '0' (10.2). */
+/**
+ * Any pair of S1 and S2 the stored shape can hold, INCLUDING the one a screen must never produce:
+ * `typicalDayGrams: 'not_asked'` beside an S1 other than "None" (and a number beside "None"). The schema
+ * accepts it on purpose (refusing it at write time would leave a user unable to save a safety check), so
+ * triage must read it carefully: a property test of triage uses this arbitrary, not `arbSafetyAnswers`.
+ */
+export const arbSafetyAnswersAnyPair: fc.Arbitrary<SafetyAnswers> = fc.record({
+  daysPerWeek: fc.constantFrom<SafetyAnswers['daysPerWeek']>('0', '1_2', '3_4', '5_7', 'prefer_not_to_say'),
+  typicalDayGrams: fc.oneof(fc.integer({ min: 8, max: 250 }), fc.constant<'undisclosed'>('undisclosed'), fc.constant<'not_asked'>('not_asked')),
+  morningDrink: arbTri,
+  symptomsWithout: fc.constantFrom<SafetyAnswers['symptomsWithout']>('yes', 'no', 'not_sure', 'never_gone_without', 'prefer_not_to_say'),
+  pastSevereWithdrawal: arbTri,
+  sedativeOrOpioidUse: arbTri,
+  seizureCondition: arbTri,
+  pregnantOrTrying: arbTri,
+  liverDisease: arbTri,
+  interactingMedicine: arbTri,
+});
+
+/** Structurally valid safety-check answers: S2 is 'not_asked' exactly when S1 is '0' (10.2). What a screen produces. */
 export const arbSafetyAnswers: fc.Arbitrary<SafetyAnswers> = fc
   .record({
     daysPerWeek: fc.constantFrom<SafetyAnswers['daysPerWeek']>('0', '1_2', '3_4', '5_7', 'prefer_not_to_say'),
@@ -664,6 +686,10 @@ export function arbLogWithPrefix(options: LogOptions = {}): fc.Arbitrary<{ log: 
 /**
  * The same log with ONE `day_reported` event flipped between 'af' and 'drank' and every other event
  * untouched: the pair I-HONEST and I-PARITY compare. Returns null when `seq` is not a `day_reported`.
+ * A flip to 'af' follows R-DAY-7 as the store would have written it: a report about its own day becomes
+ * `provisional` ("so far"). That is what makes the pair exercise the one place where R-DAY-7 and I-HONEST
+ * meet: in evaluated cut-back a same-evening "0 so far" must not earn less than a same-evening drink within
+ * plan (domain-journey credits the "so far" day at rollover; README, owner decisions).
  */
 export function flipDayReport(events: readonly JourneyEvent[], seq: number): JourneyEvent[] | null {
   const index = events.findIndex((event) => event.seq === seq);

@@ -1,15 +1,24 @@
 // The wire contract of spec 9.6, exercised through the generated copies the app imports.
-import { API_PATHS, SUB_REGION_CODES, WIRE_LIMITS, charLength, isSubRegionOf } from './generated/protocol/common';
 import {
-  API_ERROR_HTTP_STATUS, CompanionReplySchema, CompanionRequestInboundSchema, CompanionRequestSchema, ERROR_HTTP_STATUS, ErrorBodySchema,
-  GuardrailsInboundSchema, LINE_LIMITS, ReplySchema, STRICTEST_GUARDRAILS, isJurisdictionCleared, isLineWithinLimit, isReplyValidForMoment,
-  turnSignatureInput,
+  API_PATHS, BODY_LIMIT_BYTES, COMPANION_MOUNT_PATH, COMPANION_REPLY_SUBPATH, SUB_REGION_CODES, WIRE_ID_PATTERN, WIRE_LIMITS, charLength,
+  isSubRegionOf, utf8ByteLength,
+} from './generated/protocol/common';
+import {
+  API_ERROR_CODES, API_ERROR_HTTP_STATUS, ApiErrorBodySchema, COMPANION_ERROR_CODES, CompanionReplySchema, CompanionRequestInboundSchema,
+  CompanionRequestSchema, ERROR_HTTP_STATUS, ErrorBodySchema, GuardrailsInboundSchema, LINE_LIMITS, ReplySchema, STRICTEST_GUARDRAILS,
+  isJurisdictionCleared, isLineWithinLimit, isReplyValidForMoment, turnSignatureInput,
 } from './generated/protocol/companion';
 import type { CompanionReply, CompanionRequest } from './generated/protocol/companion';
 import { RemoteConfigSchema, SAFE_DEFAULT_REMOTE_CONFIG, compareAppVersions, isBelowMinAppVersion } from './generated/protocol/config';
-import { CRISIS_COUNT_GROUPS, CrisisMetricsRequestSchema } from './generated/protocol/metrics';
+import {
+  CRISIS_COUNT_GROUPS, CRISIS_MONTH_OTHER, CrisisMetricsRequestSchema, OutcomeMetricsRequestSchema, isCrisisMonthInWindow,
+} from './generated/protocol/metrics';
 import { RegistrySchema, SignedRegistrySchema } from './generated/protocol/registry';
-import { DeviceDeleteRequestSchema, ReportRequestSchema, isVerifiableReport } from './generated/protocol/report';
+import {
+  DIAGNOSTICS_BODY_BUDGET_BYTES, DIAG_MAX_RECORDS, DeviceDeleteRequestSchema, ReportRequestSchema, diagnosticsBodyBytes, fitDiagnosticsRecords,
+  isVerifiableReport,
+} from './generated/protocol/report';
+import type { DiagRecord } from './generated/protocol/report';
 import {
   CARD_IDS, CARD_ID_BY_CATEGORY, EMERGENCY_CATEGORIES, FIRST_LINE_ID_BY_CATEGORY, FOLLOW_UP_DECK_BY_CATEGORY, NOT_SAVED_CARD_IDS,
   PlainLineSchema, RISK_CATEGORIES, categoryForCardId, sortByPriority,
@@ -146,6 +155,19 @@ describe('POST /v1/companion/reply: reply', () => {
     expect(turnSignatureInput({ installHash: 'h', replyId: 'r', lineSha256Hex: 'ab', origin: 'ai', cardIds: [] })).toBe('h|r|ab|ai|');
   });
 
+  it('the signed string is injective: an id that enters it cannot hold the separators', () => {
+    for (const id of ['r1', '0b9c2f0e-5c1e-4a52-9a57-3f1d6c0f8f11', 'crisis.self_harm', 'safety.tonight', 'AbC_-9:x']) expect(id).toMatch(WIRE_ID_PATTERN);
+    for (const id of ['a|b', 'a,b', 'a b', '']) expect(id).not.toMatch(WIRE_ID_PATTERN);
+    expect(CompanionReplySchema.safeParse({ ...reply, replyId: 'r|1' }).success).toBe(false);
+    expect(CompanionReplySchema.safeParse({ ...reply, replyId: 'r,1' }).success).toBe(false);
+    const template = { ...reply, origin: 'template', lineId: 'self_harm.first', intent: 'none', cardIds: ['crisis.self_harm', 'crisis.minor'] };
+    expect(CompanionReplySchema.safeParse(template).success).toBe(true);
+    expect(CompanionReplySchema.safeParse({ ...template, cardIds: ['crisis.self_harm,crisis.minor'] }).success).toBe(false);
+    const turn = { role: 'companion', wireText: 'x', replyId: 'r|1', sig: 's', origin: 'ai', cardIds: [] };
+    expect(CompanionRequestSchema.safeParse({ ...request, turns: [turn] }).success).toBe(false);
+    expect(CompanionRequestSchema.safeParse({ ...request, turns: [{ ...turn, replyId: 'r-1' }] }).success).toBe(true);
+  });
+
   it('maps error codes to the HTTP statuses of 9.6', () => {
     expect(ERROR_HTTP_STATUS).toEqual({
       bad_request: 400, unauthenticated: 401, region_disabled: 403, ai_disabled: 403, rate_limited: 429, budget_exhausted: 429,
@@ -154,6 +176,15 @@ describe('POST /v1/companion/reply: reply', () => {
     expect(API_ERROR_HTTP_STATUS.outcome_disabled).toBe(403);
     expect(ErrorBodySchema.safeParse({ error: { code: 'rate_limited', retryAfterSec: 10 } }).success).toBe(true);
     expect(ErrorBodySchema.safeParse({ error: { code: 'teapot' } }).success).toBe(false);
+  });
+
+  it('the server as a whole has three more codes, and the companion route keeps exactly the eight of the spec', () => {
+    expect(COMPANION_ERROR_CODES).toHaveLength(8);
+    expect(API_ERROR_CODES.filter((code) => !(COMPANION_ERROR_CODES as readonly string[]).includes(code))).toEqual(['outcome_disabled', 'not_found', 'payload_too_large']);
+    expect([API_ERROR_HTTP_STATUS.not_found, API_ERROR_HTTP_STATUS.payload_too_large]).toEqual([404, 413]);
+    expect(ApiErrorBodySchema.safeParse({ error: { code: 'payload_too_large' } }).success).toBe(true);
+    // The companion error body (spec 9.6) does not know them.
+    expect(ErrorBodySchema.safeParse({ error: { code: 'not_found' } }).success).toBe(false);
   });
 });
 
@@ -283,8 +314,45 @@ describe('config, registry, metrics, session, report', () => {
     const record = { name: 'TypeError', frames: ['at a (b.ts:1)'], appVersion: '1.0.0', route: '/talk' };
     expect(ReportRequestSchema.safeParse({ v: 1, kind: 'diagnostics', records: [record] }).success).toBe(true);
     expect(ReportRequestSchema.safeParse({ v: 1, kind: 'diagnostics', records: [{ ...record, message: 'user text' }] }).success).toBe(false);
+    expect(ReportRequestSchema.safeParse({ ...line, replyId: 'r|1' }).success).toBe(false);
     expect(DeviceDeleteRequestSchema.safeParse({ reportIds: ['a', 'b'] }).success).toBe(true);
     expect(DeviceDeleteRequestSchema.safeParse({ reportIds: ['a'], installId: 'x' }).success).toBe(false);
+  });
+
+  it('a diagnostics report that parses also fits the body limit: the sender trims, the schema refuses the rest', () => {
+    const big = (n: number): DiagRecord => ({ name: `Error ${n}`, frames: Array.from({ length: 50 }, (_, i) => `at frame${i} (${'x'.repeat(480)})`), appVersion: '1.0.0', route: '/talk' });
+    const buffer = Array.from({ length: DIAG_MAX_RECORDS }, (_, n) => big(n));
+    expect(diagnosticsBodyBytes(buffer)).toBeGreaterThan(BODY_LIMIT_BYTES);
+    expect(ReportRequestSchema.safeParse({ v: 1, kind: 'diagnostics', records: buffer }).success).toBe(false);
+    const fitted = fitDiagnosticsRecords(buffer);
+    expect(fitted.length).toBeGreaterThan(0);
+    expect(fitted.length).toBeLessThan(buffer.length);
+    // The newest records are kept, in their original order.
+    expect(fitted[fitted.length - 1].name).toBe(`Error ${DIAG_MAX_RECORDS - 1}`);
+    expect(fitted.map((record) => record.name)).toEqual([...fitted.map((record) => record.name)].sort((a, b) => Number(a.slice(6)) - Number(b.slice(6))));
+    expect(diagnosticsBodyBytes(fitted)).toBeLessThanOrEqual(DIAGNOSTICS_BODY_BUDGET_BYTES);
+    const body = JSON.stringify({ v: 1, kind: 'diagnostics', records: fitted });
+    expect(utf8ByteLength(body)).toBeLessThanOrEqual(BODY_LIMIT_BYTES);
+    expect(ReportRequestSchema.safeParse(JSON.parse(body)).success).toBe(true);
+    // A small buffer is sent whole; an empty one sends nothing.
+    const small = [{ name: 'TypeError', frames: ['at a (b.ts:1)'], appVersion: '1.0.0', route: null }];
+    expect(fitDiagnosticsRecords(small)).toEqual(small);
+    expect(fitDiagnosticsRecords([])).toEqual([]);
+    expect([utf8ByteLength('abc'), utf8ByteLength('é'), utf8ByteLength('—'), utf8ByteLength('🙂')]).toEqual([3, 2, 3, 4]);
+  });
+
+  it('crisis counts: both sides share one month window, and the outcome route has no payload in v1', () => {
+    const now = '2027-03-06T20:00:00.000Z';
+    expect(['2027-03', '2027-04', '2026-03', '2026-12'].map((month) => isCrisisMonthInWindow(month, now))).toEqual([true, true, true, true]);
+    expect(['2027-05', '2026-02', '1999-01', '2099-12'].map((month) => isCrisisMonthInWindow(month, now))).toEqual([false, false, false, false]);
+    expect(CRISIS_MONTH_OTHER).toBe('other');
+    expect(OutcomeMetricsRequestSchema.safeParse({}).success).toBe(true);
+    expect(OutcomeMetricsRequestSchema.safeParse({ outcome: 'better' }).success).toBe(false);
+  });
+
+  it('the companion route is mounted at one path and served at one sub-path', () => {
+    expect(`${COMPANION_MOUNT_PATH}${COMPANION_REPLY_SUBPATH}`).toBe(API_PATHS.companionReply);
+    expect(COMPANION_REPLY_SUBPATH).toBe('/reply');
   });
 
   it('names every route of the 9.6 table', () => {

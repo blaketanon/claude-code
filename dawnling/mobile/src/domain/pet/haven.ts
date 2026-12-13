@@ -166,7 +166,9 @@ export const HAVEN = {
   yearRingStars: 5,
   /**
    * The five spots a vignette can put the pet on (`Vignette.spot`), as the point its ground centre stands on.
-   * 0 is the default spot. Each has a place beside it for the vignette's prop.
+   * 0 is the default spot. Each has a place beside it for the vignette's prop. The contracts give every Haven
+   * coordinate to this module (VIGNETTE_SPOT_COUNT, ports/pet.ts): the scene reads `buildHavenLayout(view)`
+   * and never places anything itself, so a vignette row and the scene cannot disagree.
    */
   spots: [
     { x: 180, y: 190, prop: { x: 214, y: 192 } },

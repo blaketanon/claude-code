@@ -93,6 +93,29 @@ describe('selectCheckInReaction', () => {
     expect(selectCheckInReaction(input({ state: CUT_BACK_WEEK, answer: 'drank', onPlan: null })).moment).toBe('checkin_logged');
   });
 
+  it('R-REACT-2, R-CB-5: a cut-back plan that is not measured (isCutBackEvaluated) is never told it is on or over plan, whatever onPlan holds', () => {
+    const unmeasured: [string, JourneyState][] = [
+      ['under noDrinkingTargets: goal still cut_back, week null', journeyState(CUT_BACK_WEEK, { risk: { withdrawalRisk: false, abstinenceAdvised: true, noDrinkingTargets: true }, week: null })],
+      ['a week the plan does not evaluate', journeyState(CUT_BACK_WEEK, { week: { budgetGrams: 112, usedGrams: 0, dryDays: 0, dryDaysTarget: 3, evaluated: false } })],
+    ];
+    for (const [, state] of unmeasured) {
+      for (const species of SPECIES_ORDER) {
+        for (const answer of ['af', 'drank'] as const) {
+          for (const onPlan of [true, false, null]) {
+            expect(reactionMomentFor(state, answer, onPlan)).toBe('checkin_logged');
+            const reaction = selectCheckInReaction(input({ state, pet: petOf(species), answer, onPlan }));
+            expect(reaction.moment).toBe('checkin_logged');
+            expect(deckOf(reaction.lineId)).toBe('checkin_logged');
+            expect(reaction.wireText).not.toMatch(/\bplan/i);
+          }
+        }
+      }
+    }
+    // the measured plan of the same user still gets its own decks
+    expect(reactionMomentFor(CUT_BACK_WEEK, 'drank', true)).toBe('checkin_on_plan');
+    expect(reactionMomentFor(CUT_BACK_WEEK, 'drank', false)).toBe('checkin_over_plan');
+  });
+
   it('R-REACT-2: a skipped or already-told answer is thanked as honest logging', () => {
     for (const state of [GREEN_NEW_USER, MID_BREAK, CUT_BACK_WEEK]) {
       const reaction = selectCheckInReaction(input({ state, answer: 'none', onPlan: true }));

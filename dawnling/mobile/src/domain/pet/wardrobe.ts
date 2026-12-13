@@ -2,7 +2,7 @@
 // points, so one scarf or hat fits all three creatures at every stage. No alcohol imagery or drink-themed
 // item exists anywhere.
 // Pure: no react, react-native or expo import.
-import { UNLOCK_LIST, WEARABLE_LIMIT } from '@/contracts/constants';
+import { PALETTE_DAWN_ID, UNLOCK_LIST, WEARABLE_LIMIT, WEARABLE_PLACE } from '@/contracts/constants';
 import type { SpeciesId, Stage } from '@/contracts/types';
 
 import { mix } from './colour';
@@ -10,20 +10,17 @@ import type { Point, Shape } from './geometry';
 import { circle, fourPointStarPath, num, path, rect, rotatedRectPath } from './geometry';
 import type { DrawContext, WardrobeAnchors } from './species/types';
 
-/** The wearable ids of UNLOCK_LIST (4.8, 4.9). */
-export const WEARABLE_IDS = ['scarf_teal', 'scarf_plum', 'scarf_sun', 'leaf_cap', 'knitted_hat', 'carried_object'] as const;
-export type WearableId = (typeof WEARABLE_IDS)[number];
-/** The level-10 "Dawn" accent palette: not a worn item, but it travels in `wearing` and changes the accent. */
-export const PALETTE_DAWN_ID = 'palette_dawn';
+/** A wearable id (4.8, 4.9): a key of the contracts' WEARABLE_PLACE, which lists every wearable of UNLOCK_LIST. */
+export type WearableId = keyof typeof WEARABLE_PLACE;
+/** Every wearable id, in the order of the contracts' table. */
+export const WEARABLE_IDS: readonly WearableId[] = Object.keys(WEARABLE_PLACE) as WearableId[];
 
 /**
- * Where an item sits. Two items in one place cannot be DRAWN together: both scarves hang from the same neck
- * anchors and both hats from the same hat anchor, so the second would be painted exactly over the first.
- * See `wornItems`.
+ * Where an item sits: the contracts' WEARABLE_PLACE under the name this module gave it in wave 1. Two items
+ * in one place cannot be DRAWN together (both scarves hang from the same neck anchors and both hats from the
+ * same hat anchor, so the second would be painted exactly over the first). See `wornItems`.
  */
-export const WEARABLE_SLOT: Record<WearableId, 'neck' | 'head' | 'hand'> = {
-  scarf_teal: 'neck', scarf_plum: 'neck', scarf_sun: 'neck', leaf_cap: 'head', knitted_hat: 'head', carried_object: 'hand',
-};
+export const WEARABLE_SLOT: Record<WearableId, 'neck' | 'head' | 'hand'> = WEARABLE_PLACE;
 
 const KNIT = { wool: '#C9704A', trim: '#FFF3E0' } as const;
 const LEAF = { blade: '#8DB86B', vein: '#4E7A3C' } as const;
@@ -38,13 +35,13 @@ export function isWearableId(id: string): id is WearableId {
 
 /**
  * What is actually worn, in the order chosen: known items only, each once, and no more than the stage allows
- * (4.9: none at stage 1, one until stage 4, two after).
+ * (4.9: none at stage 1, one until stage 4, two after), with at most one item per place (neck / head / hand).
  *
- * ONE RULE HERE IS NOT IN SPEC 4.9: at most one item per place (neck / head / hand). When `wearing` holds two
- * items for one place, the first is kept and the later one is left out, without an error. It exists because
- * the art has one anchor per place; without it the label would name an item nobody can see. A wardrobe
- * screen should offer one item per place (`WEARABLE_SLOT`) or treat the `wearing` that `buildView` returns
- * as what is worn. The drawing and the accessible label both use this list, so they always agree.
+ * The one-item-per-place rule is the contracts' (WEARABLE_PLACE, the `BuildPetView` comment, decision 26 of
+ * contracts/README.md; `petRulesContract` checks it): when `wearing` holds two items for one place, the first
+ * is kept and the later one is left out, without an error. The art has one anchor per place; without the
+ * rule the label would name an item nobody can see. The drawing and the accessible label both use this
+ * list, so they always agree. The Dawn palette (PALETTE_DAWN_ID) is not an item and is never in this list.
  */
 export function wornItems(wearing: readonly string[], stage: Stage): WearableId[] {
   const limit = WEARABLE_LIMIT[stage];
@@ -52,8 +49,8 @@ export function wornItems(wearing: readonly string[], stage: Stage): WearableId[
   const used = new Set<string>();
   for (const id of wearing) {
     if (worn.length >= limit) break;
-    if (!isWearableId(id) || used.has(WEARABLE_SLOT[id])) continue;
-    used.add(WEARABLE_SLOT[id]);
+    if (!isWearableId(id) || used.has(WEARABLE_PLACE[id])) continue;
+    used.add(WEARABLE_PLACE[id]);
     worn.push(id);
   }
   return worn;
@@ -159,9 +156,9 @@ export interface WardrobeArt {
 export function drawWardrobe(species: SpeciesId, worn: readonly WearableId[], anchors: WardrobeAnchors, ctx: DrawContext): WardrobeArt {
   const art: WardrobeArt = { body: [], signatureUnder: [], signatureOver: [] };
   for (const id of worn) {
-    const slot = WEARABLE_SLOT[id];
-    if (slot === 'neck') art.body.push(...scarf(id, anchors.scarf, ctx));
-    else if (slot === 'hand') art.body.push(...carriedObject(species, anchors.carry, ctx));
+    const place = WEARABLE_PLACE[id];
+    if (place === 'neck') art.body.push(...scarf(id, anchors.scarf, ctx));
+    else if (place === 'hand') art.body.push(...carriedObject(species, anchors.carry, ctx));
     else (anchors.hat.under ? art.signatureUnder : art.signatureOver).push(...(id === 'leaf_cap' ? leafCap(anchors.hat, ctx) : knittedHat(anchors.hat, ctx)));
   }
   return art;

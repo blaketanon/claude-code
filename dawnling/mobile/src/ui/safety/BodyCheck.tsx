@@ -7,8 +7,8 @@ import type { ReactElement } from 'react';
 import { View } from 'react-native';
 
 import { usePorts, useSafetyKit } from '@/contracts/ports/react';
-import { BODY_CHECK_MILDER_ACTIONS } from '@/contracts/safetyCards';
-import type { BodyCheckEmergencySign, BodyCheckMilderSign, BodyCheckOutcome } from '@/contracts/safetyCards';
+import { BODY_CHECK_MILDER_ACTIONS, bodyCheckEventFlags, bodyCheckOutcome } from '@/contracts/safetyCards';
+import type { BodyCheckOutcome, BodyCheckSign } from '@/contracts/safetyCards';
 import { TEST_IDS } from '@/contracts/testIds';
 
 import { AppText } from '../primitives/AppText';
@@ -21,20 +21,12 @@ import { SafetyContent } from './SafetyContent';
 import type { CardBehaviourProps } from './SafetyContent';
 import { SafetyTemplateView } from './SafetyTemplateView';
 
-export type BodyCheckSign = BodyCheckEmergencySign | BodyCheckMilderSign;
-
 export interface BodyCheckAnswer {
   /** Exactly the two facts `commands.recordBodyCheck` takes. */
   emergencySign: boolean;
   milderSign: boolean;
-  /** Any emergency sign wins over any milder sign (10.5). */
+  /** `bodyCheckOutcome(ticked)` of the contracts: any emergency sign wins over any milder sign (10.5). */
   outcome: BodyCheckOutcome;
-}
-
-/** The response a set of ticks leads to: any emergency sign, else any milder sign, else none. */
-export function bodyCheckOutcome(emergencySign: boolean, milderSign: boolean): BodyCheckOutcome {
-  if (emergencySign) return 'emergency';
-  return milderSign ? 'milder' : 'none';
 }
 
 export interface BodyCheckFormProps {
@@ -57,11 +49,8 @@ export function BodyCheckForm({ onSubmit }: BodyCheckFormProps): ReactElement {
     setTicked([]);
     setNone(!none);
   };
-  const submit = (): void => {
-    const emergencySign = content.emergencySigns.some((sign) => ticked.includes(sign.id));
-    const milderSign = content.milderSigns.some((sign) => ticked.includes(sign.id));
-    onSubmit({ emergencySign, milderSign, outcome: bodyCheckOutcome(emergencySign, milderSign) });
-  };
+  // The outcome table and the two facts the log takes are the contract's (safetyCards.ts), shared with the rules.
+  const submit = (): void => onSubmit({ ...bodyCheckEventFlags(ticked), outcome: bodyCheckOutcome(ticked) });
 
   return (
     <SafetyCard testID={TEST_IDS.safety.bodyCheckForm} title={content.question} lastLine={false}>

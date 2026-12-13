@@ -158,6 +158,26 @@ export function commandsContract(name: string, options: CommandsContractOptions)
       expect(ofType(result.appended, 'crisis_follow_up')).toEqual([]);
     });
 
+    it('an emergency card names the open crisis in the session store only: never in the log, and cleared with the flag', async () => {
+      const { commands, journey, stores } = await onboard();
+      expect(stores.session.get().openCrisis).toBeNull();
+      await commands.recordCrisisCard({ category: 'drink_driving', layer: 'device' });
+      expect(stores.session.get().openCrisis).toBeNull();
+      await commands.recordCrisisCard({ category: 'violence', layer: 'device' });
+      expect(stores.session.get().openCrisis).toMatchObject({ category: 'violence', lineIds: [] });
+      // The log and everything derived from it stay generic (10.6 item 5).
+      expect(JSON.stringify(journey.getEvents())).not.toContain('violence');
+      await commands.recordCrisisCard({ category: 'poisoning', layer: 'server' });
+      expect(stores.session.get().openCrisis).toMatchObject({ category: 'poisoning' });
+      await commands.clearFlag('crisis');
+      expect(stores.session.get().openCrisis).toBeNull();
+      await commands.recordCrisisCard({ category: 'self_harm', layer: 'device' });
+      await commands.answerCrisisFollowUp('dismissed');
+      expect(stores.session.get().openCrisis).toMatchObject({ category: 'self_harm' });
+      await commands.answerCrisisFollowUp('answered_ok');
+      expect(stores.session.get().openCrisis).toBeNull();
+    });
+
     it('pause and resume, flag clearing and keepsake hiding write their own events', async () => {
       const { commands, stores } = await onboard();
       expectOwnEvents(await commands.pause({ until: asIsoInstant('2027-03-13T20:00:00.000Z') }), ['pause_set']);

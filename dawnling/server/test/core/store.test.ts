@@ -397,6 +397,64 @@ describe('JsonFileStore: files under DATA_DIR', () => {
     store.close();
   });
 
+  it('storing a report rewrites the journal at once: the order of the writes around it cannot tie the report to an install', async () => {
+    const dir = tempDir();
+    const clock = new FakeClock();
+    const store = new JsonFileStore(dir, { now: clock.now, sweepEveryMs: 0 });
+    const keysOnDisk = () =>
+      readFileSync(join(dir, 'kv.jsonl'), 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => (JSON.parse(line) as { k: string }).k);
+    // An install chats, then reports: its counters, then the reporter's address counter, in the order they came.
+    await store.incr('t:2026-12-13:InstallM:chat');
+    await store.incr('s:2026-12-13:InstallM', 13_000);
+    await store.incr('t:2026-12-13:InstallA:chat');
+    await store.incr('t:2026-12-13:InstallM:chat');
+    await store.incr('ip:report.d:20800:AddressHash');
+    expect(keysOnDisk()).toEqual(['t:2026-12-13:InstallM:chat', 's:2026-12-13:InstallM', 't:2026-12-13:InstallA:chat', 't:2026-12-13:InstallM:chat', 'ip:report.d:20800:AddressHash']);
+    const before = statSync(join(dir, 'kv.jsonl')).ino;
+
+    // No hour has passed. The report is stored, and with it the journal is one line per key, sorted.
+    await store.appendReport(report('report-0001'));
+    expect(statSync(join(dir, 'kv.jsonl')).ino).not.toBe(before);
+    expect(keysOnDisk()).toEqual(['ip:report.d:20800:AddressHash', 's:2026-12-13:InstallM', 't:2026-12-13:InstallA:chat', 't:2026-12-13:InstallM:chat']);
+    expect(await store.get('t:2026-12-13:InstallM:chat')).toBe(2);
+    expect(store.reports().map((stored) => stored.reportId)).toEqual(['report-0001']);
+
+    // A second report with nothing written in between has no order to remove: the journal is left alone.
+    const settled = statSync(join(dir, 'kv.jsonl')).ino;
+    await store.appendReport(report('report-0002'));
+    expect(statSync(join(dir, 'kv.jsonl')).ino).toBe(settled);
+
+    // A rewrite that fails does not fail the report (a safety report is never thrown away); it stays owed
+    // and the next write does it, without waiting for the hour.
+    await store.incr('t:2026-12-13:InstallZ:chat');
+    await store.incr('ip:report.d:20800:OtherAddress');
+    mkdirSync(join(dir, '.kv.jsonl.tmp'));
+    await store.appendReport(report('report-0003'));
+    expect(store.reports().map((stored) => stored.reportId)).toEqual(['report-0001', 'report-0002', 'report-0003']);
+    expect(keysOnDisk().slice(-2)).toEqual(['t:2026-12-13:InstallZ:chat', 'ip:report.d:20800:OtherAddress']);
+    rmSync(join(dir, '.kv.jsonl.tmp'), { recursive: true });
+    await store.incr('c:tick');
+    expect(keysOnDisk()).toEqual([
+      'ip:report.d:20800:AddressHash',
+      'ip:report.d:20800:OtherAddress',
+      's:2026-12-13:InstallM',
+      't:2026-12-13:InstallA:chat',
+      't:2026-12-13:InstallM:chat',
+      't:2026-12-13:InstallZ:chat',
+      'c:tick',
+    ]);
+    store.close();
+    // Nothing was lost on the way.
+    const reopened = new JsonFileStore(dir, { now: clock.now, sweepEveryMs: 0 });
+    expect(await reopened.get('t:2026-12-13:InstallM:chat')).toBe(2);
+    expect(await reopened.get('s:2026-12-13:InstallM')).toBe(13_000);
+    expect(reopened.reports()).toHaveLength(3);
+    reopened.close();
+  });
+
   it('an idle server still lets expired keys leave the disk: the store sweeps on a timer, not only on writes', async () => {
     const dir = tempDir();
     const clock = new FakeClock();

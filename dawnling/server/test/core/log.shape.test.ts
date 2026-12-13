@@ -4,7 +4,8 @@
 import { decodeJwt } from 'jose';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS } from '../../src/generated/protocol/common.ts';
+import { API_PATHS, BODY_LIMIT_BYTES } from '../../src/generated/protocol/common.ts';
+import { API_ERROR_CODES } from '../../src/generated/protocol/companion.ts';
 import { limitKeys, usdToMicros, utcDay } from '../../src/limits/keys.ts';
 import {
   AGGREGATE_MIN_INTERVAL_MS,
@@ -133,6 +134,39 @@ describe('log.shape: through the app', () => {
     expect(everything).not.toContain('198.51.100.7');
     expect(everything).not.toContain(session.installId);
     expect(everything).not.toContain(session.token);
+  });
+
+  it('not_found and payload_too_large are logged like every other answer: a fixed route name and the HTTP status, 404 and 413', async () => {
+    const t = makeApp();
+    const session = await openSession(t);
+    t.logLines.length = 0;
+    const oversize = 'x'.repeat(BODY_LIMIT_BYTES + 1);
+    const responses = [
+      await t.request('/v1/unknown/198.51.100.7?q=private'),
+      await t.request(API_PATHS.session),
+      await t.request(API_PATHS.report, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session.token}` }, body: oversize }),
+      await t.request(API_PATHS.companionReply, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session.token}` }, body: oversize }),
+    ];
+    expect(await Promise.all(responses.map(async (response) => ((await response.json()) as { error: { code: string } }).error.code))).toEqual([
+      'not_found',
+      'not_found',
+      'payload_too_large',
+      'payload_too_large',
+    ]);
+    // A wrong method on a known path keeps the path's fixed name; an unknown path is `other`.
+    expect(t.logLines.map((line) => [line.route, line.status, line.installHash, line.templated])).toEqual([
+      ['other', 404, null, false],
+      ['/v1/session', 404, null, false],
+      // The body limit answers before the token is looked at, so even the companion line names no install.
+      ['/v1/report', 413, null, false],
+      ['/v1/companion/reply', 413, null, false],
+    ]);
+    for (const line of t.logLines) expect(Object.keys(line).sort()).toEqual([...SPEC_KEYS].sort());
+    // The log has no vocabulary of error codes in either tier: the status is all it keeps of an error, so the
+    // two new codes need no label of their own and cannot be folded into another one.
+    const everything = JSON.stringify([t.logLines, t.aggregateLines]);
+    for (const code of API_ERROR_CODES) expect(everything, code).not.toContain(code);
+    expect(t.aggregateLines).toEqual([]);
   });
 
   it('`templated` is the only thing recorded about a reply: true for a template, false for a model reply', async () => {

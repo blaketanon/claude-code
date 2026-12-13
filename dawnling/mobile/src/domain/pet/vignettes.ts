@@ -82,9 +82,12 @@ export function vignetteOrder(input: { species: SpeciesId; seed: number; today: 
   return mulberry32(xorSeed(toUint32(input.seed), toUint32(dayIndex(input.today)))).shuffle(VIGNETTE_ROWS[input.species]);
 }
 
-export const selectVignette: SelectVignette = ({ species, stage, seed, today, timeBucket, flags, todayMood }) => {
+export const selectVignette: SelectVignette = ({ species, stage, seed, today, timeBucket, flags, todayMood, nappingUntilTapped }) => {
   // No vignette while paused (R-PAUSE-3: a static `content` pose) or while a crisis card is recent.
   if (flags.paused || flags.crisisActiveUntil !== null) return null;
+  // No vignette while the pet naps (8.8 rule 5: the first open after 72 h away, until it is tapped): it is
+  // asleep, not mid-activity, so no prop is set out and no caption speaks over the nap.
+  if (nappingUntilTapped) return null;
   const row = vignetteOrder({ species, seed, today }).find(
     (candidate) =>
       candidate.minStage <= stage &&

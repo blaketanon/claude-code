@@ -18,8 +18,10 @@ export const IS_E2E: boolean = process.env.EXPO_PUBLIC_E2E === '1';
 /**
  * localStorage keys honoured ONLY when IS_E2E is true, through which a Playwright test steers what cannot be
  * reached from the page otherwise. Not under `dl/`, so "erase everything" leaves them alone.
- *   ageSignal        what the fake AgeSignal returns: 'adult' | 'under_18' | 'unknown' | 'not_required'
- *                    (R-AGE-1: "on web it always returns 'not_required' (e2e uses a fake)").
+ *   ageSignal        what the WEB AgeSignal adapter answers in an E2E build: 'adult' | 'under_18' | 'unknown' |
+ *                    'not_required' (R-AGE-1: "on web it always returns 'not_required' (e2e uses a fake)").
+ *                    native-track's `ageSignal.web.ts` reads it, afresh on every `read()`; no other module
+ *                    does, the shell does not wrap the port, and the in-memory test fake ignores it.
  *   companionApiUrl  base URL of the mock AI server for the specs that need one (12.9: "no request is sent",
  *                    `crisis-40-turns.spec.ts`), so ONE export serves the scripted and the mock-AI specs.
  */

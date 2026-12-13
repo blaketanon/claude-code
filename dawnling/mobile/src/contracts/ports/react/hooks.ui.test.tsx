@@ -397,7 +397,7 @@ describe('pet renderer slots', () => {
     const view = ports.pet.buildView({ pet: FIXTURE_PET, stage: 1, marks: 0, mood: 'content', theme: 'dark', reducedMotion: false });
     const vignette = { id: 'cairnlet.sweeping', pose: 'content', spot: 2, prop: 'broom', caption: 'Sweeping the ledge.' } as const;
     ports.pet.setVignette(vignette);
-    const shown = ports.pet.selectVignette({ species: 'cairnlet', stage: 1, seed: FIXTURE_PET.seed, today: ports.journey.getState().today, timeBucket: 'evening', flags: ports.journey.getState().flags, todayMood: null });
+    const shown = ports.pet.selectVignette({ species: 'cairnlet', stage: 1, seed: FIXTURE_PET.seed, today: ports.journey.getState().today, timeBucket: 'evening', flags: ports.journey.getState().flags, todayMood: null, nappingUntilTapped: false });
     const haven = ports.pet.buildHavenView({
       pet: FIXTURE_PET, journey: ports.journey.getState(), now: ports.clock.now(), tzOffsetMin: 0, country: 'GB', daysAway: 40, wayBackLanterns: 1, newDot: true,
       vignette: shown, theme: 'dark', reducedMotion: false,
@@ -405,7 +405,7 @@ describe('pet renderer slots', () => {
     expect(haven.wildflowers).toBe(true);
     // Beat-2 lanterns, the "something new" dot and the vignette are data in; the Bond level comes from the journey.
     expect(haven).toMatchObject({ wayBackLanterns: 1, newDot: true, vignette, bondLevel: ports.journey.getState().bondLevel });
-    expect(ports.pet.selectVignette({ species: 'cairnlet', stage: 1, seed: 1, today: PAUSED.today, timeBucket: 'evening', flags: PAUSED.flags, todayMood: null })).toBeNull();
+    expect(ports.pet.selectVignette({ species: 'cairnlet', stage: 1, seed: 1, today: PAUSED.today, timeBucket: 'evening', flags: PAUSED.flags, todayMood: null, nappingUntilTapped: false })).toBeNull();
     await render(
       <PortsProvider ports={ports}>
         <HavenSlot view={haven}>

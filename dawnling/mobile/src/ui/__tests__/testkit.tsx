@@ -8,10 +8,9 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { createFakePorts } from '@/contracts/ports/fakes';
 import type { FakePorts, FakePortsOverrides } from '@/contracts/ports/fakes';
 import type { RootGate } from '@/contracts/selectors';
-import { FIXTURE_GATE } from '@/contracts/testing/fixtures';
+import { FIXTURE_GATE, testId } from '@/contracts/testing/fixtures';
 import type { ReportTarget } from '@/contracts/uiBus';
 
-import type { ReportMessages } from '../ai/ReportSheet';
 import { ThemeProvider } from '../theme/ThemeProvider';
 
 /** `renderWithPorts(ui, { wrapper: Themed })`. */
@@ -72,13 +71,7 @@ export const TALK_TARGET: ReportTarget = {
   lineId: null,
   cardIds: [],
   userText: 'What I wrote before it.',
-  turnId: '00000000-0000-4000-8000-000000000201',
+  turnId: testId(201),
 };
 /** A Home arrival note: no message before it. */
 export const NOTE_TARGET: ReportTarget = { ...TALK_TARGET, surface: 'arrival_note', replyId: 'note-1', line: 'An AI-written note.', userText: null, turnId: null };
-
-/** What a shell passes to the overlay host for the report sheet (the kit's own copy has no key for these). */
-export const REPORT_MESSAGES: ReportMessages = {
-  sent: 'Thanks. Your report was sent.',
-  notSent: 'Not sent. You can write to the address on our website instead.',
-};

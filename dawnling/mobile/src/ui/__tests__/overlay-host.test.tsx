@@ -8,6 +8,8 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { AccessibilityInfo, BackHandler, Keyboard, Text, View } from 'react-native';
 import type { ReactElement } from 'react';
 
+import { CHAT_TRIM_KEEP_TURNS } from '@/contracts/constants';
+import { FAKE_KIT_COPY } from '@/contracts/ports/fakes';
 import { TEST_IDS } from '@/contracts/testIds';
 import { renderWithPorts } from '@/contracts/testing/renderWithPorts';
 import { HEADER_HEIGHT } from '@/contracts/theme/tokens';
@@ -17,8 +19,7 @@ import type { OverlayKind, OverlayRequest } from '@/contracts/uiBus';
 import { ScreenFrame } from '../frame/ScreenFrame';
 import { OverlayHost, TOAST_MS, overlayTop } from '../overlay/OverlayHost';
 import { isOverlayOpenOn, useOverlayOpen } from '../overlay/overlayPresence';
-import { BREAK_CARD_OK_TEST_ID, TRIM_CHAT_KEEP_TURNS } from '../overlay/sheets';
-import { NOTCH, REPORT_MESSAGES, TALK_TARGET, ThemedOnPhone, styleOf } from './testkit';
+import { NOTCH, TALK_TARGET, ThemedOnPhone, styleOf } from './testkit';
 
 const onScreenBack = jest.fn();
 const onUnderAction = jest.fn();
@@ -37,7 +38,7 @@ function App(): ReactElement {
           Under
         </Text>
       </ScreenFrame>
-      <OverlayHost reportMessages={REPORT_MESSAGES} />
+      <OverlayHost />
       <TabBarProbe />
     </View>
   );
@@ -158,22 +159,69 @@ describe('OverlayHost (6.1 overlays never hide Help)', () => {
     expect(screen.queryByTestId(TEST_IDS.sheet('confirm'))).toBeNull();
   });
 
-  it('a close that names no kind answers every open confirmation "no", even one under the Help sheet, and leaves none on screen', async () => {
+  it('a close that names no kind reaches only the top overlay: a confirmation under Help stays, pending, and is answered "no" only when it is the one closed', async () => {
+    const { ports } = await renderWithPorts(<App />, { wrapper: ThemedOnPhone });
+    const results = (): unknown[] => ports.ui.events.filter((event) => event.type === 'overlay/result');
+    let answered: boolean | null = null;
+    await act(async () => {
+      void ports.ui.confirm({ title: 'Switch goal?', body: null, confirmLabel: 'Switch', cancelLabel: 'Not now', tone: 'neutral' }).then((confirmed) => {
+        answered = confirmed;
+      });
+    });
+    await fireEvent.press(screen.getByTestId(TEST_IDS.helpButton));
+    expect(screen.getByTestId(TEST_IDS.help.sheet)).toBeTruthy();
+
+    // Help is on top: the close takes Help away and nothing else.
+    await act(async () => ports.ui.closeOverlay());
+    expect(screen.queryByTestId(TEST_IDS.help.sheet)).toBeNull();
+    expect(screen.getByTestId(TEST_IDS.sheet('confirm'))).toBeTruthy();
+    expect(answered).toBeNull();
+    expect(results()).toEqual([]);
+    // The confirmation that came back is still live: the bus and the host agree that it is open.
+    expect(screen.getByTestId(TEST_IDS.confirmOk)).toBeEnabled();
+
+    // Now the confirmation is on top: the same close answers it "no", once, and nothing is left on screen.
+    await act(async () => ports.ui.closeOverlay());
+    expect(answered).toBe(false);
+    expect(screen.queryByTestId(TEST_IDS.sheet('confirm'))).toBeNull();
+    expect(screen.queryByTestId(TEST_IDS.overlayScrim, HIDDEN)).toBeNull();
+    expect(results()).toEqual([{ type: 'overlay/result', id: 'confirm-1', confirmed: false }]);
+
+    // With nothing open a further close says nothing more.
+    await act(async () => ports.ui.closeOverlay());
+    expect(results()).toHaveLength(1);
+  });
+
+  it('a confirmation left under Help can still be answered "yes" after Help was closed from the bus', async () => {
     const { ports } = await renderWithPorts(<App />, { wrapper: ThemedOnPhone });
     let answer: Promise<boolean> | null = null;
     await act(async () => {
       answer = ports.ui.confirm({ title: 'Switch goal?', body: null, confirmLabel: 'Switch', cancelLabel: 'Not now', tone: 'neutral' });
     });
-    await fireEvent.press(screen.getByTestId(TEST_IDS.helpButton));
-    expect(screen.getByTestId(TEST_IDS.help.sheet)).toBeTruthy();
-
+    await act(async () => ports.ui.openHelp());
     await act(async () => ports.ui.closeOverlay());
-    await expect(answer).resolves.toBe(false);
-    expect(screen.queryByTestId(TEST_IDS.help.sheet)).toBeNull();
-    // The confirmation's promise is already answered, so its sheet must not come back to be tapped in vain.
-    expect(screen.queryByTestId(TEST_IDS.sheet('confirm'))).toBeNull();
+    await fireEvent.press(screen.getByTestId(TEST_IDS.confirmOk));
+    await expect(answer).resolves.toBe(true);
+    expect(ports.ui.events.filter((event) => event.type === 'overlay/result')).toEqual([{ type: 'overlay/result', id: 'confirm-1', confirmed: true }]);
+  });
+
+  it('a close by kind answers "no" to exactly the confirmations it removes: none for another kind, each one for kind confirm', async () => {
+    const { ports } = await renderWithPorts(<App />, { wrapper: ThemedOnPhone });
+    const results = (): unknown[] => ports.ui.events.filter((event) => event.type === 'overlay/result');
+    await open(ports, REQUESTS.confirm);
+    await open(ports, { kind: 'confirm', id: 'confirm-second', title: 'Switch goal?', body: null, confirmLabel: 'Switch', cancelLabel: 'Not now', tone: 'neutral' });
+    await open(ports, REQUESTS.help);
+
+    await act(async () => ports.ui.closeOverlay('help'));
+    expect(results()).toEqual([]);
+    expect(screen.getByTestId(TEST_IDS.sheet('confirm'))).toBeTruthy();
+
+    await act(async () => ports.ui.closeOverlay('confirm'));
+    expect(results()).toEqual([
+      { type: 'overlay/result', id: 'confirm-test', confirmed: false },
+      { type: 'overlay/result', id: 'confirm-second', confirmed: false },
+    ]);
     expect(screen.queryByTestId(TEST_IDS.overlayScrim, HIDDEN)).toBeNull();
-    expect(ports.ui.events.filter((event) => event.type === 'overlay/result')).toEqual([{ type: 'overlay/result', id: 'confirm-1', confirmed: false }]);
   });
 
   it("closeOverlay('confirm') answers a confirmation opened by a raw event too", async () => {
@@ -259,7 +307,9 @@ describe('OverlayHost (6.1 overlays never hide Help)', () => {
     expect(ports.data.status.get().storageFull).toBe(false);
 
     await fireEvent.press(screen.getByTestId(TEST_IDS.settings.storageFullTrimChat));
-    expect(trim).toHaveBeenCalledWith(TRIM_CHAT_KEEP_TURNS);
+    // The number of turns kept is the contract's constant, not the kit's own.
+    expect(trim.mock.calls).toEqual([[CHAT_TRIM_KEEP_TURNS]]);
+    expect(CHAT_TRIM_KEEP_TURNS).toBe(100);
     expect(screen.queryByTestId(TEST_IDS.sheet('storage_full'))).toBeNull();
     // Journey events are never dropped: trimming chat touches nothing in the log.
     expect(ports.journey.drafts).toHaveLength(0);
@@ -273,7 +323,10 @@ describe('OverlayHost (6.1 overlays never hide Help)', () => {
       screen.getByText("We've been at this a while. I'm an AI, not a person. A good moment for a stretch, some water, or a real voice. I'll be here later.")
     ).toBeTruthy();
     expect(noted).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByTestId(BREAK_CARD_OK_TEST_ID));
+    const ok = screen.getByTestId(TEST_IDS.breakCardOk);
+    expect(ok.props.testID).toBe('sheet-break-card-ok');
+    expect(ok).toHaveTextContent(FAKE_KIT_COPY.breakCard.ok);
+    await fireEvent.press(ok);
     expect(screen.queryByTestId(TEST_IDS.sheet('break_card'))).toBeNull();
   });
 
@@ -477,7 +530,7 @@ describe('a covered sheet keeps what the user did in it', () => {
     expect(screen.queryByText('Did you reach someone?')).toBeNull();
     await fireEvent.press(screen.getByTestId(TEST_IDS.sheetClose));
     expect(screen.getByText('Did you reach someone?')).toBeTruthy();
-    expect(screen.getByTestId(TEST_IDS.sos.reachedYes)).toBeTruthy();
+    expect(screen.getByTestId(TEST_IDS.reachPerson.yes)).toBeTruthy();
   });
 
   it('a report in progress keeps its reason, and its "not sent" words, while Help is open over it', async () => {
@@ -486,12 +539,12 @@ describe('a covered sheet keeps what the user did in it', () => {
     await open(ports, REQUESTS.report);
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportReason('felt_judged')));
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
-    expect(screen.getByText(REPORT_MESSAGES.notSent)).toBeTruthy();
+    expect(screen.getByTestId(TEST_IDS.ai.reportNotSent)).toHaveTextContent(FAKE_KIT_COPY.ai.reportNotSentNoContact);
 
     await fireEvent.press(screen.getByTestId(TEST_IDS.helpButton));
     await fireEvent.press(screen.getByTestId(TEST_IDS.sheetClose));
     expect(screen.getByTestId(TEST_IDS.ai.reportReason('felt_judged'))).toBeChecked();
-    expect(screen.getByText(REPORT_MESSAGES.notSent)).toBeTruthy();
+    expect(screen.getByTestId(TEST_IDS.ai.reportNotSent)).toHaveTextContent(FAKE_KIT_COPY.ai.reportNotSentNoContact);
   });
 
   it('the break card counts as one AI disclosure, not one more each time it is uncovered', async () => {

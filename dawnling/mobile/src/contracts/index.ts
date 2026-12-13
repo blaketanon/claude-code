@@ -12,9 +12,10 @@ export * from './defaults';
 export * from './selectors';
 export * from './env';
 export * from './ports';
-export { COPY_FILES } from './copy';
+export { COPY_FILES, COPY_SLOTS, WIRE_SLOTS, countForm, fillSlots, slotsOf } from './copy';
 export type {
-  CopyFile, CopyFileSpec, CopyValue, DisclosuresCopy, FixedCardAction, PathwayCopy, SafetyCheckCopy, SafetyQuestionId, StoppingChoiceCopy, UiKitCopy,
+  ClinicalSignOffRecord, CopyFile, CopyFileSpec, CopySlot, CopyValue, CountForms, DisclosuresCopy, FixedCardAction, PathwayCopy, SafetyCheckCopy,
+  SafetyQuestionId, SignedCopyFile, StoppingChoiceCopy, UiKitCopy, UnitsCopy,
 } from './copy';
 export { OVERLAY_KINDS, createUiBus } from './uiBus';
 export type { ConfirmRequest, OverlayKind, OverlayRequest, ReportTarget, UiBus, UiEvent, UiEventOf, UiEventType } from './uiBus';

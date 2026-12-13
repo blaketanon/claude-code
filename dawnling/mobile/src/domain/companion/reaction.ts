@@ -1,6 +1,7 @@
 // R-REACT-1..4 (spec 8.8): the check-in reaction. Rule-selected and scripted in every mode, with or without
 // AI. It never praises, counts or celebrates an alcohol-free answer while `stopPraiseBlocked` holds. Pure.
 import { SHARED_DECKS, SPECIES_DECKS } from '@/content/lines';
+import { isCutBackEvaluated } from '@/contracts/ports/rules';
 import type { CheckInReaction, CheckInReactionInput, SelectCheckInReaction } from '@/contracts/ports/rules';
 import type { DeckLine, JourneyState } from '@/contracts/types';
 
@@ -16,7 +17,9 @@ const isAbstinenceMode = (state: JourneyState): boolean => state.goal.mode === '
 /**
  * R-REACT-2: the deck for an answer when praise is not blocked. Alcohol-free and break: `checkin_af` or
  * `checkin_drank`. Evaluated cut-back: `checkin_on_plan` or `checkin_over_plan`, by `onPlan`. Everything
- * else (a skipped answer, a day the plan does not evaluate) gets the honest-logging deck.
+ * else (a skipped answer, a day the plan does not evaluate, a plan that is not measured at all) gets the
+ * honest-logging deck: "is the plan measured" is `isCutBackEvaluated(state)` and nothing else, so a plan under
+ * `noDrinkingTargets` is never told it is on or over plan, whatever `onPlan` holds.
  */
 export function reactionMomentFor(state: JourneyState, answer: CheckInReactionInput['answer'], onPlan: boolean | null): ReactionMoment {
   if (isStopPraiseBlocked(state)) return 'checkin_logged';
@@ -25,7 +28,7 @@ export function reactionMomentFor(state: JourneyState, answer: CheckInReactionIn
     if (answer === 'drank') return 'checkin_drank';
     return 'checkin_logged';
   }
-  if (state.goal.mode === 'cut_back' && answer !== 'none') {
+  if (isCutBackEvaluated(state) && answer !== 'none') {
     if (onPlan === true) return 'checkin_on_plan';
     if (onPlan === false) return 'checkin_over_plan';
   }
@@ -39,7 +42,8 @@ export function crisisAcknowledgement(): DeckLine {
 
 export const selectCheckInReaction: SelectCheckInReaction = (input) => {
   const { state } = input;
-  // R-REACT-3: no pet line and no pose change; the screen shows the plain "Logged.".
+  // R-REACT-3: no pet line and no pose change; the screen shows the plain "Logged.". This shape is the
+  // documented contract (`CheckInReaction.wireText`): `moment` and `lineId` null, the acknowledgement as `wireText`.
   if (state.flags.crisisActiveUntil !== null) {
     return { moment: null, lineId: null, wireText: crisisAcknowledgement().text, pose: 'unchanged' };
   }

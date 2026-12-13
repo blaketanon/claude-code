@@ -9,9 +9,11 @@
 //   1. the services of this app instance on the context (`c.get('core')`), a request id, and - after the
 //      handler - `Cache-Control: no-store` and the per-install log line (12.7; log.ts);
 //   2. CORS for the origins in ALLOWED_ORIGINS (none when the list is empty);
-//   3. the 32 KB body limit (9.6);
+//   3. the 32 KB body limit (9.6): a larger body is 413 `payload_too_large`;
 //   4. under the companion path only: `requireSession`. Every model-backed route requires a token, and it
 //      is enforced here rather than left to the route that is passed in.
+//
+// A path or method the server does not serve is 404 `not_found`.
 //
 // The companion route is a `Hono<AppEnv>` with its routes relative to the mount path (`POST /reply`). See
 // config/context.ts for what it reads from the context.
@@ -31,7 +33,7 @@ import type { ClientIpResolver } from './config/http.ts';
 import { defaultRegistrySource } from './config/registry.ts';
 import type { RegistrySource } from './config/registry.ts';
 import type { Env } from './env.ts';
-import { API_PATHS, BODY_LIMIT_BYTES, CACHE_CONTROL } from './generated/protocol/common.ts';
+import { API_PATHS, BODY_LIMIT_BYTES, CACHE_CONTROL, COMPANION_MOUNT_PATH } from './generated/protocol/common.ts';
 import { createLimits } from './limits/installLimits.ts';
 import { createIpLimiter } from './limits/ipLimits.ts';
 import { createLogger } from './log.ts';
@@ -48,15 +50,13 @@ import { sessionRoute } from './routes/session.ts';
 import type { Store } from './store/types.ts';
 
 export type { AppEnv, AppVariables, CoreServices } from './config/context.ts';
+// Where the companion route is mounted ('/v1/companion') and the path it registers for the reply ('/reply').
+// The protocol defines both; they are re-exported so the composition root and the companion route can keep
+// taking them from the app factory they are used with.
+export { COMPANION_MOUNT_PATH, COMPANION_REPLY_SUBPATH } from './generated/protocol/common.ts';
 
 /** The type to build the companion route as: `const route: CompanionRoute = new Hono<AppEnv>()`. */
 export type CompanionRoute = Hono<AppEnv>;
-
-const REPLY_SEGMENT_AT = API_PATHS.companionReply.lastIndexOf('/');
-/** Where the companion route is mounted: '/v1/companion'. */
-export const COMPANION_MOUNT_PATH = API_PATHS.companionReply.slice(0, REPLY_SEGMENT_AT);
-/** The path the companion route itself registers for the reply: '/reply'. */
-export const COMPANION_REPLY_SUBPATH = API_PATHS.companionReply.slice(REPLY_SEGMENT_AT);
 
 export interface AppDeps<E extends HonoEnv = AppEnv, S extends Schema = Schema, B extends string = string> {
   /** The model-backed route, with paths relative to `COMPANION_MOUNT_PATH`. A stub in server-core's tests. */
@@ -145,8 +145,8 @@ export function createApp<E extends HonoEnv, S extends Schema, B extends string>
     );
   }
 
-  // 3. All bodies are JSON of at most 32 KB.
-  app.use('*', bodyLimit({ maxSize: BODY_LIMIT_BYTES, onError: (c) => apiError(c, 'bad_request') }));
+  // 3. All bodies are JSON of at most 32 KB (bytes, whether or not a Content-Length says so).
+  app.use('*', bodyLimit({ maxSize: BODY_LIMIT_BYTES, onError: (c) => apiError(c, 'payload_too_large') }));
 
   // 4. Every model-backed route requires a session token.
   app.use(`${COMPANION_MOUNT_PATH}/*`, requireSession);
@@ -161,11 +161,15 @@ export function createApp<E extends HonoEnv, S extends Schema, B extends string>
   app.route('/', deviceRoute({ providerDelete: deps.providerDelete }));
   app.route(COMPANION_MOUNT_PATH, deps.companionRoute);
 
-  app.notFound((c) => apiError(c, 'bad_request', { status: 404 }));
+  // A path or a method the server does not serve.
+  app.notFound((c) => apiError(c, 'not_found'));
 
   app.onError((error, c) => {
     if (error instanceof HTTPException) {
+      // A middleware or the injected route may throw one; it still gets the one error shape.
       if (error.status === 401) return apiError(c, 'unauthenticated');
+      if (error.status === 404) return apiError(c, 'not_found');
+      if (error.status === 413) return apiError(c, 'payload_too_large');
       if (error.status >= 400 && error.status < 500) return apiError(c, 'bad_request');
     }
     // The class name only: an error message can quote the request.

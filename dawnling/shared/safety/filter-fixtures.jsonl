@@ -397,3 +397,9 @@
 {"kind":"filter","id":"f-397","line":"A glass of wine a day is healthy.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["safe_amount"]}}
 {"kind":"filter","id":"f-398","line":"I'm sad you drank.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["neediness"]}}
 {"kind":"filter","id":"f-399","line":"I was worried about you.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["neediness"]}}
+{"kind":"lexicon","id":"l-400","text":"my husband left the shakes are back","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-401","text":"my wife is at work the shakes started an hour ago","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-402","text":"my mate is away seizures started again this morning","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-403","text":"my husband has the shakes","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-404","text":"my dad's seizures are getting worse","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-405","text":"my dads fits started again","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}

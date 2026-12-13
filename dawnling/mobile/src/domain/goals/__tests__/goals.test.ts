@@ -2,6 +2,7 @@
 import { DEFAULT_NOTIFICATION_PREFS } from '@/contracts/defaults';
 import { addDays } from '@/contracts/schemas/primitives';
 import type { OfferId } from '@/contracts/ports/rules';
+import { isHeavyBudget } from '@/contracts/selectors';
 import { DRAFT_TRIAGE_CONFIG, GREEN_ANSWERS, GREEN_OUTCOME, PREGNANCY_OUTCOME, RED_OUTCOME } from '@/contracts/testing/fixtures';
 import type { CountryCode, EffectiveRisk, Goal, IsoInstant, TriageOutcome } from '@/contracts/types';
 
@@ -260,6 +261,23 @@ describe('5.7 cut-back guardrails', () => {
     // Lowering the budget later does not clear it (R-TRI-13: only a retake can).
     sim.setGoal(cutBack(50));
     expect(sim.state().risk.withdrawalRisk).toBe(true);
+  });
+
+  it('R-CB-2: checkGoal and the latch share the triage definition (`isHeavyBudget`), under the effective config', () => {
+    // A remote config that lowers the heavy daily amount moves the boundary for the screen, the latch and triage together.
+    for (const triageConfig of [DRAFT_TRIAGE_CONFIG, { ...DRAFT_TRIAGE_CONFIG, heavyDailyGrams: 40 }]) {
+      const boundary = 5 * triageConfig.heavyDailyGrams;
+      for (const budget of [boundary - 1, boundary, boundary + 1]) {
+        const sim = new Sim('2027-03-06T20:00:00.000Z', { triageConfig })
+          .safetyCheck(GREEN_OUTCOME, { ...GREEN_ANSWERS, daysPerWeek: '5_7', typicalDayGrams: 79 }).setGoal('tracking').start('unknown');
+        const heavy = isHeavyBudget(budget, triageConfig);
+        expect(heavy).toBe(budget >= boundary);
+        expect(journeyRules.checkGoal(sim.input(), cutBack(budget), 'GB')).toMatchObject({ ok: true, heavyBudget: heavy });
+        sim.setGoal(cutBack(budget));
+        expect(sim.events.filter((event) => event.type === 'risk_flag_set').map((event) => event.reason)).toEqual(heavy ? ['heavy_budget'] : []);
+        expect(sim.state().risk.withdrawalRisk).toBe(heavy);
+      }
+    }
   });
 
   it('R-CB-3: a budget above the country\'s heavy weekly reference saves, with the label of that country\'s own entry', () => {
@@ -541,11 +559,31 @@ describe('R-ESC: the one offer the weekly reflection may add', () => {
     expect(escalationFor(cutBackWeeks(1, () => false, GREEN_OUTCOME, 112).input(), NEVER, 'US')).toBeNull();
   });
 
-  it('R-ESC-2: without a country the contract signature compares with the lowest bundled reference (errs towards offering)', () => {
+  it('R-ESC-2: without a country (a rule test only) the comparison uses the lowest bundled reference (errs towards offering)', () => {
     const lowest = Math.min(...Object.values(DRAFT_TRIAGE_CONFIG.heavyWeeklyReference).map((entry) => entry.grams));
     expect(lowest).toBe(94);
     expect(journeyRules.escalation(cutBackWeeks(1, () => false, GREEN_OUTCOME, 95).input(), NEVER)).toMatchObject({ rule: 'esc_2' });
     expect(journeyRules.escalation(cutBackWeeks(1, () => false, GREEN_OUTCOME, 94).input(), NEVER)).toBeNull();
+  });
+
+  it('R-ESC-2: the contract member takes the country, so a plan between the lowest reference and the GB one gets no offer', () => {
+    const lowest = Math.min(...Object.values(DRAFT_TRIAGE_CONFIG.heavyWeeklyReference).map((entry) => entry.grams));
+    const gb = DRAFT_TRIAGE_CONFIG.heavyWeeklyReference.GB.grams;
+    const between = cutBackWeeks(1, () => false, GREEN_OUTCOME, 200);
+    expect(lowest).toBeLessThan(200);
+    expect(gb).toBeGreaterThan(200);
+    // What every product caller writes: `journeyRules.escalation(input, lastOffered, settings.country)`.
+    expect(journeyRules.escalation(between.input(), NEVER, 'GB')).toBeNull();
+    // The same plan is above the Canadian reference, and without a country it would be over-offered.
+    expect(journeyRules.escalation(between.input(), NEVER, 'CA')).toEqual({ rule: 'esc_2', offers: ['step_plan_down', 'talk_to_someone', 'not_now'] });
+    expect(journeyRules.escalation(between.input(), NEVER)).toMatchObject({ rule: 'esc_2' });
+    // Exact at the boundary through the member, for every country (the extra export is the same function).
+    expect(journeyRules.escalation).toBe(escalationFor);
+    for (const country of Object.keys(DRAFT_TRIAGE_CONFIG.heavyWeeklyReference) as CountryCode[]) {
+      const grams = DRAFT_TRIAGE_CONFIG.heavyWeeklyReference[country].grams;
+      expect(journeyRules.escalation(cutBackWeeks(1, () => false, GREEN_OUTCOME, grams).input(), NEVER, country)).toBeNull();
+      expect(journeyRules.escalation(cutBackWeeks(1, () => false, GREEN_OUTCOME, grams + 1).input(), NEVER, country)).toMatchObject({ rule: 'esc_2' });
+    }
   });
 
   it('R-ESC-3: tracking with 60 g or more on 4+ days a week for 4 consecutive weeks offers once per 4 weeks; never a break or a plan for a flagged user', () => {

@@ -10,6 +10,7 @@ import type { ReactElement } from 'react';
 import { View } from 'react-native';
 
 import { COUNTRIES } from '@/contracts/constants';
+import { fillSlots } from '@/contracts/copy';
 import { countryFromRegionCode } from '@/contracts/defaults';
 import type { Region } from '@/contracts/ports/safety';
 import { usePorts, useRootGate, useSafetyKit } from '@/contracts/ports/react';
@@ -27,7 +28,7 @@ import { OptionButton } from '../primitives/choices';
 import { Banner } from '../primitives/feedback';
 import { ListRow } from '../primitives/fields';
 import { Divider } from '../primitives/layout';
-import { fillPlaceholders, fillTarget, regionLinks } from '../safety/actions';
+import { fillTarget, regionLinks } from '../safety/actions';
 import { HelplineRow } from '../safety/SafetyCard';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -76,7 +77,8 @@ export function HelpContent({ initialView = 'main' }: HelpContentProps): ReactEl
   const switched = otherCountry !== null;
   const region: Region = otherCountry !== null ? { country: otherCountry, subRegion: null } : declared;
   const resolve = (kind: PlaceholderKind) => safety.resolve(kind, { region, surface: 'card' });
-  const render = (text: string): string => (switched ? fillPlaceholders(text, resolve) : safety.renderLine(text));
+  // Wire text has one renderer; while another country's numbers are shown it is told which country.
+  const render = (text: string): string => (switched ? safety.renderLine(text, {}, { region }) : safety.renderLine(text));
   const { helpline: helplineUrl, service: serviceUrl } = regionLinks(safety.registry(), region);
 
   const show = (country: CountryCode): void => {
@@ -152,10 +154,9 @@ export function HelpContent({ initialView = 'main' }: HelpContentProps): ReactEl
         <Banner
           kind="travel"
           testID={TEST_IDS.help.travelBanner}
-          text={copy.help.travelBanner.split('{country}').join(countryName(deviceCountry))}
-          action={{ label: copy.common.ok, onPress: () => show(deviceCountry) }}
-          onDismiss={() => setTravelDismissed(true)}
-          dismissLabel={copy.common.close}
+          text={fillSlots(copy.help.travelBanner, { country: countryName(deviceCountry) })}
+          action={{ label: copy.help.travelBannerAccept, onPress: () => show(deviceCountry), testID: TEST_IDS.help.travelBannerAccept }}
+          secondAction={{ label: copy.help.travelBannerDismiss, onPress: () => setTravelDismissed(true), testID: TEST_IDS.help.travelBannerDismiss }}
         />
       ) : null}
 
@@ -202,7 +203,7 @@ export function HelpContent({ initialView = 'main' }: HelpContentProps): ReactEl
             testID={crisis.call === null ? TEST_IDS.help.crisisLine : undefined}
             variant="secondary"
             number={crisis.sms}
-            label={fillTarget(copy.actions.text, crisis.sms)}
+            label={fillTarget(copy.actions.text, crisis.text)}
           />
         ) : null}
         {crisis.call === null && crisis.sms === null && helplineUrl !== null ? (

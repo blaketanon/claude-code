@@ -11,6 +11,7 @@ import { usePorts, useRootGate, useSafetyKit } from '@/contracts/ports/react';
 import { ROUTES } from '@/contracts/routes';
 import { ROW_TOKENS } from '@/contracts/safetyCards';
 import type { CardActionId, PlaceholderKind } from '@/contracts/safetyCards';
+import type { ResourceEntry } from '@/contracts/types';
 
 import { OverlayScopeContext, useCloseOverlay, useKitNavigation } from '../navigation';
 import { AppText } from '../primitives/AppText';
@@ -18,7 +19,7 @@ import { Button } from '../primitives/Button';
 import type { ButtonVariant } from '../primitives/Button';
 import type { IconName } from '../primitives/Icon';
 import { useTheme } from '../theme/ThemeProvider';
-import { buildCardButtons, cardActionTestId, fillPlaceholders, regionLinks, splitRows } from './actions';
+import { buildCardButtons, cardActionTestId, helplineRowsAboveButtons, regionLinks, splitRows } from './actions';
 import type { CardButton } from './actions';
 import { HelplineRow, SafetyCard } from './SafetyCard';
 import type { CardFoldProps } from './SafetyCard';
@@ -162,6 +163,18 @@ export function useCardActions({ handlers, onClose }: Pick<CardBehaviourProps, '
   return { press, close, followUpRequested, linkFailed };
 }
 
+/** A card button, with the registry row of its helpline directly above it where the card draws that row nowhere else. */
+function CardButtonRow({ row, kind, children }: { row: ResourceEntry | null; kind: PlaceholderKind | null; children: ReactNode }): ReactElement {
+  const theme = useTheme();
+  if (row === null || kind === null) return <>{children}</>;
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <HelplineRow kind={kind} entry={row} />
+      {children}
+    </View>
+  );
+}
+
 export interface SafetyContentProps extends CardBehaviourProps, CardFoldProps {
   testID?: string;
   /** Unresolved, as authored: placeholders are filled here. null for a one-line card. */
@@ -187,14 +200,20 @@ export function SafetyContent({
 
   const where = region ?? safety.region();
   const resolve = (kind: PlaceholderKind) => safety.resolve(kind, { region, surface });
-  // The kit's renderer speaks for the declared region; another region's numbers are filled in here.
-  const render = (text: string): string => (region === undefined ? safety.renderLine(text) : fillPlaceholders(text, resolve));
+  // Wire text has one renderer. For another country's numbers (the Help sheet's region switcher) it is told
+  // the region; otherwise it speaks for the declared one.
+  const render = (text: string): string => (region === undefined ? safety.renderLine(text) : safety.renderLine(text, {}, { region }));
   const buttons = buildCardButtons({ actions, gate, copy, resolve, links: regionLinks(safety.registry(), where) });
   const hasDialNote = buttons.some((button) => button.type === 'note');
 
   const paragraphs = body.flatMap((paragraph, index) =>
     splitRows(paragraph, ROW_TOKENS).map((part, partIndex) => ({ key: `${index}-${partIndex}`, part }))
   );
+  // A helpline button carries the line's name. Where the card's own words place no row for that line (the
+  // alcohol helpline, urgent advice), its registry row is drawn above the button, so the number, the text
+  // routes, the cost and the hours are on the card (10.11).
+  const rowsInBody = new Set<PlaceholderKind>(paragraphs.flatMap(({ part }) => ('row' in part ? [part.row] : [])));
+  const rowAbove = helplineRowsAboveButtons(buttons, rowsInBody, resolve);
 
   return (
     <SafetyCard
@@ -228,15 +247,16 @@ export function SafetyContent({
                 {button.text}
               </AppText>
             ) : (
-              <Button
-                key={button.id}
-                testID={cardActionTestId(button.id)}
-                label={button.label}
-                variant={variantOf(button, index, buttons)}
-                icon={iconOf(button)}
-                selected={button.type === 'fixed' && button.id === 'check_in_later' && followUpRequested ? true : undefined}
-                onPress={() => press(button)}
-              />
+              <CardButtonRow key={button.id} row={rowAbove.get(button.id) ?? null} kind={button.type === 'call' || button.type === 'text' ? button.kind : null}>
+                <Button
+                  testID={cardActionTestId(button.id)}
+                  label={button.label}
+                  variant={variantOf(button, index, buttons)}
+                  icon={iconOf(button)}
+                  selected={button.type === 'fixed' && button.id === 'check_in_later' && followUpRequested ? true : undefined}
+                  onPress={() => press(button)}
+                />
+              </CardButtonRow>
             )
           )}
           {linkFailed && !hasDialNote ? (

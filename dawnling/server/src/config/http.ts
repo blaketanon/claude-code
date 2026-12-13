@@ -11,13 +11,13 @@ import type { AppEnv } from './context.ts';
 
 /**
  * The error answer of every route: `{ error: { code, retryAfterSec? } }` with the status the protocol
- * fixes for the code. `status` overrides it only where HTTP has a better one for the same code (404).
+ * fixes for the code (`API_ERROR_HTTP_STATUS`). There is no way to send a code under another status.
  */
-export function apiError(c: Context<AppEnv>, code: ApiErrorCode, options: { retryAfterSec?: number; status?: 404 } = {}): Response {
+export function apiError(c: Context<AppEnv>, code: ApiErrorCode, options: { retryAfterSec?: number } = {}): Response {
   const body: ApiErrorBody = { error: options.retryAfterSec === undefined ? { code } : { code, retryAfterSec: options.retryAfterSec } };
   if (options.retryAfterSec !== undefined) c.header('Retry-After', String(options.retryAfterSec));
   if (code === 'unauthenticated') c.header('WWW-Authenticate', 'Bearer');
-  return c.json(body, options.status ?? API_ERROR_HTTP_STATUS[code]);
+  return c.json(body, API_ERROR_HTTP_STATUS[code]);
 }
 
 export type ParsedBody<T> = { ok: true; data: T } | { ok: false };
@@ -25,7 +25,8 @@ export type ParsedBody<T> = { ok: true; data: T } | { ok: false };
 /**
  * Reads a JSON body and validates it with a generated protocol schema. Request schemas are strict
  * objects, so an unknown or removed field fails here (9.8 step 1). Anything that is not JSON, not
- * `application/json`, too large or not valid is the same `bad_request`; nothing of the body is echoed.
+ * `application/json` or not valid is the same `bad_request`; nothing of the body is echoed. A body over
+ * BODY_LIMIT_BYTES never gets here: the app answers it with 413 `payload_too_large` first (app.ts).
  */
 export async function readJsonBody<S extends z.ZodType>(c: Context<AppEnv>, schema: S): Promise<ParsedBody<z.output<S>>> {
   const contentType = c.req.header('content-type') ?? '';

@@ -12,6 +12,13 @@ export interface PetRendererProps {
   view: PetView;
   /** Edge length of the square canvas in dp (viewBox 0 0 200 200). Default 200. */
   size?: number;
+  /**
+   * 'full' (default): the whole 200-unit canvas, so stage scale shows (a hatchling is small on purpose on
+   * Home and in a ceremony). 'portrait': the canvas is framed on the creature itself, ground shadow included,
+   * so a small avatar (a list row, the chooser's stage previews, Talk's header) is filled at every stage.
+   * The renderer takes the frame from domain-pet (`portraitViewBox(drawing.bounds)`); nothing else changes.
+   */
+  framing?: 'full' | 'portrait';
   /** Tap on the pet (touch response, the wake tap). The single-tap alternative ("Say hello") is the feature's own button. */
   onPress?: () => void;
   /** A stroke gesture finished on the pet. */
@@ -38,11 +45,19 @@ export interface Vignette {
    * (napping, listening, concerned...), that mood is drawn and the vignette's pose is ignored.
    */
   pose: PetMood;
-  /** One of the five Haven spots (VIGNETTE_SPOT_COUNT). The Haven scene owns the coordinates and puts its children (the pet) there. */
+  /**
+   * One of the five Haven spots (VIGNETTE_SPOT_COUNT). domain-pet owns the coordinates of the spots and of
+   * everything else in the Haven (`buildHavenLayout(view)`: the pet's spot, the prop position, structure
+   * slots, lamps, display items); the Haven scene draws from that layout and puts its children (the pet) at
+   * the spot, so a vignette row and the scene can never disagree.
+   */
   spot: 0 | 1 | 2 | 3 | 4;
   /** One of the ten shared primitive props, drawn by the Haven scene beside the pet; null = none. */
   prop: VignetteProp | null;
-  /** Optional caption: wire text (render it with `SafetyKit.renderLine`), shown by Home as real text under the mood label. */
+  /**
+   * Optional caption, shown by Home as real text under the mood label. Wire text by type (render it with
+   * `SafetyKit.renderLine`); the bundled rows carry no slot, and no caption names a Trail structure.
+   */
   caption: string | null;
 }
 
@@ -94,6 +109,11 @@ export interface PodProps {
   warmth: number;
   size?: number;
   theme: 'light' | 'dark';
+  /**
+   * The pod's accessible name. Omitted: the renderer uses domain-pet's words for the pod (`podLabel(species)`).
+   * null: the pod is decoration here (the screen's own text names it) and is hidden from the accessibility tree.
+   */
+  a11yLabel?: string | null;
   /** Defaults to TEST_IDS.pet.pod. */
   testID?: string;
 }

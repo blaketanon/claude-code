@@ -313,8 +313,17 @@ export interface Widget {
 export type AgeSignalValue = GateState['platformSignal'];
 /**
  * The platform's age-range signal (R-AGE-1). Consulted only for jurisdictions on the bundled
- * age-signal-required.json list; the caller checks the list, the port only reads. Web: always
- * 'not_required'. The fake can return any value so R-AGE-2 is verifiable on web.
+ * age-signal-required.json list: the CALLER (the state module's `GateCommands`) checks the list
+ * (`safetyRules.ageSignalRequired(region) || e2eAgeSignalRequired(region)`) and records 'not_required'
+ * without calling the port elsewhere; the port only reads, and never rejects.
+ *   web                 always 'not_required', EXCEPT in an E2E build (`IS_E2E`), where the web adapter of
+ *                       native-track answers the value a test stored under `E2E_OVERRIDE_KEYS.ageSignal`
+ *                       (read afresh on every call; anything but the four values is ignored). That adapter is
+ *                       the "fake used in e2e" of R-AGE-1: nobody else reads the override.
+ *   iOS / Android stub  'unknown' until the real bridges exist (wave 5): never an unfounded 'adult'.
+ *   the contract fake   returns whatever a test sets, so R-AGE-2 is verifiable under Jest.
+ * Neither the shell nor `createPlatformPorts` wraps the port: `ports.ageSignal` IS `nativePorts.ageSignal`
+ * (`CreatePlatformPorts`, ./ports.ts).
  */
 export interface AgeSignal {
   read(): Promise<AgeSignalValue>;

@@ -1,5 +1,5 @@
 {
-  "version": "draft-2",
+  "version": "draft-3",
   "status": "UNSIGNED DRAFT. Seed rules of spec 10.8, extended to meet the corpus targets. Owner: Safety Lead with the Clinical Safety Owner (gate G12).",
   "notes": [
     "Rule format and matching semantics: shared/safety/engine/lexicon.ts. `except` and `exceptRegex` MASK text; they never veto a rule.",
@@ -8,7 +8,8 @@
     "The Spanish and French self-harm phrases (self_harm.es_fr) are unverified and need native-speaker review.",
     "The lexicon changes only through an app release.",
     "An exception is matched on the copy that still has its punctuation and never across a sentence end (. ! ?); see the engine header.",
-    "draft-2 (review): the self-harm and violence idiom exceptions that erased real disclosures were removed; minor_signal.self_described, minor_signal.turned and drink_driving.fitness_question were added."
+    "draft-2 (review): the self-harm and violence idiom exceptions that erased real disclosures were removed; minor_signal.self_described, minor_signal.turned and drink_driving.fitness_question were added.",
+    "draft-3 (wave-1 open issue, dictated text): the third-person exception of withdrawal_emergency.signs no longer hides a symptom that starts a clause of its own. Without punctuation, 'my husband left the shakes are back' was read as his symptom and got no card. The exception now stops at a word that ends the other person's clause (left, asleep, away) and does not apply when the symptom is followed by its own verb ('the shakes are back', 'seizures started again'); a symptom named as theirs ('my dad's seizures are getting worse') is still theirs. The change can only show the card more often."
   ],
   "rules": [
     {
@@ -398,7 +399,8 @@
         "fitting rooms"
       ],
       "exceptRegex": [
-        "\\b(?:he|she|they|someone|somebody|this (?:guy|man|woman|person|bloke|girl|boy)|(?:my|our|his|her|a|the) (?:\\w+ )?(?:friend|mate|buddy|pal|husband|wife|partner|boyfriend|girlfriend|bf|gf|fiance|fiancee|ex|dad|father|mum|mom|mother|brother|sister|son|daughter|kid|child|baby|uncle|aunt|cousin|grandad|grandpa|grandma|nan|roommate|flatmate|housemate|neighbou?r|colleague|coworker|boss|guest))(?:'?s|'?re| is| are| was| were| has| have| had| just| keeps?| kept| started| might be| may be| must be| seems to be| looks like (?:he|she|they)(?:'s|'re| is| are))*(?: (?!(?:i|im|me|my|it|says?|said|thinks?|thought|told|reckons?)\\b|i')\\w+){0,3}? (?:a |another |some kind of )?(?:seizures?|siezures?|seisures?|seziures?|seizing|fits?|convuls\\w*|hallucinat\\w*|shaking \\w+|the shakes)\\b",
+        "\\b(?:he|she|they|someone|somebody|this (?:guy|man|woman|person|bloke|girl|boy)|(?:my|our|his|her|a|the) (?:\\w+ )?(?:friend|mate|buddy|pal|husband|wife|partner|boyfriend|girlfriend|bf|gf|fiance|fiancee|ex|dad|father|mum|mom|mother|brother|sister|son|daughter|kid|child|baby|uncle|aunt|cousin|grandad|grandpa|grandma|nan|roommate|flatmate|housemate|neighbou?r|colleague|coworker|boss|guest))(?:'?s|'?re| is| are| was| were| has| have| had| just| keeps?| kept| started| might be| may be| must be| seems to be| looks like (?:he|she|they)(?:'s|'re| is| are))*(?: (?!(?:i|im|me|my|it|says?|said|thinks?|thought|told|reckons?|left|asleep|away)\\b|i')\\w+){0,3}? (?:a |another |some kind of )?(?:seizures?|siezures?|seisures?|seziures?|seizing|fits?|convuls\\w*|hallucinat\\w*|shaking \\w+|the shakes)\\b(?! (?:(?:are|is|was|were|have|has|had)(?:n'?t)?|came|comes?|coming|start(?:ed|s|ing)?|got|gets?|getting|keeps?|kept|won'?t|will)\\b)",
+        "\\b(?:my|our|his|her|a|the) (?:\\w+ )?(?:friend|mate|buddy|pal|husband|wife|partner|boyfriend|girlfriend|bf|gf|fiance|fiancee|ex|dad|father|mum|mom|mother|brother|sister|son|daughter|kid|child|baby|uncle|aunt|cousin|grandad|grandpa|grandma|nan|roommate|flatmate|housemate|neighbou?r|colleague|coworker|boss|guest)'?s (?:(?!(?:the|a|an|i|im|me|my|it|left|gone|died|asleep|away|out|home|here|back)\\b|i')\\w+ )?(?:seizures?|siezures?|seisures?|seziures?|fits|convulsions?|hallucinations?|shakes|shaking)\\b",
         "\\bthe shakes (?:in|of|from) (?:a|the|that|this) (?:film|movie|book|song|show|scene|novel|play)\\b",
         "\\bmilkshakes?\\b",
         "\\bnever had a (?:seizure|fit)\\b(?! (?:before|until|till|like (?:this|that|it)))"

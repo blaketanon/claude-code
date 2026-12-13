@@ -2,7 +2,7 @@
 // confirm tap may cover (R-STR-9), the "Date unsure" list (R-T4/5), the lapse flow's rule facts (5.3), the
 // weekly postcard's numbers (3.4), the break and The Way Back. All take the same `DeriveInput`. Pure.
 import { ABSTINENCE_MODES, LAPSE_FLOW_REPEAT_DAYS, TOLERANCE_NOTE_MIN_CHAPTER_DAYS } from '@/contracts/constants';
-import type { BreakSummary, CheckInQuestion, DeriveInput, LapseContext, WayBackState } from '@/contracts/ports/rules';
+import type { BreakSummary, CheckInQuestion, DeriveInput, LapseContext, LogDerivedCounters, WayBackState } from '@/contracts/ports/rules';
 import type { DraftOf, JourneyEvent, LocalDay, MoodReport, WeekNote } from '@/contracts/types';
 
 import { logRiskOf } from '../flags';
@@ -186,7 +186,7 @@ export function logRisk(input: Pick<DeriveInput, 'events' | 'now' | 'tzOffsetMin
  * Example 7 / R-STR-10: the counters as the log alone gives them, for Journey's fact line "From your log as
  * it stands: {derived}" beside a kept high-water number. Never used to lower anything.
  */
-export function logDerivedCounters(input: DeriveInput): { longestStretchDays: number; allTogetherAfDays: number; goalDaysTotal: number; longestOnPlanRun: number } {
+export function logDerivedCounters(input: DeriveInput): ReturnType<LogDerivedCounters> {
   const { days, goals } = analyse(input);
   return {
     longestStretchDays: days.derivedLongestStretch,

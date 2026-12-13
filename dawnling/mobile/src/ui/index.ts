@@ -3,7 +3,7 @@
 //   theme        ThemeProvider (inside the PortsProvider), useTheme, useCalm
 //   frame        ScreenFrame (every screen's wrapper; its header always holds HelpButton; it makes room for
 //                the keyboard and steps back while a sheet is open)
-//   overlays     OverlayHost (rendered once by the root layout, with `reportMessages`; driven by ports.ui),
+//   overlays     OverlayHost (rendered once by the root layout, no props; driven by ports.ui),
 //                useOverlayOpen (true while a sheet is open: the shell hides its tab bar from the keyboard
 //                and the screen reader with it, as ScreenFrame does for a screen's body)
 //   safety       SafetyCard, SafetyTemplateView (can fold to its heading), ResultCardView, HelplineRow,
@@ -30,10 +30,9 @@ export { HEADER_MAX_FONT_SCALE, HelpButton } from './frame/HelpButton';
 export { useInsets } from './frame/useInsets';
 
 export { OverlayHost, TOAST_MS, overlayTop } from './overlay/OverlayHost';
-export type { OverlayHostProps } from './overlay/OverlayHost';
 export { Sheet } from './overlay/Sheet';
 export type { SheetProps } from './overlay/Sheet';
-export { BREAK_CARD_OK_TEST_ID, BreakCardSheet, ConfirmSheet, HelpSheet, ReachPersonSheet, SafetyCardsSheet, StorageFullSheet, TRIM_CHAT_KEEP_TURNS } from './overlay/sheets';
+export { BreakCardSheet, ConfirmSheet, HelpSheet, ReachPersonSheet, SafetyCardsSheet, StorageFullSheet } from './overlay/sheets';
 export { EMPTY_OVERLAYS, isOverlayOpen, overlayReducer, topOverlay } from './overlay/overlayStack';
 export type { OverlayEntry, OverlayState } from './overlay/overlayStack';
 export { closeTopOverlay, isOverlayOpenOn, useOverlayOpen } from './overlay/overlayPresence';
@@ -51,15 +50,15 @@ export { SafetyContent, useCardActions } from './safety/SafetyContent';
 export type { CardActionHandlers, CardBehaviourProps, CardCloseReason, SafetyContentProps } from './safety/SafetyContent';
 export { ResultCardView, SafetyTemplateView } from './safety/SafetyTemplateView';
 export type { ResultCardViewProps, SafetyTemplateViewProps } from './safety/SafetyTemplateView';
-export { BodyCheckForm, BodyCheckResult, bodyCheckOutcome } from './safety/BodyCheck';
-export type { BodyCheckAnswer, BodyCheckFormProps, BodyCheckResultProps, BodyCheckSign } from './safety/BodyCheck';
-export { buildCardButtons, cardActionTestId, fillPlaceholders, fillTarget, findEntry, regionLinks, splitRows } from './safety/actions';
+export { BodyCheckForm, BodyCheckResult } from './safety/BodyCheck';
+export type { BodyCheckAnswer, BodyCheckFormProps, BodyCheckResultProps } from './safety/BodyCheck';
+export { buildCardButtons, cardActionTestId, fillTarget, findEntry, helplineRowsAboveButtons, regionLinks, splitRows } from './safety/actions';
 export type { BuildButtonsInput, CardButton } from './safety/actions';
 
 export { AiTag, ReportControl } from './ai/AiTag';
 export type { AiTagProps, ReportControlProps } from './ai/AiTag';
-export { REPORT_NOT_SENT_TEST_ID, ReportSheet, reportBodyKind } from './ai/ReportSheet';
-export type { ReportMessages, ReportSheetProps } from './ai/ReportSheet';
+export { ReportSheet, reportBodyKind, reportNotSentText } from './ai/ReportSheet';
+export type { ReportSheetProps } from './ai/ReportSheet';
 
 export { AppText, Body, Heading, Hero, Small, Title } from './primitives/AppText';
 export type { AppTextProps, TextTone, TextVariant, TextWeight } from './primitives/AppText';
@@ -80,7 +79,7 @@ export type {
   TimePartsFieldProps, ToggleRowProps,
 } from './primitives/fields';
 export { Banner, Bubble, ProgressRing } from './primitives/feedback';
-export type { BannerProps, BubbleProps, ProgressRingProps } from './primitives/feedback';
+export type { BannerAction, BannerProps, BubbleProps, ProgressRingProps } from './primitives/feedback';
 export { RATING_GAP, RATING_MAX_SIZE, RatingRow, ratingRowLayout } from './primitives/RatingRow';
 export type { RatingLayout, RatingRowProps } from './primitives/RatingRow';
 export { Pacer, pacerAt } from './primitives/Pacer';

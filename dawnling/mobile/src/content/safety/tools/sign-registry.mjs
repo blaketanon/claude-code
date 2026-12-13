@@ -16,9 +16,11 @@
 //   node mobile/src/content/safety/tools/sign-registry.mjs verify --envelope <file>.json [--key-file <path>]
 //
 // THE PRIVATE KEY NEVER GOES IN GIT AND NEVER ON THE SERVER. The default key file is
-// server/data/dev-registry-signing-key.json, which is git-ignored. The keys this tool generates are
-// development keys: their ids say so, and a release build must bundle production public keys instead
-// (gate G3). A production key is generated and kept offline by its owner, not by this tool.
+// .dev-keys/registry-signing-key.json at the project root, which is git-ignored and lies outside both
+// server/ (whose data/ directory is the proxy's DATA_DIR and may be copied to a host) and mobile/ (which is
+// bundled). The keys this tool generates are development keys: their ids say so, and a release build must
+// bundle production public keys instead (gate G3). A production key is generated and kept offline by its
+// owner, not by this tool.
 import { Buffer } from 'node:buffer';
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SAFETY_CONTENT = resolve(HERE, '..');
 const PROJECT_ROOT = resolve(HERE, '../../../../..');
-const DEFAULT_KEY_FILE = resolve(PROJECT_ROOT, 'server/data/dev-registry-signing-key.json');
+const DEFAULT_KEY_FILE = resolve(PROJECT_ROOT, '.dev-keys/registry-signing-key.json');
 const DEFAULT_REGISTRY = resolve(SAFETY_CONTENT, 'registry.json');
 const DEFAULT_OUT = resolve(SAFETY_CONTENT, 'registry.signed.ts');
 const DEV_KEY_IDS = ['DEV-ONLY-registry-key-1', 'DEV-ONLY-registry-key-2'];

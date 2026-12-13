@@ -8,13 +8,14 @@ import type { SessionInfo, Store } from '..';
 import {
   createFakeAgeSignal, createFakeAppLock, createFakeAttest, createFakeChatStore, createFakeClock, createFakeCompanion, createFakeCrypto,
   createFakeDialer, createFakeEventLog, createFakeFiles, createFakeHaptics, createFakeIds, createFakeJourneyStore, createFakeKV,
-  createFakeLocale, createFakeNotificationsScheduler, createFakePorts, createFakeSecureKV, createFakeStores, createFakeWidget,
+  createFakeLocale, createFakeNotificationsScheduler, createFakePetRules, createFakePorts, createFakeSecureKV, createFakeStores, createFakeWidget,
+  fakeResolveResource,
 } from '../fakes';
 import type { FakeKV, FakeStores } from '../fakes';
 import {
   ageSignalContract, appLockContract, attestContract, chatStoreContract, commandsContract, companionContract, cryptoContract, dialerContract,
   eventLogContract, filesContract, hapticsContract, journeyStoreContract, kvContract, localeContract, notificationsSchedulerContract,
-  secureKvContract, storeContract, widgetContract,
+  petRulesContract, resolveResourceContract, safetyKitContract, secureKvContract, storeContract, widgetContract,
 } from '.';
 
 kvContract('fake', {
@@ -138,10 +139,10 @@ storeContract('ui', {
   ],
   invalid: { ...EMPTY_UI_MEMORY, usage: { continuousMs: -1, lastActiveAt: null, lastDisclosureAt: null } },
 });
-const session = (hoursAway: number): SessionInfo => ({ openedAt: later, previousOpenedAt: T0, hoursAway, nappingUntilTapped: hoursAway >= 72, welcomeBackPending: false });
+const session = (hoursAway: number): SessionInfo => ({ openedAt: later, previousOpenedAt: T0, hoursAway, nappingUntilTapped: hoursAway >= 72, welcomeBackPending: false, openCrisis: null });
 storeContract('session (in memory)', {
   create: () => stores().session as Store<SessionInfo>,
-  initial: { openedAt: T0, previousOpenedAt: null, hoursAway: null, nappingUntilTapped: false, welcomeBackPending: false },
+  initial: { openedAt: T0, previousOpenedAt: null, hoursAway: null, nappingUntilTapped: false, welcomeBackPending: false, openCrisis: null },
   valid: [session(13), session(96)],
 });
 
@@ -207,6 +208,11 @@ widgetContract('fake', {
 });
 ageSignalContract('fake (web default)', { web: true, create: () => createFakeAgeSignal() });
 ageSignalContract('fake (scripted to under_18)', { create: () => createFakeAgeSignal('under_18') });
+
+// ---- the rules a fake stands in for: placeholder resolution, the safety kit, the pet rules ----
+resolveResourceContract('fake', fakeResolveResource);
+safetyKitContract('fake', { create: () => createFakePorts().safety });
+petRulesContract('fake', { create: () => createFakePetRules() });
 
 // ---- the companion port and the commands ----
 companionContract('fake selector', { kind: 'selector', create: () => createFakeCompanion() });

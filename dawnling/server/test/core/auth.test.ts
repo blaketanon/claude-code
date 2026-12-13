@@ -12,11 +12,11 @@ import { issueChallenge, redeemChallenge } from '../../src/auth/challenge.ts';
 import { bearerToken } from '../../src/auth/middleware.ts';
 import { installHashOf } from '../../src/auth/sessions.ts';
 import { issueSessionToken, SESSION_AUDIENCE, SESSION_ISSUER, verifySessionToken } from '../../src/auth/token.ts';
-import { signTurn, verifyTurn } from '../../src/auth/turnSignature.ts';
+import { hasSignableIds, signTurn, verifyTurn } from '../../src/auth/turnSignature.ts';
 import { createApp } from '../../src/app.ts';
 import type { Env } from '../../src/env.ts';
-import { API_PATHS } from '../../src/generated/protocol/common.ts';
-import { ApiErrorBodySchema, turnSignatureInput } from '../../src/generated/protocol/companion.ts';
+import { API_PATHS, WIRE_ID_PATTERN, WIRE_LIMITS } from '../../src/generated/protocol/common.ts';
+import { ApiErrorBodySchema, CompanionReplySchema, turnSignatureInput, WireTurnSchema } from '../../src/generated/protocol/companion.ts';
 import { ChallengeResponseSchema, SessionClaimsSchema, SessionResponseSchema } from '../../src/generated/protocol/session.ts';
 import { MemoryStore } from '../../src/store/memoryStore.ts';
 import {
@@ -467,5 +467,96 @@ describe('turn signature (9.6)', () => {
     expect(await verifyTurn(tokenKey, turn, sig)).toBe(false);
     expect(await verifyTurn(key, turn, 'not base64url!')).toBe(false);
     expect(await verifyTurn(key, turn, sig.slice(0, 20))).toBe(false);
+  });
+
+  // The signed string joins its fields with '|' and the card ids with ','. An id that held either character
+  // (or was empty) would let two different turns sign the same string.
+  const AMBIGUOUS_IDS = ['', 'a,b', 'a|b', 'reply 1', 'reply\n1', 'reply-1\n', 'crisis.self_harm,crisis.minor', 'r|ai|', 'ré'];
+
+  it('signTurn refuses a reply id or a card id outside WIRE_ID_PATTERN, so no signer can produce an ambiguous signed string', async () => {
+    for (const id of AMBIGUOUS_IDS) {
+      expect(WIRE_ID_PATTERN.test(id), JSON.stringify(id)).toBe(false);
+      await expect(signTurn(key, { ...turn, replyId: id }), JSON.stringify(id)).rejects.toThrow(TypeError);
+      await expect(signTurn(key, { ...turn, cardIds: [id] }), JSON.stringify(id)).rejects.toThrow(TypeError);
+      await expect(signTurn(key, { ...turn, cardIds: ['crisis.self_harm', id] }), JSON.stringify(id)).rejects.toThrow(TypeError);
+      expect(hasSignableIds({ replyId: id, cardIds: [] })).toBe(false);
+      expect(hasSignableIds({ replyId: 'reply-1', cardIds: [id] })).toBe(false);
+    }
+    // The refusal names the rule and never repeats the id it was given.
+    const refusal = await signTurn(key, { ...turn, replyId: 'secret|value' }).then(
+      () => null,
+      (error: unknown) => error
+    );
+    expect(refusal).toBeInstanceOf(TypeError);
+    expect(String(refusal)).toContain('WIRE_ID_PATTERN');
+    expect(String(refusal)).not.toContain('secret');
+  });
+
+  it('the pairs of turns that used to share one signed string can no longer both be signed', async () => {
+    // cards ['a,b'] and ['a', 'b']; no cards and one empty card; a '|' moved between the reply id and the next field.
+    expect(turnSignatureInput({ ...turn, lineSha256Hex: 'x', cardIds: ['a,b'] })).toBe(turnSignatureInput({ ...turn, lineSha256Hex: 'x', cardIds: ['a', 'b'] }));
+    expect(turnSignatureInput({ ...turn, lineSha256Hex: 'x', cardIds: [''] })).toBe(turnSignatureInput({ ...turn, lineSha256Hex: 'x', cardIds: [] }));
+    await expect(signTurn(key, { ...turn, cardIds: ['a,b'] })).rejects.toThrow(TypeError);
+    await expect(signTurn(key, { ...turn, cardIds: [''] })).rejects.toThrow(TypeError);
+    expect(typeof (await signTurn(key, { ...turn, cardIds: ['a', 'b'] }))).toBe('string');
+    expect(typeof (await signTurn(key, { ...turn, cardIds: [] }))).toBe('string');
+  });
+
+  it('signTurn refuses what the reply schema would reject for size: an over-long id, or more cards than a reply may carry', async () => {
+    const longest = 'r'.repeat(WIRE_LIMITS.idMaxChars);
+    const tooLong = 'r'.repeat(WIRE_LIMITS.idMaxChars + 1);
+    const mostCards = Array.from({ length: WIRE_LIMITS.maxCardIds }, (_, index) => `card.${index}`);
+    const tooManyCards = [...mostCards, 'card.extra'];
+    const reply = (replyId: string, cardIds: readonly string[], sig: string) =>
+      ({ v: 1, replyId, sig, origin: 'template', line: turn.line, lineId: 'self_harm.first', intent: 'none', memoryCandidate: null, cardIds, fallbackReason: 'lexicon', turnsLeftToday: null });
+
+    // At the bounds: signed, verified, and a reply the device's schema accepts.
+    const atBounds = { ...turn, replyId: longest, cardIds: [...mostCards.slice(0, -1), longest] };
+    const sig = await signTurn(key, atBounds);
+    expect(await verifyTurn(key, atBounds, sig)).toBe(true);
+    expect(CompanionReplySchema.safeParse(reply(atBounds.replyId, atBounds.cardIds, sig)).success).toBe(true);
+
+    // One past each bound: the schema rejects the reply, so the signer refuses to produce it and no signature verifies.
+    for (const beyond of [{ ...turn, replyId: tooLong }, { ...turn, cardIds: [tooLong] }, { ...turn, cardIds: tooManyCards }]) {
+      expect(CompanionReplySchema.safeParse(reply(beyond.replyId, beyond.cardIds, sig)).success).toBe(false);
+      expect(hasSignableIds(beyond)).toBe(false);
+      await expect(signTurn(key, beyond)).rejects.toThrow(TypeError);
+      expect(await verifyTurn(key, beyond, sig)).toBe(false);
+    }
+    const refusal = await signTurn(key, { ...turn, replyId: tooLong }).then(
+      () => null,
+      (error: unknown) => error
+    );
+    expect(String(refusal)).toContain(String(WIRE_LIMITS.idMaxChars));
+    expect(String(refusal)).toContain(String(WIRE_LIMITS.maxCardIds));
+    expect(String(refusal)).not.toContain(tooLong);
+  });
+
+  it('verifyTurn answers false for such ids, even with the signature of the turn they collide with', async () => {
+    const honest = await signTurn(key, { ...turn, cardIds: ['a', 'b'] });
+    expect(await verifyTurn(key, { ...turn, cardIds: ['a', 'b'] }, honest)).toBe(true);
+    // The same signed string, but not a turn this server could have signed.
+    expect(await verifyTurn(key, { ...turn, cardIds: ['a,b'] }, honest)).toBe(false);
+    const noCards = await signTurn(key, { ...turn, cardIds: [] });
+    expect(await verifyTurn(key, { ...turn, cardIds: [''] }, noCards)).toBe(false);
+    expect(await verifyTurn(key, { ...turn, replyId: 'reply|1' }, honest)).toBe(false);
+  });
+
+  it('every id the server signs with today fits the pattern, and the wire schemas apply the same rule', async () => {
+    // Reply ids of the stub route, a uuid, base64url; the protocol's card and line ids.
+    for (const id of ['stub-reply-1', '0b8f6a2e-6f0c-4c1f-9d0e-2f1c1a9b7e55', 'aW5zdGFsbC1oYXNo_-09', 'crisis.self_harm', 'safety.tonight', 'safety.stopping_now.clinician_plan', 'way_back:12']) {
+      expect(hasSignableIds({ replyId: id, cardIds: [id] }), id).toBe(true);
+    }
+    const sig = await signTurn(key, turn);
+    const companionTurn = { role: 'companion', wireText: turn.line, replyId: turn.replyId, sig, origin: turn.origin, cardIds: turn.cardIds };
+    expect(WireTurnSchema.safeParse(companionTurn).success).toBe(true);
+    const reply = { v: 1, replyId: turn.replyId, sig, origin: 'template', line: turn.line, lineId: 'self_harm.first', intent: 'none', memoryCandidate: null, cardIds: turn.cardIds, fallbackReason: 'lexicon', turnsLeftToday: null };
+    expect(CompanionReplySchema.safeParse(reply).success).toBe(true);
+    for (const id of AMBIGUOUS_IDS) {
+      expect(WireTurnSchema.safeParse({ ...companionTurn, replyId: id }).success, JSON.stringify(id)).toBe(false);
+      expect(WireTurnSchema.safeParse({ ...companionTurn, cardIds: [id] }).success, JSON.stringify(id)).toBe(false);
+      expect(CompanionReplySchema.safeParse({ ...reply, replyId: id }).success, JSON.stringify(id)).toBe(false);
+      expect(CompanionReplySchema.safeParse({ ...reply, cardIds: [id] }).success, JSON.stringify(id)).toBe(false);
+    }
   });
 });

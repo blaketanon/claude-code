@@ -377,8 +377,12 @@ describe('5.8 worked examples', () => {
     expect([state.longestStretchDays, state.allTogetherAfDays]).toEqual([40, 55]);
     expect([state.roots, state.marks, state.stage, state.goalDaysTotal]).toEqual([before.roots, before.marks, before.stage, before.goalDays]);
     expect(sim.grants('roots').length).toBe(before.grants);
-    // "From your log as it stands: {derived}".
-    expect(logDerivedCounters(sim.input())).toMatchObject({ longestStretchDays: 30, allTogetherAfDays: 54 });
+    // "From your log as it stands: {derived}" (R-STR-10): the four kept counters as the log alone gives them,
+    // read through the contract member. Each is at most the kept number and is shown only where it is lower.
+    const derived = journeyRules.logDerivedCounters(sim.input());
+    expect(derived).toEqual({ longestStretchDays: 30, allTogetherAfDays: 54, goalDaysTotal: 54, longestOnPlanRun: 0 });
+    expect(journeyRules.logDerivedCounters).toBe(logDerivedCounters);
+    expect([state.longestStretchDays, state.allTogetherAfDays, state.goalDaysTotal, state.longestOnPlanRun]).toEqual([40, 55, 55, 0]);
   });
 
   it('Example 8: back-credit window: confirming 45 presumed days adds 45 to the counters and goal days, Roots only for the 30 most recent (+90)', () => {

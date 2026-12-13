@@ -1,8 +1,14 @@
 // Small pure readers over the raw log that more than one module needs and that involve no rule of section 8.
 // Anything that decides a day's status, a counter or a flag belongs to domain-journey, not here.
 // Pure: no react, react-native or expo import.
-import type { EventOf, JourneyEvent, JourneyEventType, LocalDay } from './types';
+import { HEAVY_BUDGET_DAILY_MULTIPLE } from './constants';
+import { CARD_ID_BY_CATEGORY, FIRST_LINE_ID_BY_CATEGORY } from './generated/protocol/safety';
+import type { CardId } from './generated/protocol/safety';
+import { isCutBackEvaluated } from './ports/rules';
 import type { TodayReport } from './ports/rules';
+import type { LineSlots } from './ports/safety';
+import type { OpenCrisis } from './ports/stores';
+import type { CompanionInput, EventOf, Grams, JourneyEvent, JourneyEventType, JourneyState, LocalDay, Reason, TriageConfig } from './types';
 
 /** Events of one type, in `seq` order. */
 export function eventsOfType<T extends JourneyEventType>(events: readonly JourneyEvent[], type: T): EventOf<T>[] {
@@ -108,4 +114,93 @@ export function crisisFollowUpKind(events: readonly JourneyEvent[]): 'automatic'
 /** The `journey_started` event in force: the latest one (5.6: the start can be corrected later; grants are never revoked). */
 export function journeyStart(events: readonly JourneyEvent[]): EventOf<'journey_started'> | null {
   return latestOfType(events, 'journey_started');
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Slots of wire text: which number and which reason a line shows
+// ---------------------------------------------------------------------------------------------------
+
+/**
+ * The number a `{n}` line shows, and the number the scripted engine tests `n_singular` / `n_plural` with
+ * (9.10): for `milestone` the confirmed days of this stretch (`completedStretchDays`), or the on-plan run
+ * while a cut-back plan is evaluated (`isCutBackEvaluated`); for `trail_unlock` the show-up days; null for
+ * every other moment. One function, so the line that was selected for "1" is never rendered with "2".
+ */
+export function lineNumberFor(moment: CompanionInput['moment'], journey: Pick<JourneyState, 'goal' | 'week' | 'onPlanRun' | 'completedStretchDays' | 'showUpDays'>): number | null {
+  if (moment === 'milestone') return isCutBackEvaluated(journey) ? journey.onPlanRun : journey.completedStretchDays;
+  if (moment === 'trail_unlock') return journey.showUpDays;
+  return null;
+}
+
+/** FNV-1a over UTF-16 code units: a small stable hash for choices that must come out the same on every render. */
+function stableHash(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+/**
+ * Which of the user's reasons a `{reason}` line quotes (11.1: "one of the user's reasons, verbatim"): a
+ * stable choice by `key`, so the same turn shows the same reason on every render while the reasons are
+ * unchanged. Reasons with no text are skipped; null when there is none.
+ */
+export function reasonForLine(reasons: readonly Reason[], key: string): Reason | null {
+  const usable = reasons.filter((reason) => reason.text.trim() !== '');
+  return usable.length === 0 ? null : usable[stableHash(key) % usable.length];
+}
+
+/**
+ * THE values to pass to `SafetyKit.renderLine(wireText, slots)` for a companion line: `n` when the text has
+ * a `{n}` slot (`lineNumberFor`), `reason` when it has a `{reason}` slot (`reasonForLine`). A slot the line
+ * does not have is left out, so the same call works for every line. `key` identifies the showing: the chat
+ * turn's id in Talk, otherwise `${lineId}:${journey.today}`.
+ *   safety.renderLine(reply.wireText, lineSlotsFor({ wireText: reply.wireText, moment, journey, reasons, key }))
+ */
+export function lineSlotsFor(input: {
+  wireText: string;
+  moment: CompanionInput['moment'];
+  journey: Pick<JourneyState, 'goal' | 'week' | 'onPlanRun' | 'completedStretchDays' | 'showUpDays'>;
+  reasons: readonly Reason[];
+  key: string;
+}): LineSlots {
+  const slots: LineSlots = {};
+  if (input.wireText.includes('{n}')) slots.n = lineNumberFor(input.moment, input.journey);
+  if (input.wireText.includes('{reason}')) slots.reason = reasonForLine(input.reasons, input.key)?.text ?? null;
+  return slots;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The open crisis (R-CRISIS-TALK): see `OpenCrisis` in ./ports/stores.ts
+// ---------------------------------------------------------------------------------------------------
+
+/**
+ * The 'crisis' scope of `recentLineIds` (RECENT_LINE_SCOPES): the opening category's `.first` line id, then
+ * the crisis line ids shown since, most recent last. [] when the category is not known: the engine then
+ * answers from its neutral lines. Built by the selector only, and only while `flags.crisisActiveUntil !== null`.
+ */
+export function crisisScopeLineIds(openCrisis: OpenCrisis | null): string[] {
+  if (openCrisis === null) return [];
+  const first = FIRST_LINE_ID_BY_CATEGORY[openCrisis.category];
+  return [first, ...openCrisis.lineIds.filter((id) => id !== first)];
+}
+
+/**
+ * The card Talk keeps pinned (collapsed) while a crisis is active (R-CRISIS-TALK 5), or null when the
+ * category is not known to this process: nothing is pinned then, and the header Help button and the
+ * "Help is one tap away" chip are what remain.
+ */
+export function pinnedCrisisCardId(openCrisis: OpenCrisis | null): CardId | null {
+  return openCrisis === null ? null : CARD_ID_BY_CATEGORY[openCrisis.category];
+}
+
+// ---------------------------------------------------------------------------------------------------
+// R-CB-2: one definition for domain-journey (`checkGoal`) and for `TriageInput.latched.heavyBudget`
+// ---------------------------------------------------------------------------------------------------
+
+/** R-CB-2: a weekly cut-back budget of at least 5 x `heavyDailyGrams` (the EFFECTIVE config) latches the withdrawal-risk flag. */
+export function isHeavyBudget(weeklyBudgetGrams: Grams, config: Pick<TriageConfig, 'heavyDailyGrams'>): boolean {
+  return weeklyBudgetGrams >= HEAVY_BUDGET_DAILY_MULTIPLE * config.heavyDailyGrams;
 }

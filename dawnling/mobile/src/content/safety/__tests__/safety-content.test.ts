@@ -81,15 +81,19 @@ describe('templates: one file per id in SAFETY_TEMPLATE_IDS', () => {
     expect(safetyTemplate(BODY_CHECK_CONTENT.outcomes.emergencyTemplateId)?.id).toBe('crisis.withdrawal_emergency');
   });
 
-  it('`actions` lists the registry kinds of the card\'s call and text buttons, in the contract\'s order', () => {
+  it('`actions` lists the registry kinds the card\'s buttons use (call, text and the two link-outs), in the contract\'s order', () => {
+    // The rule is stated on SAFETY_CARD_ACTIONS (contracts/safetyCards.ts): the kind of each call or text
+    // button, and the entry each link-out button opens. One rule for every template, no template named here.
+    const LINK_OUT_KINDS: Record<string, string> = { find_service: 'treatment_finder', find_helpline: 'directory' };
     for (const id of SAFETY_TEMPLATE_IDS) {
-      const kinds = SAFETY_CARD_ACTIONS[id]
-        .filter((action) => action.startsWith('call:') || action.startsWith('text:'))
-        .map((action) => action.slice(action.indexOf(':') + 1))
-        .filter((kind) => kind !== 'support_person');
-      const expected = id === 'learn.find_support' ? ['treatment_finder', 'directory'] : [...new Set(kinds)];
+      const kinds = SAFETY_CARD_ACTIONS[id].flatMap((action) => {
+        if (action.startsWith('call:') || action.startsWith('text:')) return [action.slice(action.indexOf(':') + 1)];
+        return Object.hasOwn(LINK_OUT_KINDS, action) ? [LINK_OUT_KINDS[action]] : [];
+      });
+      const expected = [...new Set(kinds.filter((kind) => kind !== 'support_person'))];
       expect({ id, actions: SAFETY_TEMPLATES[id].actions }).toEqual({ id, actions: expected });
     }
+    expect(SAFETY_TEMPLATES['learn.find_support'].actions).toEqual(['treatment_finder', 'directory']);
   });
 
   it('a placeholder used in a template\'s copy or buttons is one the app resolves; a helpline row stands alone', () => {
@@ -416,7 +420,35 @@ describe('data files', () => {
     for (const file of ['units.json', 'copy/placeholders.json']) {
       expect(JSON.parse(fs.readFileSync(path.join(CONTENT_SAFETY, file), 'utf8'))).toHaveProperty('clinicalSignOff', null);
     }
-    expect(PATHWAY_COPY.meta).toMatchObject({ reviewer: '', date: '' });
+    expect(PATHWAY_COPY.clinicalSignOff).toBeNull();
+  });
+
+  it('every file of the safety lint set under content/safety carries its own `clinicalSignOff` key (11.5, gate G1)', () => {
+    const inSafetySet = jsonFiles(CONTENT_SAFETY)
+      .map(relative)
+      .filter((file) => CONTENT_LINT_FILE_SETS.safety.some((glob) => glob === file || (glob.endsWith('/**/*.json') && file.startsWith(glob.slice(0, -'**/*.json'.length)))));
+    // 22 templates, the five copy files, body-check.json and units.json
+    expect(inSafetySet).toHaveLength(SAFETY_TEMPLATE_IDS.length + 7);
+    for (const file of inSafetySet) {
+      const parsed: unknown = JSON.parse(fs.readFileSync(path.join(SRC, file), 'utf8'));
+      expect({ file, hasKey: typeof parsed === 'object' && parsed !== null && Object.hasOwn(parsed, 'clinicalSignOff') }).toEqual({ file, hasKey: true });
+    }
+    // the plain-voice lines carry the record per line (shared/safety/plain-lines.json is a list)
+    for (const line of PLAIN_LINES) expect(Object.hasOwn(line, 'clinicalSignOff')).toBe(true);
+  });
+
+  it('pathway.json: the review record is a top-level `clinicalSignOff` and a plain `status` sentence, as in units.json; the old `meta` group is gone', () => {
+    const raw = JSON.parse(fs.readFileSync(path.join(CONTENT_SAFETY, 'copy/pathway.json'), 'utf8')) as Record<string, unknown>;
+    expect(raw).toHaveProperty('clinicalSignOff', null);
+    expect(typeof raw.status).toBe('string');
+    expect(raw.status).toMatch(/^DRAFT-CLIN: unsigned\./);
+    expect(Object.hasOwn(raw, 'meta')).toBe(false);
+    expect(typeof JSON.parse(fs.readFileSync(path.join(CONTENT_SAFETY, 'units.json'), 'utf8')).status).toBe('string');
+    // nothing else at the top level of the file is null or a bare string: the rest are groups of copy
+    for (const [key, value] of Object.entries(raw)) {
+      if (key === 'clinicalSignOff' || key === 'status') continue;
+      expect({ key, group: typeof value === 'object' && value !== null }).toEqual({ key, group: true });
+    }
   });
 });
 

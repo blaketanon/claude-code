@@ -4,9 +4,9 @@
 // and looks again until nothing more is owed, so calling it once more after its result has been appended
 // returns [] (I-IDEMP). Each kind of event is idempotent in its own way: a grant by its key, a keepsake by
 // its kind and ref, a tally and a high-water mark by "only when it rises", a risk flag by "not while latched".
-import { HEAVY_BUDGET_DAILY_MULTIPLE } from '@/contracts/constants';
 import type { IdGenerator } from '@/contracts/ports/clock';
 import type { DeriveInput } from '@/contracts/ports/rules';
+import { isHeavyBudget } from '@/contracts/selectors';
 import type { EventDraft, HighWater, Id, JourneyEvent } from '@/contracts/types';
 
 import { logRiskOf } from '../flags';
@@ -50,9 +50,7 @@ function owedBy(analysis: Analysis, ids: IdGenerator): EventDraft[] {
   if (!view.withdrawalRiskAt(view.today)) {
     const goal = view.goal;
     if (logRiskOf(view, days, input.triageConfig.heavyDailyGrams).loggedHeavyDaily) out.push({ type: 'risk_flag_set', reason: 'logged_heavy_daily' });
-    else if (goal.mode === 'cut_back' && goal.weeklyBudgetGrams >= HEAVY_BUDGET_DAILY_MULTIPLE * input.triageConfig.heavyDailyGrams) {
-      out.push({ type: 'risk_flag_set', reason: 'heavy_budget' });
-    }
+    else if (goal.mode === 'cut_back' && isHeavyBudget(goal.weeklyBudgetGrams, input.triageConfig)) out.push({ type: 'risk_flag_set', reason: 'heavy_budget' });
   }
 
   // R-LOG-4: a `high_water` event whenever any component has risen, counting the grants of this same batch.

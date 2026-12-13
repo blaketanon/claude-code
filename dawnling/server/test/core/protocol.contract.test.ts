@@ -1,5 +1,6 @@
 // Protocol contract (spec 9.6, 9.8 step 1): every route validates its input with the generated zod
-// schemas and rejects unknown and removed fields; every body is JSON of at most 32 KB; every response is
+// schemas and rejects unknown and removed fields; every body is JSON of at most 32 KB (a larger one is 413
+// `payload_too_large`); a path or method that is not served is 404 `not_found`; every response is
 // `no-store`; every error has the one error shape and the status the protocol fixes for its code.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -7,21 +8,39 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { COMPANION_MOUNT_PATH, COMPANION_REPLY_SUBPATH, createApp } from '../../src/app.ts';
-import { AckResponseSchema, API_PATHS, BODY_LIMIT_BYTES, HealthResponseSchema } from '../../src/generated/protocol/common.ts';
-import { API_ERROR_HTTP_STATUS, ApiErrorBodySchema, CompanionReplySchema, CompanionRequestInboundSchema, STRICTEST_GUARDRAILS } from '../../src/generated/protocol/companion.ts';
+import * as protocolCommon from '../../src/generated/protocol/common.ts';
+import { AckResponseSchema, API_PATHS, BODY_LIMIT_BYTES, HealthResponseSchema, utf8ByteLength } from '../../src/generated/protocol/common.ts';
+import {
+  API_ERROR_CODES,
+  API_ERROR_HTTP_STATUS,
+  ApiErrorBodySchema,
+  CompanionReplySchema,
+  CompanionRequestInboundSchema,
+  STRICTEST_GUARDRAILS,
+} from '../../src/generated/protocol/companion.ts';
+import type { ApiErrorCode } from '../../src/generated/protocol/companion.ts';
 import { RemoteConfigSchema } from '../../src/generated/protocol/config.ts';
-import { ReportRequestSchema, ReportResponseSchema } from '../../src/generated/protocol/report.ts';
+import { DIAGNOSTICS_BODY_BUDGET_BYTES, diagnosticsBodyBytes, fitDiagnosticsRecords, ReportRequestSchema, ReportResponseSchema } from '../../src/generated/protocol/report.ts';
+import type { DiagRecord } from '../../src/generated/protocol/report.ts';
 import { ChallengeResponseSchema, SessionResponseSchema } from '../../src/generated/protocol/session.ts';
 import { MemoryStore } from '../../src/store/memoryStore.ts';
+import { apiError } from '../../src/config/http.ts';
+import type { AppEnv } from '../../src/app.ts';
 import { chatRequest, installId, jsonInit, makeApp, noteRequest, openSession, readJson, sendReply, stubCompanionRoute, testEnv } from './helpers.ts';
 import type { TestApp } from './helpers.ts';
 
 const SRC = join(import.meta.dirname, '..', '..', 'src');
 
-async function expectBadRequest(response: Response): Promise<void> {
-  expect(response.status).toBe(400);
-  expect(ApiErrorBodySchema.parse(await readJson(response))).toEqual({ error: { code: 'bad_request' } });
+async function expectError(response: Response, code: ApiErrorCode, status: number): Promise<void> {
+  expect(response.status).toBe(status);
+  expect(API_ERROR_HTTP_STATUS[code]).toBe(status);
+  expect(response.headers.get('content-type')).toContain('application/json');
+  expect(ApiErrorBodySchema.parse(await readJson(response))).toEqual({ error: { code } });
 }
+
+const expectBadRequest = (response: Response): Promise<void> => expectError(response, 'bad_request', 400);
+const expectPayloadTooLarge = (response: Response): Promise<void> => expectError(response, 'payload_too_large', 413);
+const expectNotFound = (response: Response): Promise<void> => expectError(response, 'not_found', 404);
 
 const CRISIS_COUNTS = (['self_harm', 'medical_emergency', 'violence', 'other'] as const).map((group) => ({ group, country: 'US', month: '2026-12', n: 0 }));
 
@@ -157,34 +176,117 @@ describe('bodies (9.6: JSON, at most 32 KB)', () => {
     expect(t.store.aggregateWrites()).toBe(4);
   });
 
+  /** A diagnostics report of 50 records, each with `frames` stack frames of 500 `character`s. */
+  const diagnostics = (frames: number, character = 'f') => ({
+    v: 1,
+    kind: 'diagnostics',
+    records: Array.from({ length: 50 }, (): DiagRecord => ({ name: 'E', frames: Array.from({ length: frames }, () => character.repeat(500)), appVersion: '1.0.0', route: '/x' })),
+  });
+  const streamOf = (text: string): ReadableStream<Uint8Array> =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(text));
+        controller.close();
+      },
+    });
+
   it('rejects a body over 32 KB, with or without a Content-Length', async () => {
     const t = makeApp({ env: { IP_REPORT_PER_DAY: '1000' } });
     const { token } = await openSession(t);
     const headers = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
-    // Valid by its schema (50 records of 2 frames of 500 characters), so only its size can be the reason.
-    const diagnostics = (frames: number) => ({
-      v: 1,
-      kind: 'diagnostics',
-      records: Array.from({ length: 50 }, () => ({ name: 'E', frames: Array.from({ length: frames }, () => 'f'.repeat(500)), appVersion: '1.0.0', route: '/x' })),
-    });
+    // 50 records of 2 frames of 500 characters. The schema refuses it as well: a diagnostics report has to
+    // fit the body (the sender trims with fitDiagnosticsRecords), so "valid by schema" and "accepted" agree.
     const big = JSON.stringify(diagnostics(2));
-    expect(ReportRequestSchema.safeParse(diagnostics(2)).success).toBe(true);
+    expect(ReportRequestSchema.safeParse(diagnostics(2)).success).toBe(false);
     expect(big.length).toBeGreaterThan(BODY_LIMIT_BYTES);
-    await expectBadRequest(await t.request(API_PATHS.report, { method: 'POST', headers: { ...headers, 'content-length': String(big.length) }, body: big }));
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode(big));
-        controller.close();
-      },
-    });
-    const streamed = await t.request(API_PATHS.report, { method: 'POST', headers, body: stream, duplex: 'half' } as RequestInit);
-    await expectBadRequest(streamed);
+    // The body limit answers first, with its own code: 413 payload_too_large, not the 400 of a body that was read.
+    await expectPayloadTooLarge(await t.request(API_PATHS.report, { method: 'POST', headers: { ...headers, 'content-length': String(big.length) }, body: big }));
+    const streamed = await t.request(API_PATHS.report, { method: 'POST', headers, body: streamOf(big), duplex: 'half' } as RequestInit);
+    await expectPayloadTooLarge(streamed);
     expect(t.store.reports()).toEqual([]);
 
     // The same report with half the frames is under the limit and is accepted.
     const fits = JSON.stringify(diagnostics(1));
     expect(fits.length).toBeLessThan(BODY_LIMIT_BYTES);
     expect((await t.request(API_PATHS.report, { method: 'POST', headers, body: fits })).status).toBe(200);
+  });
+
+  it('the limit counts bytes, not characters, and applies to every route before anything else looks at the request', async () => {
+    const t = makeApp({ env: { IP_REPORT_PER_DAY: '1000', IP_METRICS_PER_DAY: '1000', OUTCOME_PING_ENABLED: '1' } });
+    const { token } = await openSession(t);
+    const headers = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+    // Two-byte characters: fewer than 32,768 characters of JSON, but more than 32,768 bytes on the wire.
+    const accented = JSON.stringify(diagnostics(1, 'é'));
+    expect(accented.length).toBeLessThan(BODY_LIMIT_BYTES);
+    expect(utf8ByteLength(accented)).toBeGreaterThan(BODY_LIMIT_BYTES);
+    await expectPayloadTooLarge(await t.request(API_PATHS.report, { method: 'POST', headers, body: accented }));
+    await expectPayloadTooLarge(await t.request(API_PATHS.report, { method: 'POST', headers, body: streamOf(accented), duplex: 'half' } as RequestInit));
+    expect(t.store.reports()).toEqual([]);
+
+    // Exactly at the limit a body is read (and then judged like any other); one byte more is not.
+    const padded = (bytes: number): string => {
+      const empty = JSON.stringify({ v: 1, kind: 'adverse_event', text: 'x', pad: '' });
+      return JSON.stringify({ v: 1, kind: 'adverse_event', text: 'x', pad: 'p'.repeat(bytes - empty.length) });
+    };
+    expect(utf8ByteLength(padded(BODY_LIMIT_BYTES))).toBe(BODY_LIMIT_BYTES);
+    await expectBadRequest(await t.request(API_PATHS.report, { method: 'POST', headers, body: padded(BODY_LIMIT_BYTES) }));
+    await expectPayloadTooLarge(await t.request(API_PATHS.report, { method: 'POST', headers, body: padded(BODY_LIMIT_BYTES + 1) }));
+
+    // Every route with a body, with or without a token; nothing is counted, stored or deleted for such a request.
+    const keysBefore = t.store.keys();
+    const tooBig = padded(BODY_LIMIT_BYTES + 1);
+    const json = { 'content-type': 'application/json' };
+    for (const [method, path] of [
+      ['POST', API_PATHS.session],
+      ['POST', API_PATHS.companionReply],
+      ['POST', API_PATHS.report],
+      ['POST', API_PATHS.metricsCrisis],
+      ['POST', API_PATHS.metricsOutcome],
+      ['DELETE', API_PATHS.device],
+    ] as const) {
+      await expectPayloadTooLarge(await t.request(path, { method, headers: json, body: tooBig }));
+      await expectPayloadTooLarge(await t.request(path, { method, headers, body: tooBig }));
+    }
+    expect(t.store.keys()).toEqual(keysBefore);
+    expect(t.store.reports()).toEqual([]);
+    expect(t.store.aggregates()).toEqual({});
+    expect(t.modelCalls()).toBe(0);
+    // The session survived: an oversize DELETE /v1/device erased nothing.
+    expect((await sendReply(t, token, chatRequest())).status).toBe(200);
+  });
+
+  it('a diagnostics report that fits the body but not the diagnostics budget is a bad_request; trimmed by the sender it is accepted', async () => {
+    const t = makeApp({ env: { IP_REPORT_PER_DAY: '1000' } });
+    const { token } = await openSession(t);
+    const headers = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+    // Between the budget and the limit: the body is read, and the schema is what refuses it.
+    const base = diagnostics(1).records;
+    const first = base[0];
+    if (first === undefined) throw new Error('fixture');
+    const withFrames = (frames: string[]): DiagRecord[] => [{ ...first, frames }, ...base.slice(1)];
+    const frames = [...first.frames];
+    while (diagnosticsBodyBytes(withFrames([...frames, 'g'.repeat(500)])) <= DIAGNOSTICS_BODY_BUDGET_BYTES) frames.push('g'.repeat(500));
+    // One more full frame would pass the budget. The shortest frame that passes it does so by a few bytes only.
+    let length = 1;
+    while (diagnosticsBodyBytes(withFrames([...frames, 'g'.repeat(length)])) <= DIAGNOSTICS_BODY_BUDGET_BYTES) length += 1;
+    const between = withFrames([...frames, 'g'.repeat(length)]);
+    expect(diagnosticsBodyBytes(between)).toBeGreaterThan(DIAGNOSTICS_BODY_BUDGET_BYTES);
+    const body = JSON.stringify({ v: 1, kind: 'diagnostics', records: between });
+    expect(utf8ByteLength(body)).toBeLessThanOrEqual(BODY_LIMIT_BYTES);
+    expect(ReportRequestSchema.safeParse({ v: 1, kind: 'diagnostics', records: between }).success).toBe(false);
+    await expectBadRequest(await t.request(API_PATHS.report, { method: 'POST', headers, body }));
+    expect(t.store.reports()).toEqual([]);
+
+    // What the sender does with a full ring buffer: trim to the budget. Whatever it keeps is valid and accepted.
+    const ring = diagnostics(50).records;
+    expect(diagnosticsBodyBytes(ring)).toBeGreaterThan(BODY_LIMIT_BYTES);
+    const trimmed = fitDiagnosticsRecords(ring);
+    expect(trimmed.length).toBeGreaterThan(0);
+    const report = { v: 1, kind: 'diagnostics', records: trimmed };
+    expect(ReportRequestSchema.safeParse(report).success).toBe(true);
+    expect(utf8ByteLength(JSON.stringify(report))).toBeLessThanOrEqual(BODY_LIMIT_BYTES);
+    expect((await t.request(API_PATHS.report, { method: 'POST', headers, body: JSON.stringify(report) })).status).toBe(200);
+    expect(t.store.reports()).toHaveLength(1);
   });
 });
 
@@ -206,8 +308,9 @@ describe('responses', () => {
       await t.request(API_PATHS.device, jsonInit('DELETE', { reportIds: [] }, token)),
       await t.request('/nowhere'),
       await t.request(API_PATHS.config, { method: 'OPTIONS', headers: { origin: 'http://localhost:8081', 'access-control-request-method': 'GET' } }),
+      await t.request(API_PATHS.metricsCrisis, { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(BODY_LIMIT_BYTES + 1) }),
     ];
-    expect(responses.map((response) => response.status)).toEqual([200, 200, 503, 200, 400, 200, 401, 200, 200, 403, 200, 404, 204]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 503, 200, 400, 200, 401, 200, 200, 403, 200, 404, 204, 413]);
     for (const response of responses) {
       expect(response.headers.get('cache-control')).toBe('no-store');
       expect(response.headers.get('x-content-type-options')).toBe('nosniff');
@@ -224,6 +327,8 @@ describe('responses', () => {
       await sendReply(t, 'bad-token', chatRequest()),
       await t.request(API_PATHS.metricsOutcome, jsonInit('POST', {})),
       await sendReply(t, token, { nonsense: true }),
+      await t.request('/v1/nothing-here'),
+      await t.request(API_PATHS.report, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: 'x'.repeat(BODY_LIMIT_BYTES + 1) }),
     ];
     const seen: string[] = [];
     for (const response of errors) {
@@ -233,14 +338,59 @@ describe('responses', () => {
       expect(response.status).toBe(API_ERROR_HTTP_STATUS[body.error.code]);
       seen.push(body.error.code);
     }
-    expect(seen).toEqual(['unconfigured', 'rate_limited', 'bad_request', 'unauthenticated', 'outcome_disabled', 'bad_request']);
-    // An unknown path is 404 with the same body shape.
-    const missing = await t.request('/v1/nothing-here');
-    expect(missing.status).toBe(404);
-    expect(ApiErrorBodySchema.safeParse(await readJson(missing)).success).toBe(true);
+    expect(seen).toEqual(['unconfigured', 'rate_limited', 'bad_request', 'unauthenticated', 'outcome_disabled', 'bad_request', 'not_found', 'payload_too_large']);
+  });
+
+  it('a path or a method the server does not serve is 404 not_found, with the one error shape', async () => {
+    const t = makeApp();
+    const { token } = await openSession(t);
+    await expectNotFound(await t.request('/v1/nothing-here'));
+    await expectNotFound(await t.request('/'));
+    await expectNotFound(await t.request(`${API_PATHS.config}/extra`));
     // A known path with the wrong method is not served either.
-    expect((await t.request(API_PATHS.session)).status).toBe(404);
-    expect((await t.request(API_PATHS.config, { method: 'POST' })).status).toBe(404);
+    await expectNotFound(await t.request(API_PATHS.session));
+    await expectNotFound(await t.request(API_PATHS.config, { method: 'POST' }));
+    await expectNotFound(await t.request(API_PATHS.device, jsonInit('POST', { reportIds: [] }, token)));
+    await expectNotFound(await t.request(API_PATHS.metricsCrisis, { method: 'PUT' }));
+    // At and below the companion mount the session guard answers first: without a token nothing says what exists there.
+    expect((await t.request(COMPANION_MOUNT_PATH)).status).toBe(401);
+    expect((await t.request(`${API_PATHS.companionReply}/more`, { method: 'POST' })).status).toBe(401);
+    await expectNotFound(await t.request(COMPANION_MOUNT_PATH, { headers: { authorization: `Bearer ${token}` } }));
+    await expectNotFound(await t.request(`${API_PATHS.companionReply}/more`, jsonInit('POST', {}, token)));
+    await expectNotFound(await t.request(API_PATHS.companionReply, { headers: { authorization: `Bearer ${token}` } }));
+    // Nothing was stored or counted for any of them, and no path text reached the log.
+    expect(t.store.reports()).toEqual([]);
+    expect(t.store.aggregates()).toEqual({});
+    expect(t.logLines.filter((line) => line.status === 404).every((line) => typeof line.route === 'string' && !line.route.includes('nothing-here'))).toBe(true);
+  });
+
+  it('GET /v1/registry with nothing hosted stays 503 unconfigured (it is a served path with nothing configured, not a missing one)', async () => {
+    const t = makeApp();
+    await expectError(await t.request(API_PATHS.registry), 'unconfigured', 503);
+    expect(RemoteConfigSchema.parse(await readJson(await t.request(API_PATHS.config))).registryVersion).toBe(0);
+  });
+
+  it('apiError always answers with the status the protocol fixes for the code: no code can be sent under another status', async () => {
+    const { Hono } = await import('hono');
+    const probe = new Hono<AppEnv>();
+    for (const code of API_ERROR_CODES) probe.get(`/${code}`, (c) => apiError(c, code));
+    probe.get('/retry', (c) => apiError(c, 'rate_limited', { retryAfterSec: 17 }));
+    for (const code of API_ERROR_CODES) {
+      const response = await probe.request(`/${code}`);
+      expect(response.status, code).toBe(API_ERROR_HTTP_STATUS[code]);
+      expect(ApiErrorBodySchema.parse(await readJson(response)), code).toEqual({ error: { code } });
+      expect(response.headers.get('www-authenticate'), code).toBe(code === 'unauthenticated' ? 'Bearer' : null);
+    }
+    expect(API_ERROR_HTTP_STATUS.not_found).toBe(404);
+    expect(API_ERROR_HTTP_STATUS.payload_too_large).toBe(413);
+    const retry = await probe.request('/retry');
+    expect(retry.status).toBe(429);
+    expect(retry.headers.get('retry-after')).toBe('17');
+    expect(await readJson(retry)).toEqual({ error: { code: 'rate_limited', retryAfterSec: 17 } });
+    // The option that sent `bad_request` under 404 is gone from the source.
+    const source = readFileSync(join(SRC, 'config', 'http.ts'), 'utf8');
+    expect(source).not.toMatch(/status\?:/);
+    expect(readFileSync(join(SRC, 'app.ts'), 'utf8')).not.toMatch(/apiError\(c, 'bad_request', \{/);
   });
 
   it('successful bodies satisfy the generated response schemas', async () => {
@@ -262,6 +412,11 @@ describe('the app factory (12.7 "Shape")', () => {
   it('mounts every path of API_PATHS, and the injected route at the companion path', async () => {
     expect(COMPANION_MOUNT_PATH).toBe('/v1/companion');
     expect(`${COMPANION_MOUNT_PATH}${COMPANION_REPLY_SUBPATH}`).toBe(API_PATHS.companionReply);
+    // The two constants are the protocol's own (one definition for server-core, server-claude and the device),
+    // re-exported by the app factory; app.ts no longer cuts them out of API_PATHS.companionReply.
+    expect(COMPANION_MOUNT_PATH).toBe(protocolCommon.COMPANION_MOUNT_PATH);
+    expect(COMPANION_REPLY_SUBPATH).toBe(protocolCommon.COMPANION_REPLY_SUBPATH);
+    expect(readFileSync(join(SRC, 'app.ts'), 'utf8')).not.toMatch(/companionReply\.(slice|lastIndexOf|split)/);
     const t = makeApp();
     const methods: Record<keyof typeof API_PATHS, string> = {
       health: 'GET',
@@ -310,6 +465,31 @@ describe('the app factory (12.7 "Shape")', () => {
     expect((await app.request(API_PATHS.companionReply, { method: 'POST' })).status).toBe(401);
     const response = await app.request(API_PATHS.companionReply, { method: 'POST', headers: { authorization: `Bearer ${token}` } });
     expect(await response.json()).toEqual({ plain: true });
+  });
+
+  it('an HTTPException thrown by the injected route or a middleware still gets the one error shape, by its status', async () => {
+    const { Hono } = await import('hono');
+    const { HTTPException } = await import('hono/http-exception');
+    const throwing = new Hono<AppEnv>();
+    throwing.post(COMPANION_REPLY_SUBPATH, async (c) => {
+      const status = Number(c.req.query('status'));
+      if (status === 400 || status === 401 || status === 404 || status === 409 || status === 413 || status === 500) {
+        throw new HTTPException(status, { message: 'a message that must not be echoed' });
+      }
+      throw new Error('a private detail');
+    });
+    const t = makeApp({ companionRoute: throwing });
+    const { token } = await openSession(t);
+    const send = (status: number | string) => t.request(`${API_PATHS.companionReply}?status=${status}`, jsonInit('POST', {}, token));
+    await expectBadRequest(await send(400));
+    await expectError(await send(401), 'unauthenticated', 401);
+    await expectNotFound(await send(404));
+    await expectBadRequest(await send(409));
+    await expectPayloadTooLarge(await send(413));
+    await expectError(await send(500), 'unavailable', 503);
+    const fault = await send('none');
+    expect(await fault.clone().text()).not.toContain('private detail');
+    await expectError(fault, 'unavailable', 503);
   });
 });
 

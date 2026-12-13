@@ -11,12 +11,23 @@ import { AppText } from './AppText';
 import { Button, IconButton } from './Button';
 import { Icon } from './Icon';
 
+export interface BannerAction {
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}
+
 export interface BannerProps {
   /** Names the banner: its test id is `TEST_IDS.banner(kind)` unless `testID` is given. */
   kind: string;
   text: string;
   /** One optional button under the text. */
-  action?: { label: string; onPress: () => void; testID?: string };
+  action?: BannerAction;
+  /**
+   * A second answer in words beside `action`, for a banner that asks a question ("Show numbers for
+   * {country}?": show them, or keep these). Drawn quieter than `action`, never as a bare close mark.
+   */
+  secondAction?: BannerAction;
   /** With a handler the banner can be closed; `dismissLabel` is the spoken name of the close button. */
   onDismiss?: () => void;
   dismissLabel?: string;
@@ -24,7 +35,7 @@ export interface BannerProps {
 }
 
 /** A plain notice across the screen: an information mark and words, never colour alone. Not for safety content. */
-export function Banner({ kind, text, action, onDismiss, dismissLabel, testID }: BannerProps): ReactElement {
+export function Banner({ kind, text, action, secondAction, onDismiss, dismissLabel, testID }: BannerProps): ReactElement {
   const theme = useTheme();
   return (
     <View
@@ -47,7 +58,17 @@ export function Banner({ kind, text, action, onDismiss, dismissLabel, testID }: 
       </View>
       <View style={{ flex: 1, gap: theme.spacing.sm }}>
         <AppText>{text}</AppText>
-        {action ? <Button variant="secondary" label={action.label} onPress={action.onPress} testID={action.testID} fullWidth={false} /> : null}
+        {action || secondAction ? (
+          // Side by side while they fit; one under the other at large text. Neither can be wider than the banner.
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm }}>
+            {action ? (
+              <Button variant="secondary" label={action.label} onPress={action.onPress} testID={action.testID} fullWidth={false} style={{ maxWidth: '100%' }} />
+            ) : null}
+            {secondAction ? (
+              <Button variant="quiet" label={secondAction.label} onPress={secondAction.onPress} testID={secondAction.testID} style={{ maxWidth: '100%' }} />
+            ) : null}
+          </View>
+        ) : null}
       </View>
       {onDismiss && dismissLabel ? <IconButton icon="close" accessibilityLabel={dismissLabel} onPress={onDismiss} /> : null}
     </View>

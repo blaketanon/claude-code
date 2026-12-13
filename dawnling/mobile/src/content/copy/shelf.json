@@ -22,6 +22,9 @@
     "5": "fifth time",
     "many": "{n} times"
   },
+  "titles": {
+    "arrived_with_quiet": "Before We Met"
+  },
   "captions": {
     "day_we_met": "Where it started.",
     "arrived_with": "You arrived with these. They count.",

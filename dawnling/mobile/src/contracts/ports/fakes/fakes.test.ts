@@ -1,7 +1,7 @@
 // The fakes behave the way a test needs them to: deterministic, scriptable and inspectable.
 import { CARD_ID_BY_CATEGORY } from '../../generated/protocol/safety';
 import { EventDraftSchema, findLogIssue } from '../../schemas';
-import { EMPTY_UI_MEMORY, rememberLine } from '../../defaults';
+import { EMPTY_UI_MEMORY, rememberCrisisLine, rememberLine } from '../../defaults';
 import { JourneyEventSchema } from '../../schemas/events';
 import { RECENT_LINE_IDS_STORED } from '../../schemas/stores';
 import { asIsoInstant, asLocalDay, localTimeOf } from '../../schemas/primitives';
@@ -563,7 +563,11 @@ describe('createFakePorts', () => {
     for (const event of events) expect(JourneyEventSchema.safeParse(event).success).toBe(true);
     expect(events.map((event) => event.type)).toEqual([
       'safety_check_completed', 'grant', 'goal_set', 'journey_started', 'keepsake_added', 'day_reported', 'check_in', 'grant', 'grant',
+      // onboarding's first-check-in step lit the door lantern and marked its ceremony as seen
+      'ceremony_seen',
     ]);
+    expect(events[events.length - 1]).toMatchObject({ type: 'ceremony_seen', ceremonyId: 'trail:1' });
+    expect(GREEN_NEW_USER.pendingCeremonies).toEqual([]);
     // The numbers of GREEN_NEW_USER (5.8, Example 1): Roots 4, Bond 5, one show-up day.
     const sum = (ledger: 'roots' | 'bond') => events.reduce((total, event) => total + (event.type === 'grant' && event.ledger === ledger ? event.amount : 0), 0);
     expect([sum('roots'), sum('bond')]).toEqual([GREEN_NEW_USER.roots, GREEN_NEW_USER.bondXp]);
@@ -727,5 +731,99 @@ describe('triage fixtures', () => {
     expect(red.map((card) => card.id)).toEqual(RED_OUTCOME.cards);
     expect(red[0]).toMatchObject({ id: 'withdrawal', actions: ['call:alcohol_helpline', 'doctor_script', 'emergency_signs', 'show_someone'] });
     expect(red[0].lastLine).not.toBeNull();
+  });
+});
+
+describe('the open crisis lives in memory, and only there', () => {
+  it('an emergency card names the open crisis in the session store; the log and the outbox stay generic', async () => {
+    const ports = createFakePorts();
+    expect(ports.stores.session.get().openCrisis).toBeNull();
+    await ports.commands.recordCrisisCard({ category: 'violence', layer: 'device' });
+    expect(ports.stores.session.get().openCrisis).toEqual({ category: 'violence', at: T0, lineIds: [] });
+    const logged = ports.journey.getEvents().filter((event) => event.type === 'crisis_card_shown');
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatchObject({ category: 'crisis' });
+    expect(JSON.stringify(ports.journey.getEvents())).not.toContain('violence');
+    expect(ports.stores.outbox.get().counts).toEqual([{ group: 'violence', country: 'GB', month: '2027-03', n: 1 }]);
+  });
+
+  it('a later card of another category takes over and keeps the lines already shown; the three other categories open nothing', async () => {
+    const ports = createFakePorts();
+    await ports.commands.recordCrisisCard({ category: 'drinking_now', layer: 'device' });
+    await ports.commands.recordCrisisCard({ category: 'drink_driving', layer: 'device' });
+    await ports.commands.recordCrisisCard({ category: 'minor_signal', layer: 'device' });
+    expect(ports.stores.session.get().openCrisis).toBeNull();
+    await ports.commands.recordCrisisCard({ category: 'self_harm', layer: 'device' });
+    await ports.stores.session.update((session) => rememberCrisisLine(session, 'self_harm.first'));
+    await ports.stores.session.update((session) => rememberCrisisLine(session, 'self_harm.follow.1'));
+    ports.clock.advanceMinutes(5);
+    await ports.commands.recordCrisisCard({ category: 'poisoning', layer: 'server' });
+    expect(ports.stores.session.get().openCrisis).toEqual({ category: 'poisoning', at: ports.clock.now(), lineIds: ['self_harm.first', 'self_harm.follow.1'] });
+  });
+
+  it('clearing the crisis flag, or answering "I\'m okay for now", forgets it; putting the follow-up away does not', async () => {
+    const ports = createFakePorts();
+    await ports.commands.recordCrisisCard({ category: 'self_harm', layer: 'device' });
+    await ports.commands.answerCrisisFollowUp('dismissed');
+    expect(ports.stores.session.get().openCrisis).not.toBeNull();
+    await ports.commands.answerCrisisFollowUp('answered_ok');
+    expect(ports.stores.session.get().openCrisis).toBeNull();
+    await ports.commands.recordCrisisCard({ category: 'withdrawal_emergency', layer: 'body_check' });
+    await ports.commands.clearFlag('soft_landing');
+    expect(ports.stores.session.get().openCrisis).not.toBeNull();
+    await ports.commands.clearFlag('crisis');
+    expect(ports.stores.session.get().openCrisis).toBeNull();
+  });
+
+  it('coming back to the foreground keeps it while the crisis flag still holds, and drops it once the flag is gone', async () => {
+    const ports = createFakePorts({ journey: CRISIS_ACTIVE });
+    await ports.commands.recordCrisisCard({ category: 'self_harm', layer: 'device' });
+    await ports.commands.noteAppOpened();
+    expect(ports.stores.session.get().openCrisis).toMatchObject({ category: 'self_harm' });
+    ports.journey.patchFlags({ crisisActiveUntil: null });
+    await ports.commands.noteAppOpened();
+    expect(ports.stores.session.get().openCrisis).toBeNull();
+  });
+});
+
+describe('the fake safety kit and pet rules answer as the documented rules do', () => {
+  it('a placeholder becomes the entry name, except the emergency number; a button label uses the same text', () => {
+    const { safety } = createFakePorts();
+    expect(safety.resolve('emergency').text).toBe('555-0110');
+    expect(safety.resolve('crisis_line')).toMatchObject({ text: 'Test crisis line (GB)', call: '555-0111' });
+    expect(safety.renderLine('Please call {crisis line} or {emergency}.')).toBe('Please call Test crisis line (GB) or 555-0110.');
+    expect(safety.renderLine('Call {emergency}.', {}, { region: { country: 'US', subRegion: null } })).toBe('Call 555-0100.');
+  });
+
+  it('the under-18 card shows the crisis line where a region has no youth line', () => {
+    const { safety } = createFakePorts();
+    const ca = { country: 'CA' as const, subRegion: null };
+    expect(safety.resolve('youth', { region: ca })).toMatchObject({ kind: 'youth', text: 'Test crisis line (CA)', call: '555-0121', sms: '555-0121', fallback: null });
+    expect(safety.resolve('youth', { region: ca }).entry?.kind).toBe('crisis_line');
+  });
+
+  it('answers null for a plain-voice line id the bundled file does not hold', () => {
+    const { safety } = createFakePorts();
+    expect(safety.plainLine('self_harm.first')).toMatchObject({ id: 'self_harm.first', role: 'first' });
+    expect(safety.plainLine('emergency.follow.4')).toMatchObject({ role: 'follow_up' });
+    expect(safety.plainLine('fake.line')).toBeNull();
+  });
+
+  it('a withdrawal-risk user keeps a moving pacer and companion: only the proud pose is still', () => {
+    const { pet } = createFakePorts();
+    const flags = RED_TIER_QUIET_WINDOW.flags;
+    expect(pet.isPoseStatic({ mood: 'calm_breathing', flags, todayMood: null })).toBe(false);
+    expect(pet.isPoseStatic({ mood: 'content', flags, todayMood: null })).toBe(false);
+    expect(pet.isPoseStatic({ mood: 'proud', flags, todayMood: null })).toBe(true);
+    expect(pet.isPoseStatic({ mood: 'content', flags: PAUSED.flags, todayMood: null })).toBe(true);
+    expect(pet.isPoseStatic({ mood: 'calm_breathing', flags: PAUSED.flags, todayMood: 'stormy' })).toBe(false);
+  });
+
+  it('gives no vignette while the pet naps', () => {
+    const { pet } = createFakePorts();
+    pet.setVignette({ id: 'cairnlet.sweeping', pose: 'content', spot: 2, prop: 'broom', caption: null });
+    const input = { species: 'cairnlet', stage: 1, seed: 1, today: GREEN_NEW_USER.today, timeBucket: 'evening', flags: GREEN_NEW_USER.flags, todayMood: null } as const;
+    expect(pet.selectVignette({ ...input, nappingUntilTapped: false })).not.toBeNull();
+    expect(pet.selectVignette({ ...input, nappingUntilTapped: true })).toBeNull();
   });
 });

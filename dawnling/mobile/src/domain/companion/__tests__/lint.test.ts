@@ -1,8 +1,12 @@
 // lintLanguage: the general language rules of spec 11.5, one rule group per test. Each rule is shown firing
 // on wording the product must not use and staying quiet on the wording the spec itself uses.
+import type { LintTextKind } from '@/contracts/ports/rules';
+
 import { companionRules, readingGrade } from '..';
 
 const { lintLanguage } = companionRules;
+const KINDS: readonly LintTextKind[] = ['pet_line', 'notification', 'caption', 'copy'];
+const rulesAs = (kind: LintTextKind, text: string): string[] => [...new Set(lintLanguage(text, { kind }).map((issue) => issue.rule))].sort();
 const rules = (text: string): string[] => [...new Set(lintLanguage(text).map((issue) => issue.rule))].sort();
 const flags = (rule: string, texts: readonly string[]): void => {
   for (const text of texts) expect({ text, rules: rules(text) }).toEqual({ text, rules: expect.arrayContaining([rule]) });
@@ -92,6 +96,67 @@ describe('lintLanguage (11.5 general rules)', () => {
     flags('tone.questions', ['Company? Or an idea?']);
     flags('tone.exclamation', ['The craving passed!', 'You drank? That happens!', 'Feeling low? Cheer up!', 'Help is here!']);
     passes(['What was going on?', 'What might help next time?', 'Company, or an idea?', 'Welcome in!', 'A postcard for you!']);
+  });
+
+  describe('the kind of text (11.5 states two tone rules for one kind of copy)', () => {
+    // 11.3 [DRAFT-CLIN], exactly as the spec gives it: interface copy with two questions
+    const HALT_TIRED = 'Tired? Rest is a real answer. Can anything wait until tomorrow?';
+
+    it("'copy': two questions are allowed, because \"at most one question\" is a rule for pet lines", () => {
+      expect(lintLanguage(HALT_TIRED, { kind: 'copy' })).toEqual([]);
+      expect(lintLanguage('Company? Or an idea?', { kind: 'copy' })).toEqual([]);
+      expect(lintLanguage('Did you drink today? How much? Was it planned?', { kind: 'copy' })).toEqual([]);
+    });
+
+    it("'pet_line': a second question is an issue", () => {
+      expect(rulesAs('pet_line', HALT_TIRED)).toEqual(['tone.questions']);
+      expect(lintLanguage('Company? Or an idea?', { kind: 'pet_line' })).toEqual([{ rule: 'tone.questions', excerpt: '2 question marks' }]);
+      expect(lintLanguage('Company, or an idea?', { kind: 'pet_line' })).toEqual([]);
+    });
+
+    it("'caption' and 'notification' are not pet lines either: the question rule does not apply to them", () => {
+      for (const kind of ['caption', 'notification'] as const) expect(rulesAs(kind, 'Company? Or an idea?')).toEqual([]);
+    });
+
+    it('with no kind a text is linted as a pet line, exactly as the first build linted every text', () => {
+      const samples = [
+        HALT_TIRED, 'Company? Or an idea?', 'Company, or an idea?', 'The craving passed!', 'Welcome in!', 'A postcard for you!', 'You failed. You should not have relapsed.',
+        'So proud of you for staying sober.', 'I missed you.', "Lonely? Text or call one person, even just 'hi'.",
+      ];
+      for (const text of samples) expect({ text, issues: lintLanguage(text) }).toEqual({ text, issues: lintLanguage(text, { kind: 'pet_line' }) });
+      expect(rules(HALT_TIRED)).toEqual(['tone.questions']);
+    });
+
+    it("'notification': no exclamation mark at all (\"no exclamation marks in ... notification copy\")", () => {
+      for (const text of ['A postcard for you!', 'Welcome in!', 'Morning!']) {
+        expect({ text, rules: rulesAs('notification', text) }).toEqual({ text, rules: ['tone.exclamation'] });
+        // the same words pass as any other kind: nothing in them is about a craving, a drink, a low mood or safety
+        for (const kind of ['pet_line', 'caption', 'copy'] as const) expect({ text, kind, issues: lintLanguage(text, { kind }) }).toEqual({ text, kind, issues: [] });
+      }
+      expect(lintLanguage('A note from the ledge, whenever suits.', { kind: 'notification' })).toEqual([]);
+    });
+
+    it('every kind: no exclamation mark where the text itself is about a craving, a drink, a low mood or safety', () => {
+      for (const kind of KINDS) {
+        for (const text of ['The craving passed!', 'That happens after a drink!', 'Feeling low. Cheer up!', 'Help is here!']) {
+          expect({ kind, text, rules: rulesAs(kind, text) }).toEqual({ kind, text, rules: ['tone.exclamation'] });
+        }
+      }
+    });
+
+    it('every other rule applies to every kind alike', () => {
+      const cases: [string, string][] = [
+        ['Keep your streak alive.', 'shame.streak'],
+        ['You should try harder.', 'tone.should'],
+        ['Why did you drink?', 'tone.why_did_you'],
+        ['So proud of you for staying sober.', 'tone.outcome_praise'],
+        ['I missed you.', 'pet.feelings'],
+        ['It is safe to stop at home.', 'risk.safe_to_stop'],
+        ['Cheers to that.', 'imagery.alcohol'],
+        ['This is like therapy.', 'scope.therapy'],
+      ];
+      for (const kind of KINDS) for (const [text, rule] of cases) expect({ kind, text, rules: rulesAs(kind, text) }).toEqual({ kind, text, rules: [rule] });
+    });
   });
 
   it('tone: praise effort and honesty, not outcomes', () => {

@@ -26,8 +26,8 @@ import type { KeyObject } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { COUNTRY_CODES, isSubRegionOf } from '../src/generated/protocol/common.ts';
-import { REGISTRY_MAX_FUTURE_ISSUE_HOURS, RegistrySchema, SignedRegistrySchema } from '../src/generated/protocol/registry.ts';
+import { COUNTRY_CODES } from '../src/generated/protocol/common.ts';
+import { REGISTRY_MAX_FUTURE_ISSUE_HOURS, RegistrySchema, SignedRegistrySchema, registryProblems } from '../src/generated/protocol/registry.ts';
 import type { Registry, SignedRegistry } from '../src/generated/protocol/registry.ts';
 
 /** Gate G3: an entry must have been verified within this many days. */
@@ -76,40 +76,21 @@ export function publicKeyOf(privateKeyPem: string): string {
 /** Development key ids carry this prefix in the app (mobile/src/domain/safety/registryKeys.ts). Never for a release. */
 export const DEV_KEY_ID_PREFIX = 'DEV-ONLY-';
 
-// What a dialable value and a link may look like. These mirror the app's own acceptance rules
-// (mobile/src/domain/safety/registry.ts), which are the authority: a registry the app would reject is
-// refused here, before it is signed, instead of being silently ignored by every device.
-const DIALABLE = /^\+?[0-9][0-9 ()-]{1,24}$/;
-const HTTPS_URL = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#][^\s]*)?$/i;
+// What a dialable value and a link may look like, and every other reason to refuse an entry, are the
+// protocol's own rules (shared/protocol/registry.ts: DIALABLE_PATTERN, HTTPS_URL_PATTERN,
+// `resourceEntryProblems`, `registryProblems`). The app applies the SAME functions before it accepts an
+// update (mobile/src/domain/safety/registry.ts), so nothing here is a copy that could drift: a registry the
+// app would reject is refused before it is signed, instead of being silently ignored by every device.
+export { DIALABLE_PATTERN, HTTPS_URL_PATTERN } from '../src/generated/protocol/registry.ts';
 
-/** Problems that make a registry unfit to sign at all. Empty = fine. */
+/**
+ * Problems that make a registry unfit to sign at all. Empty = fine. The protocol's `registryProblems`, with
+ * entry ids unique in the WHOLE file (the app asks only for uniqueness within a country: the tool is the
+ * stricter side on purpose, so that an id in a verifier's record names exactly one entry), plus the `issuedAt`
+ * bound the device applies when it verifies.
+ */
 export function checkRegistry(registry: Registry, nowMs: number): string[] {
-  const problems: string[] = [];
-  const seen = new Set<string>();
-  for (const country of COUNTRY_CODES) {
-    const entries = registry.regions[country] ?? [];
-    if (entries.filter((entry) => entry.kind === 'emergency' && entry.subRegions === null).length > 1) {
-      problems.push(`${country}: more than one country-wide emergency entry`);
-    }
-    for (const entry of entries) {
-      if (seen.has(entry.id)) problems.push(`duplicate entry id "${entry.id}"`);
-      seen.add(entry.id);
-      for (const subRegion of entry.subRegions ?? []) {
-        if (!isSubRegionOf(country, subRegion)) problems.push(`entry "${entry.id}": ${subRegion} is not a sub-region of ${country}`);
-      }
-      for (const value of [entry.call, entry.sms, entry.textRelay]) {
-        if (value !== null && !DIALABLE.test(value)) problems.push(`entry "${entry.id}": "${value}" is not a dialable value`);
-      }
-      if (entry.url !== null && !HTTPS_URL.test(entry.url)) problems.push(`entry "${entry.id}": the url must be an https link`);
-      if (entry.call === null && entry.sms === null && entry.url === null) {
-        problems.push(`entry "${entry.id}" has no way to be reached (call, sms and url are all null)`);
-      }
-      if (entry.kind === 'emergency' && entry.call === null) problems.push(`entry "${entry.id}": an emergency entry needs a number`);
-      if ((entry.kind === 'treatment_finder' || entry.kind === 'directory') && entry.url === null) {
-        problems.push(`entry "${entry.id}": a ${entry.kind} entry needs a url`);
-      }
-    }
-  }
+  const problems = registryProblems(registry, { idsUniqueAcrossRegions: true });
   if (Date.parse(registry.issuedAt) > nowMs + REGISTRY_MAX_FUTURE_ISSUE_HOURS * 60 * 60 * 1000) {
     problems.push(`issuedAt is more than ${REGISTRY_MAX_FUTURE_ISSUE_HOURS} hours in the future; the app would reject it`);
   }
@@ -341,9 +322,11 @@ export function main(argv: readonly string[], io: CliIo): number {
 
 /**
  * True when `moduleFile` is the script the process was started with (`process.argv[1]`), symbolic links
- * resolved. This is what decides whether the command line runs. `import.meta.main` is not used for it:
- * Node 22 has that property only from 22.18, the package allows ^22.13, and where it is missing the tool
- * would print nothing, write nothing and exit 0.
+ * resolved. This is what decides whether the command line runs. The package requires Node ^22.18
+ * (`engines`), where plain `node tools/sign-registry.ts` runs TypeScript and `import.meta.main` exists, so
+ * no older Node has to be considered any more. The path comparison stays all the same: it is an ordinary
+ * function a test can call, and it does not rest on a property that, where it is missing, makes the tool
+ * print nothing, write nothing and exit 0.
  */
 export function isEntryPoint(scriptPath: string | undefined, moduleFile: string): boolean {
   if (scriptPath === undefined || scriptPath === '') return false;

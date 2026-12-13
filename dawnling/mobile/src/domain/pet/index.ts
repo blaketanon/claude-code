@@ -5,11 +5,17 @@
 // (mobile/src/pet) draws from: `buildPetDrawing(view)` gives the five rig layers as plain shapes,
 // `buildHavenLayout(view)` gives every position in the Haven, and the rest are the typed data behind them.
 //
-// Two exports exist for the modules built after this one:
-//   `isPoseStaticForMood`  what a screen puts into `buildView({ reducedMotion })`. The contract's
-//                          `petRules.isPoseStatic` does not know which mood is drawn and must not be passed
-//                          through on its own (see mood.ts).
-//   `PET_CONTENT_TEXTS`    every caption and label word of ./content, for the cross-module content lint (11.5).
+// `petRules.isPoseStatic` is the per-mood rule of the contracts (STATIC_POSE_RULE): a screen passes
+// `reducedMotion: calm || ports.pet.isPoseStatic({ mood, flags, todayMood })` with the mood it is about to
+// draw. `isPoseStaticForMood` is the same function under its wave-1 name.
+//
+// Exports the contracts name, so they stay where they are (index.exports.test.ts pins them):
+//   `PET_CONTENT_TEXTS`    every caption and label string of ./content, for the cross-module content lint
+//                          (11.5, contracts/__integration__/content.lint.test.ts; the files are in the general lint set)
+//   `podLabel`             the default of `PodProps.a11yLabel`
+//   `portraitViewBox`      the frame of `PetRendererProps.framing: 'portrait'`
+//   `buildHavenLayout`, `HAVEN.spots`
+//                          every Haven coordinate, the five vignette spots included
 // Pure: no react, react-native or expo import.
 import type { PetRules } from '@/contracts/ports/rules';
 
@@ -52,7 +58,10 @@ export type { PetContentText } from './texts';
 export { buildView, petLabel, podLabel, wearableLabel } from './view';
 export { selectVignette, VIGNETTE_ROWS, vignetteOrder } from './vignettes';
 export type { VignetteRow } from './vignettes';
-export { isWearableId, PALETTE_DAWN_ID, WEARABLE_IDS, WEARABLE_SLOT, wearsDawnPalette, wornItems } from './wardrobe';
+// `PALETTE_DAWN_ID` and the place table (WEARABLE_PLACE) are the contracts' now: import them from `@/contracts`.
+// The two names below are kept for code written against wave 1; `WEARABLE_SLOT` IS `WEARABLE_PLACE`.
+export { PALETTE_DAWN_ID } from '@/contracts/constants';
+export { isWearableId, WEARABLE_IDS, WEARABLE_SLOT, wearsDawnPalette, wornItems } from './wardrobe';
 export type { WearableId } from './wardrobe';
 export { buildWidgetGlyph, WIDGET_GLYPH_SHAPES, widgetPoseFor } from './widget';
 export type { WidgetGlyph, WidgetPose } from './widget';

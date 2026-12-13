@@ -13,7 +13,7 @@ import { renderWithPorts } from '@/contracts/testing/renderWithPorts';
 
 import { ScreenFrame } from '../frame/ScreenFrame';
 import { OverlayHost } from '../overlay/OverlayHost';
-import { REPORT_MESSAGES, Themed, portsAtGate } from './testkit';
+import { Themed, portsAtGate } from './testkit';
 
 function App(): ReactElement {
   return (
@@ -21,7 +21,7 @@ function App(): ReactElement {
       <ScreenFrame name="talk">
         <Text>body</Text>
       </ScreenFrame>
-      <OverlayHost reportMessages={REPORT_MESSAGES} />
+      <OverlayHost />
     </View>
   );
 }
@@ -37,11 +37,20 @@ describe('ReachPersonSheet', () => {
       'card-action-call-support-person', 'card-action-text-support-person', 'card-action-call-alcohol-helpline', 'card-action-call-crisis-line',
     ]);
     expect(screen.queryByText('Did you reach someone?')).toBeNull();
-    // A helpline button shows only a number, so each has its registry row (name, cost, hours) above it.
+    // A helpline button names the line; its registry row (number, cost, hours) stands above it.
     expect(within(sheet).getByTestId(TEST_IDS.safety.helplineRow('alcohol_helpline'))).toHaveTextContent(
       'Test alcohol helpline (GB): Call 555-0112 · Charges may apply · Weekdays 9am-8pm, weekends 11am-4pm'
     );
     expect(within(sheet).getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent('Test crisis line (GB): Call 555-0111 · Free · Open any time');
+    expect(screen.getByTestId('card-action-call-support-person')).toHaveTextContent('Call my sister');
+    expect(screen.getByTestId('card-action-text-support-person')).toHaveTextContent('Text my sister');
+    expect(screen.getByTestId('card-action-call-alcohol-helpline')).toHaveTextContent('Call Test alcohol helpline (GB)');
+    expect(screen.getByTestId('card-action-call-crisis-line')).toHaveTextContent('Call Test crisis line (GB)');
+    // Each row is drawn before the button it belongs to.
+    const order = within(sheet).getAllByTestId(/^(helpline-row-|card-action-call-(alcohol|crisis))/).map((element) => element.props.testID as string);
+    expect(order).toEqual(['helpline-row-alcohol-helpline', 'card-action-call-alcohol-helpline', 'helpline-row-crisis-line', 'card-action-call-crisis-line']);
+    await fireEvent.press(screen.getByTestId('card-action-call-alcohol-helpline'));
+    expect(ports.dialer.links()).toEqual(['tel:5550112']);
   });
 
   it('the text button opens the composer with the editable draft; the app sends nothing itself', async () => {
@@ -77,10 +86,15 @@ describe('ReachPersonSheet', () => {
     await fireEvent.press(screen.getByTestId('card-action-call-support-person'));
     expect(ports.dialer.links()).toEqual(['tel:5550142']);
     expect(screen.getByText('Did you reach someone?')).toBeTruthy();
-    expect(screen.getByTestId(TEST_IDS.sos.reachedYes)).toHaveTextContent('Yes');
-    expect(screen.getByTestId(TEST_IDS.sos.reachedNo)).toHaveTextContent('Not this time');
+    // The sheet's answers carry the sheet's own ids: it can be open over the SOS tool screen, which owns
+    // `sos-reached-yes` / `sos-reached-not-this-time`, and one id must never name two buttons on a page.
+    expect(screen.getByTestId(TEST_IDS.reachPerson.yes)).toHaveTextContent('Yes');
+    expect(screen.getByTestId(TEST_IDS.reachPerson.notThisTime)).toHaveTextContent('Not this time');
+    expect([TEST_IDS.reachPerson.yes, TEST_IDS.reachPerson.notThisTime]).toEqual(['reach-person-yes', 'reach-person-not-this-time']);
+    expect(screen.queryByTestId(TEST_IDS.sos.reachedYes)).toBeNull();
+    expect(screen.queryByTestId(TEST_IDS.sos.reachedNo)).toBeNull();
 
-    await fireEvent.press(screen.getByTestId(TEST_IDS.sos.reachedYes));
+    await fireEvent.press(screen.getByTestId(TEST_IDS.reachPerson.yes));
     expect(screen.getByText('Thanks for telling me.')).toBeTruthy();
     expect(ports.commands.callsOf('recordRecoveryAction')).toEqual([[{ action: 'reached_out', refId: null }]]);
     await fireEvent.press(screen.getByText('OK'));
@@ -91,7 +105,7 @@ describe('ReachPersonSheet', () => {
     const { ports } = await renderWithPorts(<App />, { wrapper: Themed, content: { supporters: [FIXTURE_SUPPORTER] } });
     await act(async () => ports.ui.openReachPerson());
     await fireEvent.press(screen.getByTestId('card-action-call-crisis-line'));
-    await fireEvent.press(screen.getByTestId(TEST_IDS.sos.reachedNo));
+    await fireEvent.press(screen.getByTestId(TEST_IDS.reachPerson.notThisTime));
     expect(screen.getByText('Thanks for telling me.')).toBeTruthy();
     expect(ports.commands.calls).toHaveLength(0);
   });
@@ -101,7 +115,7 @@ describe('ReachPersonSheet', () => {
     await renderWithPorts(<App />, { with: ports, wrapper: Themed });
     await act(async () => ports.ui.openReachPerson());
     await fireEvent.press(screen.getByTestId('card-action-call-crisis-line'));
-    await fireEvent.press(screen.getByTestId(TEST_IDS.sos.reachedYes));
+    await fireEvent.press(screen.getByTestId(TEST_IDS.reachPerson.yes));
     expect(screen.getByText('Thanks for telling me.')).toBeTruthy();
     expect(ports.commands.calls).toHaveLength(0);
   });

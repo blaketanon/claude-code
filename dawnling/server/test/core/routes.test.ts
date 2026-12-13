@@ -1,6 +1,6 @@
 // The core routes (spec 9.6, 12.7): health, remote config, crisis metrics, outcome, report, device delete,
 // and CORS. Challenge and session are in auth.test.ts; the registry is in registry.test.ts.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +13,7 @@ import { buildRemoteConfig } from '../../src/config/remoteConfig.ts';
 import { API_PATHS } from '../../src/generated/protocol/common.ts';
 import { CompanionReplySchema } from '../../src/generated/protocol/companion.ts';
 import { RemoteConfigSchema, SAFE_DEFAULT_REMOTE_CONFIG } from '../../src/generated/protocol/config.ts';
+import { CRISIS_MONTH_OTHER, CRISIS_MONTH_WINDOW, isCrisisMonthInWindow, OutcomeMetricsRequestSchema } from '../../src/generated/protocol/metrics.ts';
 import { ReportResponseSchema } from '../../src/generated/protocol/report.ts';
 import type { AttestationVerifier } from '../../src/auth/attestation.ts';
 import { createLimits } from '../../src/limits/installLimits.ts';
@@ -149,6 +150,55 @@ describe('POST /v1/metrics/crisis (content-free counts)', () => {
     expect(name('1999-01')).toBe('crisis:other:ZZ:other');
     expect(name('9999-12')).toBe('crisis:other:ZZ:other');
   });
+
+  it('device and server share one definition of the window: the protocol’s isCrisisMonthInWindow, pooled under CRISIS_MONTH_OTHER', () => {
+    expect(CRISIS_MONTH_WINDOW).toEqual({ monthsBack: 12, monthsAhead: 1 });
+    expect(CRISIS_MONTH_OTHER).toBe('other');
+    // Every month of twelve years around several "now"s, year ends and a leap day among them.
+    const nows = [T0, Date.UTC(2026, 0, 1, 0, 0, 0), Date.UTC(2026, 11, 31, 23, 59, 59, 999), Date.UTC(2028, 1, 29, 12, 0, 0), Date.UTC(2027, 5, 15, 8, 30, 0)];
+    for (const nowMs of nows) {
+      const nowIso = new Date(nowMs).toISOString();
+      let kept = 0;
+      for (let year = 2020; year <= 2031; year += 1) {
+        for (let m = 1; m <= 12; m += 1) {
+          const month = `${year}-${String(m).padStart(2, '0')}`;
+          const inside = isCrisisMonthInWindow(month, nowIso);
+          expect(crisisAggregateName({ group: 'violence', country: 'GB', month }, nowMs), `${month} at ${nowIso}`).toBe(
+            `crisis:${inside ? month : CRISIS_MONTH_OTHER}:GB:violence`
+          );
+          if (inside) kept += 1;
+        }
+      }
+      // The current month, twelve back and one ahead: a client can never open more than 14 monthly totals at a time.
+      expect(kept).toBe(CRISIS_MONTH_WINDOW.monthsBack + 1 + CRISIS_MONTH_WINDOW.monthsAhead);
+    }
+    // The window is taken around the server's UTC month, whatever the local date is.
+    expect(crisisAggregateName({ group: 'other', country: 'AU', month: '2027-02' }, Date.UTC(2026, 11, 31, 23, 59, 59, 999))).toBe('crisis:other:AU:other');
+    expect(crisisAggregateName({ group: 'other', country: 'AU', month: '2027-02' }, Date.UTC(2027, 0, 1, 0, 0, 0))).toBe('crisis:2027-02:AU:other');
+  });
+
+  it('over HTTP a count outside the window is still accepted, and is added to the pooled total of its country and group', async () => {
+    const t = makeApp();
+    const body = {
+      v: 1,
+      counts: [...counts({ self_harm: 2, other: 1 }, 'US', '2025-11'), ...counts({ self_harm: 3 }, 'US', '1999-01'), ...counts({ self_harm: 4 }, 'US', '2027-02'), ...counts({ self_harm: 5 }, 'US', '2025-12')],
+    };
+    const response = await t.request(API_PATHS.metricsCrisis, jsonInit('POST', body));
+    expect(response.status).toBe(200);
+    expect(await readJson(response)).toEqual({ ok: true });
+    expect(t.store.aggregates()).toEqual({
+      'crisis:2025-12:US:medical_emergency': 0,
+      'crisis:2025-12:US:other': 0,
+      'crisis:2025-12:US:self_harm': 5,
+      'crisis:2025-12:US:violence': 0,
+      'crisis:other:US:medical_emergency': 0,
+      'crisis:other:US:other': 1,
+      'crisis:other:US:self_harm': 9,
+      'crisis:other:US:violence': 0,
+    });
+    // Sixteen entries, sixteen writes: a pooled count is one more bump like any other.
+    expect(t.store.aggregateWrites()).toBe(16);
+  });
 });
 
 describe('POST /v1/metrics/outcome', () => {
@@ -169,6 +219,26 @@ describe('POST /v1/metrics/outcome', () => {
     expect((await t.request(API_PATHS.metricsOutcome, jsonInit('POST', { goalDays: 5 }))).status).toBe(400);
     expect(t.store.aggregates()).toEqual({});
     expect(t.store.reports()).toEqual([]);
+  });
+
+  it('when enabled the body is judged by the protocol’s OutcomeMetricsRequestSchema: whatever it refuses is a bad_request', async () => {
+    const t = makeApp({ env: { OUTCOME_PING_ENABLED: '1', IP_METRICS_PER_DAY: '1000' } });
+    const bodies: unknown[] = [{}, { v: 1 }, { goalDays: 5 }, { installId: installId() }, { counts: [] }, [], null, 'text', 0, [{}]];
+    for (const body of bodies) {
+      const accepted = OutcomeMetricsRequestSchema.safeParse(body).success;
+      const response = await t.request(API_PATHS.metricsOutcome, jsonInit('POST', body));
+      expect(response.status, JSON.stringify(body)).toBe(accepted ? 200 : 400);
+      expect(await readJson(response), JSON.stringify(body)).toEqual(accepted ? { ok: true } : { error: { code: 'bad_request' } });
+    }
+    // Only the empty object is a valid body in v1.
+    expect(bodies.filter((body) => OutcomeMetricsRequestSchema.safeParse(body).success)).toEqual([{}]);
+    // Not JSON, or not declared as JSON, is refused like on every other route.
+    expect((await t.request(API_PATHS.metricsOutcome, { method: 'POST', body: '{}' })).status).toBe(400);
+    expect((await t.request(API_PATHS.metricsOutcome, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '' })).status).toBe(400);
+    // Nothing is stored for an accepted or a refused ping: totals, reports and keys other than the per-address counter.
+    expect(t.store.aggregates()).toEqual({});
+    expect(t.store.reports()).toEqual([]);
+    expect(t.store.keys().every((key) => key.startsWith('ip:metrics.d:'))).toBe(true);
   });
 });
 
@@ -261,6 +331,58 @@ describe('POST /v1/report', () => {
       { day: '2026-12-13', kind: 'diagnostics', verified: null, body: { records: [{ name: 'TypeError', frames: ['at render (Home.tsx:10)'], appVersion: '1.0.0', route: '/(tabs)' }] } },
     ]);
     expect(t.store.aggregates()).toEqual({ 'reports:adverse_event': 1, 'reports:diagnostics': 1 });
+  });
+});
+
+describe('POST /v1/report on the file store (12.7: a report cannot be tied to an install)', () => {
+  it('once the report is answered, the journal no longer shows which install wrote just before the reporter’s address counter', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dawnling-report-'));
+    try {
+      const clock = new FakeClock();
+      const store = new JsonFileStore(dir, { now: clock.now, sweepEveryMs: 0 });
+      const app = createApp({
+        companionRoute: stubCompanionRoute(),
+        store,
+        env: testEnv(),
+        now: clock.now,
+        registry: async () => null,
+        logger: { request: () => {}, aggregate: () => {}, fault: () => {}, pendingRequests: () => 0 },
+      });
+      const send = (path: string, init?: RequestInit) => Promise.resolve(app.request(path, init, { incoming: { socket: { remoteAddress: DEFAULT_IP } } }));
+      const session = async (n: number) => {
+        const { challengeId } = (await (await send(API_PATHS.challenge)).json()) as { challengeId: string };
+        const response = await send(API_PATHS.session, jsonInit('POST', { installId: installId(n), platform: 'web', challengeId, attestation: null }));
+        return ((await response.json()) as { token: string }).token;
+      };
+      const journalKeys = () =>
+        readFileSync(join(dir, 'kv.jsonl'), 'utf8')
+          .trim()
+          .split('\n')
+          .map((line) => (JSON.parse(line) as { k: string }).k);
+
+      const quiet = await session(1);
+      const reporter = await session(2);
+      expect((await send(API_PATHS.companionReply, jsonInit('POST', chatRequest(), quiet))).status).toBe(200);
+      expect((await send(API_PATHS.companionReply, jsonInit('POST', chatRequest(), reporter))).status).toBe(200);
+      // Before the report the journal is in arrival order: the reporter's counters (and the day's total
+      // they were added to) are its last lines.
+      const reporterHash = String(decodeJwt(reporter).sub);
+      expect(journalKeys().slice(-3).filter((key) => key.includes(reporterHash)).length).toBeGreaterThanOrEqual(2);
+      expect(journalKeys()).not.toEqual([...journalKeys()].sort());
+
+      const response = await send(API_PATHS.report, jsonInit('POST', { v: 1, kind: 'adverse_event', text: 'a report' }, reporter));
+      expect(response.status).toBe(200);
+      // After it: one line per key, sorted by key. The address counter of the report sits among the other
+      // address counters, not behind the reporter's own lines, and nothing was appended after the rewrite.
+      const keys = journalKeys();
+      expect(keys).toEqual([...keys].sort());
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(keys.some((key) => key.startsWith('ip:report.d:'))).toBe(true);
+      expect(JSON.stringify(store.reports())).not.toContain(reporterHash);
+      store.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -590,6 +712,196 @@ describe('DELETE /v1/device is not a reset button for the per-install caps (9.9 
       expect((await limits.usage(String(decodeJwt(reopened.token).sub))).turns.chat).toBe(4);
       expect((await limits.usage(oldHash)).turns.chat).toBe(0);
       expect(t.store.keys().filter((key) => key.startsWith('e:'))).toEqual([]);
+    }
+  });
+});
+
+describe('DELETE /v1/device when one install id has been attested under more than one key (a stored install id that outlived its attestation key)', () => {
+  const verifier: AttestationVerifier = {
+    verify: async ({ attestation }) => {
+      const keyId = /^statement-(device-\d+)$/.exec(attestation)?.[1];
+      return keyId === undefined ? { ok: false } : { ok: true, att: 'app_attest', keyId };
+    },
+  };
+  const attested = (options: TestAppOptions = {}) =>
+    makeApp({ ...options, env: { DEV_ALLOW_UNATTESTED: '', IP_SESSION_PER_HOUR: '1000', IP_SESSION_PER_DAY: '1000', IP_CHALLENGE_PER_HOUR: '1000', ...options.env }, deps: { attestationVerifiers: { ios: verifier } } });
+  const open = (t: TestApp, n: number, key: number) => openSession(t, { installId: installId(n), platform: 'ios', attestation: `statement-device-${key}` });
+  const erase = (t: TestApp, token: string) => t.request(API_PATHS.device, jsonInit('DELETE', { reportIds: [] }, token));
+  const hashOf = (token: string) => String(decodeJwt(token).sub);
+
+  /** Every key and every stored value, as text: where an install hash could still be found. */
+  async function everythingStored(t: TestApp): Promise<string> {
+    const values: unknown[] = [];
+    for (const key of t.store.keys()) values.push(await t.store.get(key));
+    return JSON.stringify([t.store.keys(), values, t.store.reports(), t.store.aggregates()]);
+  }
+
+  it('after the erase no key and no VALUE names the install: the earlier key’s record goes too', async () => {
+    const t = attested();
+    const before = await open(t, 1, 1);
+    const installHash = hashOf(before.token);
+    await sendReply(t, before.token, chatRequest());
+    // The same install id comes back under a new attested key.
+    const after = await open(t, 1, 2);
+    expect(hashOf(after.token)).toBe(installHash);
+    await sendReply(t, after.token, chatRequest({ crisisActive: true }));
+    // Both attested keys now point at the install: two records whose value is the install hash.
+    const pointing = [];
+    for (const key of t.store.keys().filter((name) => name.startsWith('att:'))) pointing.push(await t.store.get(key));
+    expect(pointing).toEqual([installHash, installHash]);
+
+    expect((await erase(t, after.token)).status).toBe(200);
+    expect(await everythingStored(t)).not.toContain(installHash);
+    expect(t.store.keys().filter((key) => /^(att|ak|live|rev):/.test(key))).toEqual([]);
+    // What is kept is the day's numbers under the key that was live, as for any attested install.
+    const kept = t.store.keys().filter((key) => !key.startsWith('ip:') && !key.startsWith('chu:') && !key.startsWith('g:'));
+    expect(kept.length).toBeGreaterThan(0);
+    for (const key of kept) expect(key).toMatch(/^e:2026-12-13:[A-Za-z0-9_-]{43}:(chat|arrival_note|weekly_postcard|spend|crisis_requests|crisis_spend)$/);
+    // Both tokens are dead.
+    expect((await sendReply(t, after.token, chatRequest())).status).toBe(401);
+    expect((await sendReply(t, before.token, chatRequest())).status).toBe(401);
+  });
+
+  it('the same when the first key’s session ended long before the second key appeared (its live record had expired)', async () => {
+    const t = attested();
+    const before = await open(t, 1, 1);
+    const installHash = hashOf(before.token);
+    // Three days later the token and the live record are gone; the attested key is still remembered.
+    t.clock.advance(3 * 24 * 60 * 60 * 1000);
+    expect(t.store.keys().filter((key) => key.startsWith('live:'))).toEqual([]);
+    expect(t.store.keys().filter((key) => key.startsWith('att:'))).toHaveLength(1);
+    const after = await open(t, 1, 2);
+    expect((await erase(t, after.token)).status).toBe(200);
+    expect(await everythingStored(t)).not.toContain(installHash);
+    expect(t.store.keys().filter((key) => /^(att|ak|live|rev):/.test(key))).toEqual([]);
+  });
+
+  it('erasing still does not mint allowance: the key that was live continues from the usage, under any install id', async () => {
+    const t = attested({ costUsd: 0.05 });
+    const limits = createLimits({ store: t.store, config: t.env.limits, now: t.clock.now });
+    await open(t, 1, 1);
+    const current = await open(t, 1, 2);
+    for (let i = 0; i < 5; i += 1) {
+      expect((await sendReply(t, current.token, chatRequest())).status).toBe(200);
+      t.clock.advanceSeconds(10);
+    }
+    expect((await erase(t, current.token)).status).toBe(200);
+    const again = await open(t, 7, 2);
+    expect(await limits.usage(hashOf(again.token))).toMatchObject({ turns: { chat: 5 }, spendUsd: 0.25 });
+  });
+
+  it('a key that rotates to a new install id is taken off the old install’s list, so the old hash is kept only as its 24-hour revocation', async () => {
+    const t = attested();
+    const old = await open(t, 1, 1);
+    const oldHash = hashOf(old.token);
+    const next = await open(t, 2, 1);
+    const nextHash = hashOf(next.token);
+    expect(t.store.keys().filter((key) => key.includes(oldHash))).toEqual([`rev:${oldHash}`]);
+    expect(await t.store.get(`ak:${nextHash}`)).toHaveLength(1);
+    expect(await t.store.get(t.store.keys().find((key) => key.startsWith('att:')) ?? '')).toBe(nextHash);
+    // Erasing the new install leaves nothing of it; the revocation of the old one runs out after its 24 hours (9.9).
+    expect((await erase(t, next.token)).status).toBe(200);
+    expect(await everythingStored(t)).not.toContain(nextHash);
+    t.clock.advance(24 * 60 * 60 * 1000 + 1000);
+    expect(await everythingStored(t)).not.toContain(oldHash);
+  });
+
+  it('the list of keys is bounded: past eight the oldest key’s record is dropped with it, and an erase still leaves nothing', async () => {
+    const t = attested();
+    let last = await open(t, 1, 1);
+    const installHash = hashOf(last.token);
+    for (let key = 2; key <= 11; key += 1) last = await open(t, 1, key);
+    expect(await t.store.get(`ak:${installHash}`)).toHaveLength(8);
+    expect(t.store.keys().filter((key) => key.startsWith('att:'))).toHaveLength(8);
+    expect((await erase(t, last.token)).status).toBe(200);
+    expect(await everythingStored(t)).not.toContain(installHash);
+    expect(t.store.keys().filter((key) => /^(att|ak|live|rev):/.test(key))).toEqual([]);
+  });
+
+  it('nothing that lists an install outlives the records it lists: 31 days without a session and the store is empty of it', async () => {
+    const t = attested();
+    const session = await open(t, 1, 1);
+    const installHash = hashOf(session.token);
+    await open(t, 1, 2);
+    t.clock.advance(31 * 24 * 60 * 60 * 1000);
+    expect(await everythingStored(t)).not.toContain(installHash);
+    expect(t.store.keys().filter((key) => /^(att|ak|live|rev):/.test(key))).toEqual([]);
+  });
+
+  it('an erase overtaken by a session request of the same install id under another key parks the usage under that key instead of dropping it', async () => {
+    const t = attested();
+    const limits = createLimits({ store: t.store, config: t.env.limits, now: t.clock.now });
+    const first = await open(t, 1, 1);
+    const installHash = hashOf(first.token);
+    for (let i = 0; i < 4; i += 1) {
+      expect((await sendReply(t, first.token, chatRequest())).status).toBe(200);
+      t.clock.advanceSeconds(10);
+    }
+    // The erase reads the live record three times: to authenticate, to find the attested key, and again
+    // under that key's lock. Between the second and the third read the install id opens a session under key 2.
+    const get = t.store.get.bind(t.store);
+    let reads = 0;
+    let overtaking: Promise<unknown> | null = null;
+    t.store.get = async (key) => {
+      const value = await get(key);
+      if (key === `live:${installHash}`) {
+        reads += 1;
+        if (reads === 2) {
+          overtaking = open(t, 1, 2);
+          await overtaking;
+        }
+      }
+      return value;
+    };
+    const erased = await erase(t, first.token);
+    t.store.get = get;
+    expect(erased.status).toBe(200);
+    expect(overtaking).not.toBeNull();
+    expect(reads).toBe(3);
+
+    // Everything that named the install is gone, the session opened in between included.
+    expect(await everythingStored(t)).not.toContain(installHash);
+    expect(t.store.keys().filter((key) => /^(att|ak|live|rev):/.test(key))).toEqual([]);
+    // The four turns were not dropped: the key that was live when the erase ran continues from them.
+    const next = await open(t, 5, 2);
+    expect((await limits.usage(hashOf(next.token))).turns.chat).toBe(4);
+  });
+
+  it('on the file store: no file under DATA_DIR holds the install hash after the erase', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dawnling-erase-keys-'));
+    try {
+      const clock = new FakeClock();
+      const store = new JsonFileStore(dir, { now: clock.now, sweepEveryMs: 0 });
+      const app = createApp({
+        companionRoute: stubCompanionRoute(),
+        store,
+        env: testEnv({ DEV_ALLOW_UNATTESTED: '' }),
+        now: clock.now,
+        registry: async () => null,
+        attestationVerifiers: { ios: verifier },
+        logger: { request: () => {}, aggregate: () => {}, fault: () => {}, pendingRequests: () => 0 },
+      });
+      const send = (path: string, init?: RequestInit) => Promise.resolve(app.request(path, init, { incoming: { socket: { remoteAddress: DEFAULT_IP } } }));
+      const session = async (key: number) => {
+        const { challengeId } = (await (await send(API_PATHS.challenge)).json()) as { challengeId: string };
+        const response = await send(API_PATHS.session, jsonInit('POST', { installId: installId(1), platform: 'ios', challengeId, attestation: `statement-device-${key}` }));
+        expect(response.status).toBe(200);
+        return ((await response.json()) as { token: string }).token;
+      };
+      // Every file there is, whatever it is called.
+      const onDisk = () => readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8')).join('\n');
+
+      const before = await session(1);
+      const installHash = hashOf(before);
+      const after = await session(2);
+      expect((await send(API_PATHS.companionReply, jsonInit('POST', chatRequest(), after))).status).toBe(200);
+      expect(onDisk().split(installHash).length - 1).toBeGreaterThan(3);
+      expect((await send(API_PATHS.device, jsonInit('DELETE', { reportIds: [] }, after))).status).toBe(200);
+      expect(onDisk()).not.toContain(installHash);
+      expect(onDisk()).not.toContain(installId(1));
+      store.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

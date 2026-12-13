@@ -371,7 +371,7 @@ describe('buildPetDrawing: the five rig layers', () => {
     expect(lids(3, 'listening')).toBe(0);
   });
 
-  it('4.9 wardrobe: at most WEARABLE_LIMIT items are drawn (none, one, one, two, two by stage) and unknown ids are ignored; module rule beyond 4.9: one item per place', () => {
+  it('4.9 wardrobe: at most WEARABLE_LIMIT items are drawn (none, one, one, two, two by stage) and unknown ids are ignored; one item per place (WEARABLE_PLACE of the contracts)', () => {
     expect(WEARABLE_LIMIT).toEqual({ 1: 0, 2: 1, 3: 1, 4: 2, 5: 2 });
     for (const species of SPECIES_ORDER) {
       for (const stage of STAGES) {
@@ -380,7 +380,7 @@ describe('buildPetDrawing: the five rig layers', () => {
         const wardrobe = PET_LAYERS.flatMap((layer) => drawing.layers[layer].shapes).filter((shape) => shape.role === 'wardrobe');
         expect(wardrobe.length > 0).toBe(WEARABLE_LIMIT[stage] > 0);
       }
-      // Not in 4.9 (a declared deviation): two scarves share one neck anchor, so the second gives way to the hat.
+      // One item per place (WEARABLE_PLACE): two scarves share one neck anchor, so the second gives way to the hat.
       expect(buildPetDrawing(view(species, 5, 'content', { wearing: ['scarf_teal', 'scarf_plum', 'knitted_hat'] })).worn).toEqual(['scarf_teal', 'knitted_hat']);
       // Two items in two places are both drawn, in any order, once the stage allows two.
       for (const pair of [['scarf_plum', 'leaf_cap'], ['knitted_hat', 'carried_object'], ['carried_object', 'scarf_sun']]) {

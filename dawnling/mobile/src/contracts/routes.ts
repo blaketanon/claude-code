@@ -3,6 +3,7 @@
 //
 // Every value is a string literal (or a template-literal type), which is what expo-router's typed routes
 // accept. Dynamic segments are encoded by the builders; read them back with `useLocalSearchParams()`.
+import type { BodyCheckOwed, StoppingNowRuleContext } from './ports/rules';
 import type { SafetyTemplateId, TemplateRef } from './safetyCards';
 import type { OnboardingStage, RootGate } from './selectors';
 import type { EventOf, SafetyAnswers, SosTool, UiIntent } from './types';
@@ -125,6 +126,12 @@ function query(params: Record<string, string | number | undefined>): QuerySuffix
  * carries `mode` and `returnTo` through `pattern` -> `safety(3..10)` -> `safetyResult`, calls
  * `commands.completeSafetyCheck` once, shows the result cards WITHOUT the first-win card, and ends with
  * `router.replace(returnTo ?? ROUTES.tabs.home)`. It never continues to `/onboarding/goal`.
+ * ONE EXCEPTION: when the goal mode in force is no longer in the new `outcome.allowedModes` (a cut-back plan
+ * after an answer that sets `noDrinkingTargets`, R-TRI-6 / R-CB-5), the flow ends with
+ * `router.replace(ROUTES.settings.goal)` instead, so the user chooses among the modes still offered; nothing
+ * is changed for them, and until they choose the old plan is simply not measured (`JourneyState.week` null).
+ * A retake always asks S2 again when S1 is not "None": a stored `typicalDayGrams: 'not_asked'` beside any
+ * other S1 is read by triage as a non-answer (amber at least), never as green.
  */
 export interface RetakeOptions {
   mode?: 'retake';
@@ -141,9 +148,9 @@ export interface RetakeOptions {
  *   - 'goal_change', choice 2 or 3: `router.replace(ROUTES.stoppingNow(choice 2 ? 'clinician_plan' : 'chose_to_stop', { returnTo }))`;
  *   - 'flag_set', any choice: the same with context 'flag_set_while_stopped' when `flags.bodyCheckWatch` is
  *     true afterwards, else `router.replace(returnTo)`.
- * `/stopping-now` (feature-home) shows the screen and the stop_moment body check and ends with
- * `router.replace(returnTo ?? ROUTES.tabs.home)`. A break without `lengthDays` uses the current break's
- * length ('flag_set') or 30.
+ * `/stopping-now` (feature-home) shows the screen and the stop_moment body check (the default `check` of a
+ * showing with a context) and ends with `router.replace(returnTo ?? ROUTES.tabs.home)`. A break without
+ * `lengthDays` uses the current break's length ('flag_set') or 30.
  */
 export interface StoppingChoiceOptions {
   goal: 'alcohol_free' | 'break';
@@ -195,14 +202,22 @@ export const ROUTES = {
   // ---- 6.4 flows and detail routes ----
   checkIn: '/check-in',
   /**
-   * The "If you're stopping now" screen followed by the `stop_moment` body check (R-BC-2). `context` picks the
-   * first line (`stoppingNowTemplateId`) and is what `recordStoppingNowSeen` logs; without one (Help, a deep
-   * link) the screen uses `stoppingNowReferenceTemplateId` and logs 'logged_no_alcohol'. It ends with
-   * `router.replace(returnTo ?? ROUTES.tabs.home)`.
+   * The "If you're stopping now" screen (10.4), in one of two forms.
+   * WITH `context` it is a RULE-DRIVEN showing (R-BC-2, the 10.4 repeat, straight after stopping choice 2 or
+   * 3): the first line is `stoppingNowTemplateId(context)`; on [I understand] the screen calls
+   * `commands.recordStoppingNowSeen(context)` and then runs the body check named by `check`: 'stop_moment'
+   * (the default), 'watch', or 'none' for the repeat when no check is owed. It ends with
+   * `router.replace(returnTo ?? ROUTES.tabs.home)`. Build this route with `bodyCheckRoute(owed)`.
+   * WITHOUT `context` it is a REFERENCE view (Help, a deep link): the wording of
+   * `stoppingNowReferenceTemplateId`, NO `stopping_now_seen` event and no body check, so reading it can never
+   * use up the 7-day allowance or cancel the one repeat; [I understand] goes back. (The body check stays one
+   * tap away in the Help sheet, R-BC-3.)
    */
-  stoppingNow: (context?: StoppingNowContext, options?: { returnTo?: string }) =>
-    `/stopping-now${query({ context, returnTo: options?.returnTo })}` as const,
-  bodyCheck: (context?: BodyCheckContext) => `/body-check${query({ context })}` as const,
+  stoppingNow: (context?: StoppingNowContext, options?: { check?: 'stop_moment' | 'watch' | 'none'; returnTo?: string }) =>
+    `/stopping-now${query({ context, check: options?.check, returnTo: options?.returnTo })}` as const,
+  /** The body check alone (10.5). `context` is what `recordBodyCheck` logs ('help' when omitted); it ends with `router.replace(returnTo)` or goes back. */
+  bodyCheck: (context?: BodyCheckContext, options?: { returnTo?: string }) =>
+    `/body-check${query({ context, returnTo: options?.returnTo })}` as const,
   /** Section 5.3. `forDay` is the drinking day the flow is about. */
   lapse: (forDay?: string) => `/lapse${query({ forDay })}` as const,
   /**
@@ -263,9 +278,26 @@ export const ROUTES = {
   devSpike: '/dev/spike',
 } as const;
 
+/**
+ * Where to go for what `safetyRules.bodyCheckDue` owes, or null when nothing is owed. The one place that
+ * turns a `BodyCheckOwed` into a route, so no caller returns early on `due === null` and misses the repeat:
+ *   screen owed   `/stopping-now?context=..&check=stop_moment|watch|none` (records the showing, then the check)
+ *   check only    `/body-check?context=stop_moment|watch`
+ */
+export function bodyCheckRoute(owed: BodyCheckOwed, options?: { returnTo?: string }): string | null {
+  if (owed.showStoppingNowScreen && owed.stoppingNowContext !== null) {
+    const context: StoppingNowRuleContext = owed.stoppingNowContext;
+    return ROUTES.stoppingNow(context, { check: owed.due ?? 'none', returnTo: options?.returnTo });
+  }
+  if (owed.due !== null) return ROUTES.bodyCheck(owed.due, { returnTo: options?.returnTo });
+  return null;
+}
+
 /** Query parameter names used by the builders above. */
 export const ROUTE_PARAMS = {
   context: 'context',
+  /** `/stopping-now`: 'stop_moment' | 'watch' | 'none' (which body check follows a rule-driven showing). */
+  check: 'check',
   forDay: 'forDay',
   minutes: 'minutes',
   /** `/kit/reasons`: 'read' | 'edit'. The safety-check routes: 'retake'. */

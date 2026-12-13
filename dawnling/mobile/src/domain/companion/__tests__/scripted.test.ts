@@ -3,10 +3,11 @@
 import * as fc from 'fast-check';
 
 import { SHARED_DECKS, SPECIES_DECKS } from '@/content/lines';
-import { SCRIPTED_MOMENTS, SPECIES_ORDER } from '@/contracts/constants';
+import { CRAVING_STILL_STRONG as CONTRACT_CRAVING_STILL_STRONG, SCRIPTED_MOMENTS, SPECIES_ORDER } from '@/contracts/constants';
 import { MOMENTS } from '@/contracts/generated/protocol/companion';
 import { GENERIC_SAFE_LINE_ID, MEDICAL_ROUTING_LINE_ID } from '@/contracts/generated/protocol/safety';
 import { companionContract, expectValidCompanionOutput } from '@/contracts/ports/__contract__/companion.contract';
+import { lineNumberFor, lineSlotsFor } from '@/contracts/selectors';
 import {
   CRISIS_ACTIVE, CUT_BACK_WEEK, FIXTURE_REASON, GREEN_NEW_USER, JOURNEY_FIXTURES, MID_BREAK, PAUSED, RED_TIER_QUIET_WINDOW, SOFT_LANDING, journeyState,
 } from '@/contracts/testing/fixtures';
@@ -19,6 +20,8 @@ import { SPEC_PLAIN_LINES } from './plainLines.fixture';
 const { createScriptedCompanion } = companionRules;
 const INTOXICATED = journeyState(GREEN_NEW_USER, { flags: { intoxicatedUntil: CRISIS_ACTIVE.flags.crisisActiveUntil } });
 const WITHDRAWAL_RISK = { withdrawalRisk: true, abstinenceAdvised: true, noDrinkingTargets: false };
+/** A cut-back plan that is no longer measured (R-CB-5): `goal` still says cut_back, `week` is null. */
+const NO_TARGETS_PLAN = journeyState(CUT_BACK_WEEK, { risk: { withdrawalRisk: false, abstinenceAdvised: true, noDrinkingTargets: true }, week: null });
 const deps0 = testDeps();
 
 companionContract('scripted engine', { kind: 'scripted', create: () => createScriptedCompanion(testDeps()) });
@@ -41,7 +44,9 @@ describe('scripted companion: moments', () => {
   it.each(SPECIES_ORDER)('%s answers every scripted moment from its own deck', async (species) => {
     const companion = createScriptedCompanion(testDeps());
     for (const moment of SCRIPTED_MOMENTS) {
-      const reply = await companion.reply(inputFor(moment, { pet: petOf(species), text: moment === 'talk' ? 'hello' : '', journey: MID_BREAK }));
+      // "on plan" and "over the plan" are said only about a measured cut-back plan
+      const journey = moment === 'checkin_on_plan' || moment === 'checkin_over_plan' ? CUT_BACK_WEEK : MID_BREAK;
+      const reply = await companion.reply(inputFor(moment, { pet: petOf(species), text: moment === 'talk' ? 'hello' : '', journey }));
       expectValidCompanionOutput(reply);
       expect(reply.origin).toBe('scripted');
       const expectedDeck = moment === 'talk' ? 'talk_greeting' : moment;
@@ -147,18 +152,75 @@ describe('scripted companion: moments', () => {
     }
   });
 
-  it('slotNumberFor: milestone counts confirmed days (on-plan days in evaluated cut-back), trail_unlock counts show-up days', () => {
+  it('slotNumberFor is the contract\'s lineNumberFor: confirmed days for a milestone (the on-plan run only while the plan is measured), show-up days for trail_unlock', () => {
     expect(slotNumberFor('milestone', MID_BREAK)).toBe(11);
     expect(slotNumberFor('milestone', GREEN_NEW_USER)).toBe(0);
     expect(slotNumberFor('milestone', CUT_BACK_WEEK)).toBe(CUT_BACK_WEEK.onPlanRun);
-    expect(slotNumberFor('milestone', journeyState(CUT_BACK_WEEK, { risk: WITHDRAWAL_RISK }))).toBe(CUT_BACK_WEEK.completedStretchDays);
     expect(slotNumberFor('trail_unlock', MID_BREAK)).toBe(12);
     expect(slotNumberFor('arrival', MID_BREAK)).toBeNull();
     expect(slotNumberFor('talk', MID_BREAK)).toBeNull();
+    // a plan that is not measured counts the stretch, not an on-plan run: under noDrinkingTargets, for a
+    // withdrawal-risk user, and in a week the plan does not evaluate
+    const counts = { onPlanRun: 9, completedStretchDays: 4 };
+    expect(slotNumberFor('milestone', journeyState(CUT_BACK_WEEK, counts))).toBe(9);
+    expect(slotNumberFor('milestone', journeyState(NO_TARGETS_PLAN, counts))).toBe(4);
+    expect(slotNumberFor('milestone', journeyState(CUT_BACK_WEEK, { ...counts, risk: WITHDRAWAL_RISK, week: null }))).toBe(4);
+    expect(slotNumberFor('milestone', journeyState(CUT_BACK_WEEK, { ...counts, week: { budgetGrams: 112, usedGrams: 0, dryDays: 0, dryDaysTarget: 3, evaluated: false } }))).toBe(4);
+    // one function for the engine and the UI, for every moment and state
+    for (const journey of [...Object.values(JOURNEY_FIXTURES), NO_TARGETS_PLAN]) {
+      for (const moment of [...SCRIPTED_MOMENTS, ...MOMENTS]) expect(slotNumberFor(moment, journey)).toBe(lineNumberFor(moment, journey));
+    }
+  });
+
+  it('a milestone line is selected with the number the UI will show, also for a cut-back plan that is not measured', async () => {
+    // one confirmed day and a long on-plan run that no longer counts: only singular lines, and the UI renders 1
+    const oneDay = journeyState(NO_TARGETS_PLAN, { completedStretchDays: 1, onPlanRun: 30 });
+    // the other way round: thirty confirmed days and an on-plan run of one
+    const thirtyDays = journeyState(NO_TARGETS_PLAN, { completedStretchDays: 30, onPlanRun: 1 });
+    for (const species of SPECIES_ORDER) {
+      for (const reply of await sample(inputFor('milestone', { journey: oneDay, pet: petOf(species) }), testDeps(), 10)) {
+        expect(deckOf(reply.lineId)).toBe('milestone');
+        expect(lineOf(reply.lineId)?.requires ?? []).not.toContain('n_plural');
+        expect(reply.wireText).not.toContain('{n}');
+      }
+      const plural = await sample(inputFor('milestone', { journey: thirtyDays, pet: petOf(species) }), testDeps(), 10);
+      expect(plural.some((reply) => reply.wireText.includes('{n}'))).toBe(true);
+      for (const reply of plural) {
+        expect(lineOf(reply.lineId)?.requires ?? []).not.toContain('n_singular');
+        const slots = lineSlotsFor({ wireText: reply.wireText, moment: 'milestone', journey: thirtyDays, reasons: [], key: 'k' });
+        if (reply.wireText.includes('{n}')) expect(slots).toEqual({ n: 30 });
+      }
+    }
+    // while the plan is measured the on-plan run is the number, for the engine and the UI alike
+    const measured = journeyState(CUT_BACK_WEEK, { completedStretchDays: 30, onPlanRun: 1 });
+    for (const reply of await sample(inputFor('milestone', { journey: measured }), testDeps(), 10)) {
+      expect(lineOf(reply.lineId)?.requires ?? []).not.toContain('n_plural');
+      expect(reply.wireText).not.toContain('{n}');
+    }
+  });
+
+  it('checkin_on_plan and checkin_over_plan are answered from their decks only while the cut-back plan is measured (isCutBackEvaluated)', async () => {
+    for (const species of SPECIES_ORDER) {
+      for (const moment of ['checkin_on_plan', 'checkin_over_plan'] as const) {
+        for (const reply of await sample(inputFor(moment, { journey: CUT_BACK_WEEK, pet: petOf(species) }), testDeps(), 6)) expect(deckOf(reply.lineId)).toBe(moment);
+        // a plan under noDrinkingTargets, an unevaluated week, and a goal that has no plan at all: honest logging only
+        const unmeasured = [NO_TARGETS_PLAN, journeyState(CUT_BACK_WEEK, { week: { budgetGrams: 112, usedGrams: 0, dryDays: 0, dryDaysTarget: 3, evaluated: false } }), MID_BREAK, GREEN_NEW_USER];
+        for (const journey of unmeasured) {
+          for (const reply of await sample(inputFor(moment, { journey, pet: petOf(species) }), testDeps(), 6)) {
+            expect(deckOf(reply.lineId)).toBe('checkin_logged');
+            expect(reply.wireText).not.toMatch(/\bplan/i);
+          }
+        }
+      }
+    }
   });
 
   it('craving_end: a line that is true either way by default, the "still loud" lines only when told the urge has not eased', async () => {
+    // the hint is the contract's constant, so the SOS screen can pass it without importing this module
+    expect(CRAVING_STILL_STRONG).toBe(CONTRACT_CRAVING_STILL_STRONG);
+    expect(CONTRACT_CRAVING_STILL_STRONG).toBe('still_strong');
     for (const species of SPECIES_ORDER) {
+      for (const reply of await sample(inputFor('craving_end', { pet: petOf(species), text: CONTRACT_CRAVING_STILL_STRONG }), testDeps(), 6)) expect(deckOf(reply.lineId)).toBe('craving_end_still');
       for (const reply of await sample(inputFor('craving_end', { pet: petOf(species) }), testDeps(), 12)) expect(deckOf(reply.lineId)).toBe('craving_end');
       for (const reply of await sample(inputFor('craving_end', { pet: petOf(species), text: CRAVING_STILL_STRONG }), testDeps(), 6)) expect(deckOf(reply.lineId)).toBe('craving_end_still');
     }

@@ -37,11 +37,12 @@ import safetyTonight from '@/content/safety/templates/safety.tonight.json';
 import safetyTonightWithdrawalRisk from '@/content/safety/templates/safety.tonight.withdrawal_risk.json';
 import triageConfigJson from '@/content/safety/triage.config.json';
 import unitsJson from '@/content/safety/units.json';
-import type { PathwayCopy, SafetyCheckCopy, StoppingChoiceCopy } from '@/contracts/copy';
+import type { PathwayCopy, SafetyCheckCopy, StoppingChoiceCopy, UnitsCopy } from '@/contracts/copy';
 import { COUNTRY_CODES, JURISDICTION_PATTERN } from '@/contracts/generated/protocol/common';
 import { RegistrySchema } from '@/contracts/generated/protocol/registry';
 import { ClinicalSignOffSchema, PlainLinesFileSchema } from '@/contracts/generated/protocol/safety';
 import plainLinesJson from '@/contracts/generated/safety/plain-lines.json';
+import type { FilterAllowEntry } from '@/contracts/ports/rules';
 import { BODY_CHECK_EMERGENCY_SIGNS, BODY_CHECK_MILDER_SIGNS, SAFETY_TEMPLATE_IDS } from '@/contracts/safetyCards';
 import type { BodyCheckContent, PlaceholderKind, SafetyTemplateId } from '@/contracts/safetyCards';
 import { SafetyTemplateSchema, TriageConfigSchema } from '@/contracts/schemas';
@@ -163,8 +164,10 @@ const UnitsSchema = z.strictObject({
   clinicalSignOff: ClinicalSignOffSchema.nullable(),
 });
 export type UnitDescription = z.infer<typeof UnitsSchema>['units'][CountryCode];
+/** The whole file as the contract types it (`UnitsCopy` in contracts/copy.ts; COPY_FILES names that shape). */
+const UNITS_FILE: UnitsCopy = UnitsSchema.parse(unitsJson);
 /** mobile/src/content/safety/units.json: the one-line description of a unit shown under the S2 stepper (10.2). */
-export const UNIT_DESCRIPTIONS: Readonly<Record<CountryCode, UnitDescription>> = UnitsSchema.parse(unitsJson).units;
+export const UNIT_DESCRIPTIONS: Readonly<Record<CountryCode, UnitDescription>> = UNITS_FILE.units;
 
 const AgeSignalRequiredSchema = z.strictObject({
   version: z.string().min(1),
@@ -190,12 +193,38 @@ const LintAllowEntrySchema = z.strictObject({
     noMedicineNameOrDose: z.boolean().optional(),
   }),
 });
-const LintAllowSchema = z.strictObject({
+/** One entry of `filterAllow`: `FilterAllowEntry` of contracts/ports/rules.ts, with nothing empty. */
+const FilterAllowEntrySchema = z.strictObject({
+  textId: z.string().min(1),
+  classes: z.array(z.string().min(1)).min(1),
+  reason: z.string().min(1),
+});
+/** mobile/src/content/safety/lint-allow.json: both lists. Exported for this module's tests of the file's shape. */
+export const LintAllowFileSchema = z.strictObject({
   version: z.string().min(1),
   status: z.string(),
   notes: z.array(z.string()),
+  filterAllow: z.array(FilterAllowEntrySchema),
   entries: z.array(LintAllowEntrySchema),
 });
 export type LintAllowEntry = z.infer<typeof LintAllowEntrySchema>;
-/** mobile/src/content/safety/lint-allow.json: the allow-list of 11.5. */
-export const LINT_ALLOW_ENTRIES: readonly LintAllowEntry[] = LintAllowSchema.parse(lintAllowJson).entries;
+const LINT_ALLOW_FILE = LintAllowFileSchema.parse(lintAllowJson);
+/** mobile/src/content/safety/lint-allow.json `entries`: the allow-list of 11.5 for the safety-template lint. */
+export const LINT_ALLOW_ENTRIES: readonly LintAllowEntry[] = LINT_ALLOW_FILE.entries;
+
+function loadFilterAllow(entries: readonly FilterAllowEntry[]): readonly FilterAllowEntry[] {
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    // One entry per text, so that what a text may trip is read in one place.
+    if (seen.has(entry.textId)) throw new Error(`safety content: two filterAllow entries name ${entry.textId}`);
+    seen.add(entry.textId);
+    if (new Set(entry.classes).size !== entry.classes.length) throw new Error(`safety content: filterAllow entry ${entry.textId} repeats a class`);
+  }
+  return entries;
+}
+/**
+ * mobile/src/content/safety/lint-allow.json `filterAllow`: the authored texts of the general lint set that
+ * may trip a class of the output filter when the content lint runs it over them, and why each is safe as
+ * written. Read through `filterAllowedClasses` (./outputFilter.ts). It has no effect on model output.
+ */
+export const FILTER_ALLOW_ENTRIES: readonly FilterAllowEntry[] = loadFilterAllow(LINT_ALLOW_FILE.filterAllow);

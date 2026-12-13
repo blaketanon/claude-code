@@ -112,20 +112,29 @@ export const JURISDICTION_PATTERN = /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/;
 // Routes, limits and timeouts (9.6, 9.8, 9.9)
 // ---------------------------------------------------------------------------------------------------
 
+/**
+ * Where the model-backed route is mounted, and the path of its one route below that mount. server-core mounts
+ * the injected companion route at COMPANION_MOUNT_PATH (after `requireSession`); server-claude registers its
+ * handler at COMPANION_REPLY_SUBPATH. `API_PATHS.companionReply` is the two joined.
+ */
+export const COMPANION_MOUNT_PATH = '/v1/companion';
+export const COMPANION_REPLY_SUBPATH = '/reply';
+
 export const API_PATHS = {
   health: '/health',
   config: '/v1/config',
+  /** Answers 503 `unconfigured` while nothing is hosted; `RemoteConfig.registryVersion` is then 0, so the app does not ask. */
   registry: '/v1/registry',
   challenge: '/v1/challenge',
   session: '/v1/session',
-  companionReply: '/v1/companion/reply',
+  companionReply: `${COMPANION_MOUNT_PATH}${COMPANION_REPLY_SUBPATH}`,
   report: '/v1/report',
   metricsCrisis: '/v1/metrics/crisis',
   metricsOutcome: '/v1/metrics/outcome',
   device: '/v1/device',
 } as const;
 
-/** All bodies are JSON; larger bodies are rejected (9.6). */
+/** All bodies are JSON; a larger body is rejected with 413 `payload_too_large` (9.6). Bytes of the UTF-8 JSON text. */
 export const BODY_LIMIT_BYTES = 32 * 1024;
 /** `Cache-Control` on every response (9.6). */
 export const CACHE_CONTROL = 'no-store';
@@ -156,6 +165,24 @@ export function charLength(text: string): number {
   for (const _ of text) n += 1;
   return n;
 }
+
+/** Bytes of `text` as UTF-8: what BODY_LIMIT_BYTES counts. No TextEncoder, so it runs unchanged on Hermes and Node. */
+export function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (const character of text) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    bytes += codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+/**
+ * The characters of an id that is part of a signed turn (`replyId`, each of `cardIds`). The turn signature
+ * joins its fields with '|' and the card ids with ',' (`turnSignatureInput`), so neither character may occur
+ * in an id or two different turns could sign the same string. Server-made reply ids (a uuid, base64url) and
+ * every card and line id of the protocol fit this pattern.
+ */
+export const WIRE_ID_PATTERN = /^[A-Za-z0-9._:-]+$/;
 
 /** `GET /health` (liveness). */
 export const HealthResponseSchema = z.object({ ok: z.literal(true) });

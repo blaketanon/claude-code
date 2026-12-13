@@ -1,13 +1,26 @@
-// Slots: every `{slot}` used in a copy file is one COPY_SLOTS documents, the slots the contracts type are
-// where the contracts put them, and `fillSlots` / `countForm` do what the files rely on.
+// Slots: every `{slot}` used in a copy file is one the contracts' COPY_SLOTS documents, the slots the
+// contracts type are where the contracts put them, `fillSlots` / `countForm` do what the files rely on, and a
+// string with the `{contact}` slot is never shown while no address is published.
+import { PUBLISHED } from '@/contracts/constants';
+import { COPY_SLOTS, countForm, fillSlots, slotsOf } from '@/contracts/copy';
+import type { CountForms } from '@/contracts/copy';
+import type { ReportOutcome } from '@/contracts/ports/services';
 import { LINE_SLOT_TOKENS, PLACEHOLDER_TOKENS, ROW_TOKENS } from '@/contracts/safetyCards';
 
-import { COPY_SLOTS, allCopyFiles, copyTexts, countForm, disclosuresCopy, fillSlots, slotsOf, uiCopy } from '..';
-import type { CountForms } from '..';
+import * as copyIndex from '..';
+import { FEATURE_COPY, aboutContactRow, allCopyFiles, contactMessage, copyTexts, disclosuresCopy, reportOutcomeMessage, uiCopy } from '..';
 
 const KNOWN = Object.keys(COPY_SLOTS);
+const keysOf = (group: object): string[] => Object.keys(group).sort();
 
 describe('copy slots', () => {
+  it('the slot vocabulary and its functions are the contracts\': this index only re-exports them', () => {
+    expect(copyIndex.COPY_SLOTS).toBe(COPY_SLOTS);
+    expect(copyIndex.slotsOf).toBe(slotsOf);
+    expect(copyIndex.fillSlots).toBe(fillSlots);
+    expect(copyIndex.countForm).toBe(countForm);
+  });
+
   it.each(allCopyFiles().map((entry) => [entry.file, entry.content] as const))('every slot in %s is documented in COPY_SLOTS', (_file, content) => {
     const unknown = copyTexts(content)
       .flatMap(({ path, text }) => slotsOf(text).map((slot) => ({ path, slot })))
@@ -15,9 +28,20 @@ describe('copy slots', () => {
     expect(unknown).toEqual([]);
   });
 
-  it('every documented slot is used somewhere, or is one the other content directories use', () => {
+  it('every documented slot is used in these files, or is one that another module\'s interface copy uses', () => {
+    // COPY_SLOTS is the vocabulary of ALL interface copy. The slots no file of this directory uses, with the
+    // file that does: a slot that leaves this list unused, or a new one nobody claims, fails here.
+    const USED_ELSEWHERE: Readonly<Record<string, string>> = {
+      stages: 'domain/pet/content/labels.json: the pet label (domain-pet)',
+      stageName: 'domain/pet/content/labels.json: the pet label (domain-pet)',
+      wearing: 'domain/pet/content/labels.json: the pet label (domain-pet)',
+      'reference label': 'content/safety/copy/pathway.json: R-CB-3 (domain-safety)',
+    };
     const used = new Set(allCopyFiles().flatMap(({ content }) => copyTexts(content).flatMap(({ text }) => slotsOf(text))));
-    expect(KNOWN.filter((slot) => !used.has(slot))).toEqual([]);
+    expect(KNOWN.filter((slot) => !used.has(slot)).sort()).toEqual(Object.keys(USED_ELSEWHERE).sort());
+    // The two slots the revised UiKitCopy brought are used where it puts them.
+    expect(used.has('number')).toBe(true);
+    expect(used.has('contact')).toBe(true);
   });
 
   it('braces are balanced and a slot is never doubled: `{{name}}` belongs to signed lines, not to copy', () => {
@@ -31,6 +55,13 @@ describe('copy slots', () => {
     expect(slotsOf(uiCopy.actions.call)).toEqual(['target']);
     expect(slotsOf(uiCopy.actions.text)).toEqual(['target']);
     expect(slotsOf(uiCopy.help.travelBanner)).toEqual(['country']);
+    expect(slotsOf(uiCopy.help.travelBannerAccept)).toEqual([]);
+    expect(slotsOf(uiCopy.help.travelBannerDismiss)).toEqual([]);
+    expect(slotsOf(uiCopy.helpline.textRelay)).toEqual(['number']);
+    expect(slotsOf(uiCopy.ai.reportTitle)).toEqual([]);
+    expect(slotsOf(uiCopy.ai.reportSent)).toEqual([]);
+    expect(slotsOf(uiCopy.ai.reportNotSent)).toEqual(['contact']);
+    expect(slotsOf(uiCopy.ai.reportNotSentNoContact)).toEqual([]);
     expect(slotsOf(disclosuresCopy.aiConsent.title)).toEqual(['name']);
     expect(slotsOf(disclosuresCopy.aiConsent.passThrough)).toEqual(['retention sentence']);
     expect(slotsOf(disclosuresCopy.aiConsent.retention.zdr)).toEqual([]);
@@ -56,6 +87,100 @@ describe('copy slots', () => {
         expect(text).not.toContain(LINE_SLOT_TOKENS.nameSigned);
       }
     }
+  });
+});
+
+describe('the {contact} slot: PUBLISHED.contactAddress, null until the owner supplies an address', () => {
+  const { settings } = FEATURE_COPY;
+  const ADDRESS_SENTENCE = ' You can write to us at {contact} instead.';
+  /** Every string with the slot, and what is shown in its place while no address is published. */
+  const WITH_CONTACT: Readonly<Record<string, { noContact: string | null }>> = {
+    'content/copy/ui.json#ai.reportNotSent': { noContact: uiCopy.ai.reportNotSentNoContact },
+    'content/copy/settings.json#about.report.outcomes.no_backend': { noContact: settings.about.report.outcomesNoContact.no_backend },
+    'content/copy/settings.json#about.report.outcomes.not_signed_in': { noContact: settings.about.report.outcomesNoContact.not_signed_in },
+    'content/copy/settings.json#about.report.outcomes.rejected': { noContact: settings.about.report.outcomesNoContact.rejected },
+    'content/copy/settings.json#privacy.diagnostics.outcomes.no_backend': { noContact: settings.privacy.diagnostics.outcomesNoContact.no_backend },
+    'content/copy/settings.json#privacy.diagnostics.outcomes.not_signed_in': { noContact: settings.privacy.diagnostics.outcomesNoContact.not_signed_in },
+    'content/copy/settings.json#privacy.diagnostics.outcomes.rejected': { noContact: settings.privacy.diagnostics.outcomesNoContact.rejected },
+    // No sibling: the About row is left out while the address is null (`aboutContactRow`).
+    'content/copy/settings.json#about.links.contact': { noContact: null },
+  };
+  const found = allCopyFiles().flatMap(({ file, content }) =>
+    copyTexts(content)
+      .filter(({ text }) => slotsOf(text).includes('contact'))
+      .map(({ path, text }) => ({ where: `${file}#${path}`, text }))
+  );
+
+  it('nothing is published yet, and no copy string writes an address or a link of its own', () => {
+    expect(PUBLISHED.contactAddress).toBeNull();
+    for (const { file, content } of allCopyFiles()) {
+      const written = copyTexts(content).filter(({ text }) => /@[a-z0-9-]+\.[a-z]{2,}|https?:\/\/|\bwww\./i.test(text));
+      expect({ file, written }).toEqual({ file, written: [] });
+    }
+  });
+
+  it('every string with the slot has a sibling without it, or is the one row that is left out', () => {
+    expect(found.map(({ where }) => where).sort()).toEqual(Object.keys(WITH_CONTACT).sort());
+    for (const { where, text } of found) {
+      const { noContact } = WITH_CONTACT[where];
+      if (noContact === null) continue;
+      // The sibling is the same message minus the sentence that names the address: no new claim, no slot.
+      expect({ where, text }).toEqual({ where, text: `${noContact}${ADDRESS_SENTENCE}` });
+      expect(slotsOf(noContact)).toEqual([]);
+      expect(noContact).not.toMatch(/write to us|address|email/i);
+    }
+    expect(keysOf(settings.about.report.outcomesNoContact)).toEqual(['no_backend', 'not_signed_in', 'rejected']);
+    expect(keysOf(settings.privacy.diagnostics.outcomesNoContact)).toEqual(['no_backend', 'not_signed_in', 'rejected']);
+  });
+
+  it('contactMessage shows the sibling while the address is null or blank, and fills the slot once there is one', () => {
+    const { reportNotSent, reportNotSentNoContact } = uiCopy.ai;
+    expect(contactMessage(reportNotSent, reportNotSentNoContact, PUBLISHED.contactAddress)).toBe(reportNotSentNoContact);
+    expect(contactMessage(reportNotSent, reportNotSentNoContact, null)).toBe(reportNotSentNoContact);
+    expect(contactMessage(reportNotSent, reportNotSentNoContact, '')).toBe(reportNotSentNoContact);
+    expect(contactMessage(reportNotSent, reportNotSentNoContact, '  ')).toBe(reportNotSentNoContact);
+    // A made-up value of the reserved test domain stands in for whatever the owner will supply.
+    expect(contactMessage(reportNotSent, reportNotSentNoContact, 'reports@example.test')).toBe(
+      "This report didn't reach our safety team. You can write to us at reports@example.test instead."
+    );
+  });
+
+  it('reportOutcomeMessage: every outcome of both settings forms has a message with no open slot, with or without an address', () => {
+    const outcomes: ReportOutcome[] = [
+      { ok: true, reportId: 'r1' },
+      { ok: false, reason: 'no_backend' },
+      { ok: false, reason: 'not_signed_in' },
+      { ok: false, reason: 'offline' },
+      { ok: false, reason: 'rate_limited' },
+      { ok: false, reason: 'rejected' },
+    ];
+    for (const form of ['report', 'diagnostics'] as const) {
+      const group = form === 'report' ? settings.about.report : settings.privacy.diagnostics;
+      for (const outcome of outcomes) {
+        const key = outcome.ok ? 'ok' : outcome.reason;
+        for (const contact of [null, '', 'reports@example.test']) {
+          const message = reportOutcomeMessage(form, outcome, contact);
+          expect({ form, key, contact, open: slotsOf(message) }).toEqual({ form, key, contact, open: [] });
+          expect(message.length).toBeGreaterThan(0);
+          expect(message.includes('reports@example.test')).toBe(contact === 'reports@example.test' && slotsOf(group.outcomes[key]).includes('contact'));
+        }
+        // An outcome whose message never named the address reads the same either way.
+        if (!slotsOf(group.outcomes[key]).includes('contact')) expect(reportOutcomeMessage(form, outcome, null)).toBe(group.outcomes[key]);
+      }
+    }
+    expect(reportOutcomeMessage('report', { ok: false, reason: 'no_backend' }, null)).toBe("This version of the app can't send reports.");
+    expect(reportOutcomeMessage('report', { ok: false, reason: 'no_backend' }, 'reports@example.test')).toBe(
+      "This version of the app can't send reports. You can write to us at reports@example.test instead."
+    );
+    expect(reportOutcomeMessage('diagnostics', { ok: false, reason: 'rejected' }, null)).toBe("That didn't go through.");
+    expect(reportOutcomeMessage('diagnostics', { ok: false, reason: 'offline' }, null)).toBe("You're offline, so nothing was sent.");
+  });
+
+  it('aboutContactRow: no row while the address is null, the filled row once there is one', () => {
+    expect(aboutContactRow(PUBLISHED.contactAddress)).toBeNull();
+    expect(aboutContactRow(null)).toBeNull();
+    expect(aboutContactRow(' ')).toBeNull();
+    expect(aboutContactRow('reports@example.test')).toBe('Contact for reports: reports@example.test');
   });
 });
 

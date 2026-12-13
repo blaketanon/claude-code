@@ -231,7 +231,11 @@ export function widgetContract(name: string, options: WidgetContractOptions): vo
 
 export interface AgeSignalContractOptions {
   create: () => AgeSignal | Promise<AgeSignal>;
-  /** true for the web adapter: it must always answer 'not_required' (R-AGE-1). */
+  /**
+   * true for the web adapter: it must always answer 'not_required' (R-AGE-1). The one exception is an E2E
+   * BUILD, where that adapter answers the value a test stored under `E2E_OVERRIDE_KEYS.ageSignal`; Jest runs
+   * with `IS_E2E` false, so this suite never sees it (native-track tests that path itself).
+   */
   web?: boolean;
 }
 export function ageSignalContract(name: string, options: AgeSignalContractOptions): void {

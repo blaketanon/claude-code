@@ -1,9 +1,5 @@
 {
-  "meta": {
-    "status": "DRAFT-CLIN: unsigned. Guidance sources and years are search-checked only and need the clinical owner's review. The US reference sentence holds only what the specification supplies (the 8-drink figure and the label of heavyWeeklyReference.US, R-TRI-7); its `year` is empty until the clinical owner has read the source, and `checkedOn` is the date of the web search, not the source's date.",
-    "reviewer": "",
-    "date": ""
-  },
+  "status": "DRAFT-CLIN: unsigned. Guidance sources and years are search-checked only and need the clinical owner's review. The US reference sentence holds only what the specification supplies (the 8-drink figure and the label of heavyWeeklyReference.US, R-TRI-7); its `year` is empty until the clinical owner has read the source, and `checkedOn` is the date of the web search, not the source's date.",
   "clinicianFirstCard": {
     "title": "Please talk to a doctor or alcohol service before you stop."
   },
@@ -92,5 +88,6 @@
     "start_break": "Another break",
     "set_cut_back": "Cut back from here",
     "use_tracking": "Just keep tracking"
-  }
+  },
+  "clinicalSignOff": null
 }

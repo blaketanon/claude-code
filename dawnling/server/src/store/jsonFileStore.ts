@@ -19,7 +19,9 @@
 //     `compactAfterMs` (one hour) has passed since the last rewrite and it holds a superseded or expired
 //     line. Every write checks whether that is due, and so does a timer (every 15 minutes), so a server
 //     nobody talks to still lets expired keys leave the disk. A line therefore outlives its use by an
-//     hour and a quarter at most;
+//     hour and a quarter at most. Storing a report rewrites the journal at once: reports carry no install
+//     hash, and the order of the latest journal lines (the reporter's per-address counter beside an
+//     install's counters) must not be what ties one to an install after all;
 //   - aggregate totals are rewritten as a whole on every bump, zero bumps included. An appended line per
 //     bump would be a per-request record whose position mirrors the host's access log, which is exactly
 //     the join the weekly zero-padded crisis count is designed to prevent.
@@ -442,6 +444,19 @@ export class JsonFileStore implements Store {
       this.#reportDays.set(clean.reportId, clean.day);
     } catch (error) {
       throw ioError('store a report', error);
+    }
+    // A report must not be linkable to an install (12.7). Until its next rewrite the journal holds the
+    // latest writes in the order the requests came, the reporter's per-address counter among them, beside
+    // the counters of whichever install was just talking. So that order ends here: the journal is rewritten
+    // (one line per live key, sorted) as part of storing the report, instead of up to an hour and a quarter
+    // later. A failure there never fails the report: the rewrite stays owed and the next write or timer
+    // tick does it.
+    if (this.#appendedBytes > 0) {
+      try {
+        this.#compactKv();
+      } catch {
+        this.#rewriteOwed = true;
+      }
     }
   }
 

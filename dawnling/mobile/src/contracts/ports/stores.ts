@@ -2,8 +2,8 @@
 // (mobile/src/state, zustand `persist` over the sealed KV); faked in ./fakes; consumed through usePorts()
 // and the hooks in ./react. Pure: no react, react-native or expo import.
 import type {
-  ChatTurn, ConfigCache, Consents, DeferredNote, DiagRecord, GateState, Id, IsoInstant, MemoryState, Outbox, Pet, Settings,
-  UiMemory, UserContent,
+  ChatTurn, ConfigCache, Consents, DeferredNote, DiagRecord, EmergencyCategory, GateState, Id, IsoInstant, MemoryState, Outbox, Pet,
+  Settings, UiMemory, UserContent,
 } from '../types';
 import type { Unsubscribe } from './platform';
 
@@ -32,6 +32,37 @@ export interface Store<T> extends ReadableStore<T> {
 }
 
 /**
+ * The crisis that is open right now, for R-CRISIS-TALK and the card pinned in Talk. IN MEMORY ONLY: the log
+ * records a generic `crisis_card_shown {category: 'crisis'}` (10.6 item 5) and the specific group survives on
+ * disk only as a content-free count in the sealed outbox (7.1), so the category that opened a crisis is never
+ * written to any store, export or request. After the app process restarts it is null even while
+ * `flags.crisisActiveUntil` is still set: scripted Talk then answers from UNKNOWN_CATEGORY_LINE_IDS and no
+ * card is pinned (the Help button and the help chip remain).
+ *
+ * WHO WRITES IT:
+ *   - `JourneyCommands.recordCrisisCard`, for one of the five emergency categories: sets `category` and `at`
+ *     and keeps the `lineIds` of a crisis that is already open (a card of another category takes over:
+ *     the LATEST card names the deck and is the card Talk pins. The spec says "the category that opened the
+ *     crisis", which is the same thing while a crisis has one card; with more than one the deck has to match
+ *     the pinned card, because follow-up lines point at it: "the button on the card", "It's on the card",
+ *     "show them the card");
+ *   - the selector (services), after it returns a plain-voice crisis line while `crisisActive`:
+ *     `stores.session.update((s) => rememberCrisisLine(s, lineId))`;
+ *   - `clearFlag('crisis')` and `answerCrisisFollowUp('answered_ok')` set it to null; `noteAppOpened` keeps it
+ *     while `flags.crisisActiveUntil` is still set and drops it otherwise.
+ * WHO READS IT: the selector (`crisisScopeLineIds`) and Talk (`pinnedCrisisCardId`), both in ../selectors.ts,
+ * and both only while `flags.crisisActiveUntil !== null`.
+ */
+export interface OpenCrisis {
+  /** The category of the latest emergency card recorded in this crisis. */
+  category: EmergencyCategory;
+  /** Clock.now() when that card was recorded. */
+  at: IsoInstant;
+  /** Ids of the plain-voice crisis lines shown since the crisis opened, most recent last (the 'crisis' scope of RECENT_LINE_SCOPES). */
+  lineIds: string[];
+}
+
+/**
  * Facts about this foreground session that are not persisted. Written by `JourneyCommands.noteAppOpened`
  * and by Home (the wake tap).
  */
@@ -46,6 +77,8 @@ export interface SessionInfo {
   nappingUntilTapped: boolean;
   /** The welcome-back screen is still owed for this return (3.5). The returning feature sets it false. */
   welcomeBackPending: boolean;
+  /** See `OpenCrisis`: null when no crisis is open or its category is not known to this process. */
+  openCrisis: OpenCrisis | null;
 }
 
 export interface Stores {

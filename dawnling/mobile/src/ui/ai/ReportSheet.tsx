@@ -1,15 +1,21 @@
 // The report sheet (spec 10.9): four reason chips, the exact explanation of what is sent, [Send report] and
 // [Cancel]. A Talk reply sends "this one reply, and your message before it"; an arrival note or a postcard
 // line has no message before it and says "this one note" (R-NOTE-5).
+//
+// A report never succeeds or fails without a word, and every word is the kit's copy (`ports.copy.ai`): a
+// toast once it was sent; a line in the sheet when it was not, with the published contact address only when
+// there is one (`PUBLISHED.contactAddress`), and never an empty or invented address.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { View } from 'react-native';
 
+import { PUBLISHED } from '@/contracts/constants';
+import { fillSlots } from '@/contracts/copy';
+import type { UiKitCopy } from '@/contracts/copy';
 import { REPORT_REASONS } from '@/contracts/generated/protocol/report';
 import type { ReportReason } from '@/contracts/generated/protocol/report';
 import { usePorts } from '@/contracts/ports/react';
 import { TEST_IDS } from '@/contracts/testIds';
-import type { Id } from '@/contracts/types';
 import type { ReportTarget } from '@/contracts/uiBus';
 
 import { useCloseOverlay } from '../navigation';
@@ -19,35 +25,25 @@ import { Button } from '../primitives/Button';
 import { Chip } from '../primitives/choices';
 import { useTheme } from '../theme/ThemeProvider';
 
-/**
- * What the sheet says after [Send report]. Both are required: a report on the safety-report control must
- * never succeed or fail without a word. The kit's own copy (`UiKitCopy`) has no key for either, so the shell
- * passes them to the overlay host from its copy file.
- */
-export interface ReportMessages {
-  /** Shown as a toast once a report has been accepted. */
-  sent: string;
-  /**
-   * Shown in the sheet whenever nothing was sent (no backend, not signed in, offline, rate limited, rejected,
-   * or an error): the published contact address, as `ReportOutcome` requires. Never an error bubble.
-   */
-  notSent: string;
-}
-
 export interface ReportSheetProps {
   target: ReportTarget;
-  messages: ReportMessages;
 }
 
-/** The line that appears in the sheet when nothing was sent. */
-export const REPORT_NOT_SENT_TEST_ID = `${TEST_IDS.ai.reportSheet}-not-sent`;
+/**
+ * The words for a report that was not sent (`ReportOutcome.ok === false`, whatever the reason, or an error):
+ * with the published contact address when the owner has supplied one, otherwise the wording that names no
+ * address. The `{contact}` string is never shown with its slot empty.
+ */
+export function reportNotSentText(copy: UiKitCopy, contactAddress: string | null): string {
+  return contactAddress !== null ? fillSlots(copy.ai.reportNotSent, { contact: contactAddress }) : copy.ai.reportNotSentNoContact;
+}
 
 /** Which of the two bodies applies: only a Talk reply has "your message before it". */
 export function reportBodyKind(target: Pick<ReportTarget, 'surface'>): 'reply' | 'note' {
   return target.surface === 'talk' ? 'reply' : 'note';
 }
 
-export function ReportSheet({ target, messages }: ReportSheetProps): ReactElement {
+export function ReportSheet({ target }: ReportSheetProps): ReactElement {
   const theme = useTheme();
   const { copy, reports, chat, ui, diagnostics } = usePorts();
   const close = useCloseOverlay();
@@ -75,18 +71,16 @@ export function ReportSheet({ target, messages }: ReportSheetProps): ReactElemen
         setFailed(true);
         return;
       }
-      // `ReportTarget.turnId` is a plain string in the bus contract; the chat store wants the branded id it
-      // handed out. It is the same value (Talk put it there), and an unknown id is a no-op in the store.
       // The report HAS been sent by now: a failure to note that locally must not make the sheet say otherwise.
       if (target.turnId !== null) {
         try {
-          await chat.markReported(target.turnId as Id);
+          await chat.markReported(target.turnId);
         } catch (error) {
           diagnostics.record(error, null);
         }
       }
       close();
-      ui.toast(messages.sent, 'success');
+      ui.toast(copy.ai.reportSent, 'success');
     } catch (error) {
       diagnostics.record(error, null);
       setFailed(true);
@@ -96,8 +90,8 @@ export function ReportSheet({ target, messages }: ReportSheetProps): ReactElemen
   };
 
   return (
-    <Sheet kind="report" title={copy.ai.reportControl} onClose={close}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={copy.ai.reportControl} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+    <Sheet kind="report" title={copy.ai.reportTitle} onClose={close}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={copy.ai.reportTitle} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {REPORT_REASONS.map((option) => (
           <Chip
             key={option}
@@ -111,8 +105,8 @@ export function ReportSheet({ target, messages }: ReportSheetProps): ReactElemen
       </View>
       <AppText>{reportBodyKind(target) === 'reply' ? copy.ai.reportBodyReply : copy.ai.reportBodyNote}</AppText>
       {failed ? (
-        <AppText testID={REPORT_NOT_SENT_TEST_ID} weight="medium" role="status" accessibilityLiveRegion="polite">
-          {messages.notSent}
+        <AppText testID={TEST_IDS.ai.reportNotSent} weight="medium" role="status" accessibilityLiveRegion="polite">
+          {reportNotSentText(copy, PUBLISHED.contactAddress)}
         </AppText>
       ) : null}
       <Button

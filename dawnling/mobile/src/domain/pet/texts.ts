@@ -1,10 +1,12 @@
 // Every user-facing string this module owns, as one flat list.
 //
 // The vignette captions (pet speech shown on Home) and the words of the accessible labels live in
-// ./content/*.json, outside mobile/src/content/, so they are in none of the contracts' CONTENT_LINT_FILE_SETS
-// (11.5). This module cannot run the two lint engines itself: they belong to same-wave modules it may not
-// import. The list below is what a module that may import both (services: content.lint.test.ts) iterates:
-// `lintLanguage` and the output filter (moment 'chat', never 'arrival_note') over every `text`.
+// ./content/*.json. Those files are in the GENERAL set of the contracts' CONTENT_LINT_FILE_SETS
+// (`domain/pet/content/**/*.json`, 11.5) and are judged as CONTENT_FILTER_RUNS says: kind 'caption', moment
+// 'chat', no guardrails. This module cannot run the two lint engines itself: they belong to same-wave modules
+// it may not import. The list below is what the one test that may read every module iterates (services:
+// content.lint.test.ts): `lintLanguage` and the output filter over every `text`.
+// The captions are wire text and carry no slot; `label:petLabel` is a template whose slots are COPY_SLOTS.
 // Pure: no react, react-native or expo import.
 import { SPECIES_ORDER } from '@/contracts/constants';
 

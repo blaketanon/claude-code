@@ -7,40 +7,32 @@
 // bump, a zero included, so the work done and the files touched do not depend on the counts; and only
 // totals are kept, never a per-request record.
 //
+// Which month a count is filed under is the protocol's rule, shared with the device
+// (`isCrisisMonthInWindow`, `CRISIS_MONTH_OTHER`): a month inside the window (12 back, 1 ahead of the
+// server's UTC month) keeps its own total, anything else is pooled, so a client cannot mint totals.
+//
 // The outcome route answers 403 `outcome_disabled` unless OUTCOME_PING_ENABLED is set (gate G9). The
-// protocol defines no outcome payload in v1, so even when enabled it accepts only an empty object and
-// stores nothing.
+// protocol defines no outcome payload in v1 (`OutcomeMetricsRequestSchema` is the strict empty object), so
+// even when enabled it accepts only `{}` and stores nothing.
 import { Hono } from 'hono';
-import { z } from 'zod';
 
 import type { AppEnv } from '../config/context.ts';
 import { apiError, enforceIpLimit, readJsonBody } from '../config/http.ts';
 import type { ClientIpResolver } from '../config/http.ts';
 import { API_PATHS } from '../generated/protocol/common.ts';
 import type { AckResponse } from '../generated/protocol/common.ts';
-import { CrisisMetricsRequestSchema } from '../generated/protocol/metrics.ts';
+import { CRISIS_MONTH_OTHER, CrisisMetricsRequestSchema, isCrisisMonthInWindow, OutcomeMetricsRequestSchema } from '../generated/protocol/metrics.ts';
 import type { CrisisCount } from '../generated/protocol/metrics.ts';
 import { ipRules } from '../limits/ipLimits.ts';
 
 const ACK: AckResponse = { ok: true };
-const OutcomeRequestSchema = z.strictObject({});
-
-/** How far back a count's month may lie before it is filed under `other`, and how far ahead (clock skew). */
-const MONTHS_BACK = 12;
-const MONTHS_AHEAD = 1;
-
-function monthIndex(month: string): number {
-  return Number(month.slice(0, 4)) * 12 + (Number(month.slice(5, 7)) - 1);
-}
 
 /**
- * The aggregate a count is added to: `crisis:{month}:{country}:{group}`. A month outside the plausible
- * window is filed under `other`, so a client cannot create an unbounded number of totals.
+ * The aggregate a count is added to: `crisis:{month}:{country}:{group}`. A month outside the protocol's
+ * window around the server's UTC month is filed under `CRISIS_MONTH_OTHER` of the same country and group.
  */
 export function crisisAggregateName(count: Pick<CrisisCount, 'group' | 'country' | 'month'>, nowMs: number): string {
-  const current = monthIndex(new Date(nowMs).toISOString().slice(0, 7));
-  const index = monthIndex(count.month);
-  const month = index >= current - MONTHS_BACK && index <= current + MONTHS_AHEAD ? count.month : 'other';
+  const month = isCrisisMonthInWindow(count.month, new Date(nowMs).toISOString()) ? count.month : CRISIS_MONTH_OTHER;
   return `crisis:${month}:${count.country}:${count.group}`;
 }
 
@@ -66,7 +58,7 @@ export function metricsRoute(deps: { clientIp: ClientIpResolver }): Hono<AppEnv>
     if (!env.outcomePingEnabled) return apiError(c, 'outcome_disabled');
     const limited = await enforceIpLimit(c, ipRules(env.limits.ip).metrics, deps.clientIp);
     if (limited !== null) return limited;
-    const body = await readJsonBody(c, OutcomeRequestSchema);
+    const body = await readJsonBody(c, OutcomeMetricsRequestSchema);
     if (!body.ok) return apiError(c, 'bad_request');
     return c.json(ACK);
   });

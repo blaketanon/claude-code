@@ -13,9 +13,9 @@ import { filterOffers } from './offers';
 type Rule = EscalationOffer['rule'];
 
 /**
- * The heavy weekly reference the budget is compared with (R-CB-3). With no country (the frozen
- * `DueEscalation` signature carries none) the LOWEST bundled figure is used, so the offer errs towards
- * being shown.
+ * The heavy weekly reference the budget is compared with (R-CB-3): the entry of the user's own country, the
+ * same one `checkGoal` reads. Every product caller passes the country (`DueEscalation`); with none (a rule
+ * test) the LOWEST bundled figure is used, so the offer errs towards being shown.
  */
 export function heavyReferenceGrams(config: TriageConfig, country?: CountryCode): number {
   if (country !== undefined) return config.heavyWeeklyReference[country].grams;
@@ -60,8 +60,9 @@ function offersFor(rule: Rule, risk: EffectiveRisk): OfferId[] {
 }
 
 /**
- * R-ESC-1..3: at most one offer, each rule at most once in 4 weeks (`lastOffered`). `country` picks the
- * heavy weekly reference for R-ESC-2; see `heavyReferenceGrams` for what happens without it.
+ * R-ESC-1..3: at most one offer, each rule at most once in 4 weeks (`lastOffered`). `country`
+ * (`Settings.country`) picks the heavy weekly reference for R-ESC-2; see `heavyReferenceGrams` for what
+ * happens without it. This function IS `journeyRules.escalation` (`DueEscalation`).
  */
 export function escalationFor(
   input: DeriveInput,

@@ -1,11 +1,12 @@
 // The twelve skill cards (spec 11.6): title, body (the normative draft, word for word, at most 90 words) and
 // one button into the matching tool. The bodies are [DRAFT-CLIN] and belong to the safety lint set: the
-// allow-listed lint (`lintSafetyText`, domain-safety) is run over them by the services module.
+// allow-listed lint (`lintSafetyText`, domain-safety) is run over them by the cross-module content lint (contracts/__integration__/content.lint.test.ts).
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { z } from 'zod';
 
+import { COPY_SLOTS, fillSlots, slotsOf } from '@/contracts/copy';
 import { ROUTES, SKILL_CARDS, SKILL_CARD_TARGETS } from '@/contracts/routes';
 import type { SkillCardSlug } from '@/contracts/routes';
 import { readingGrade } from '@/domain/companion';
@@ -132,6 +133,15 @@ describe('skill-card bodies [DRAFT-CLIN]', () => {
       expect(all).not.toMatch(/!|\bshould\b/i);
       expect((all.match(/\{[^{}]*\}/g) ?? []).every((slot) => slot === '{pet}')).toBe(true);
     }
+  });
+
+  it('a card is interface copy: {pet} is a slot of COPY_SLOTS and `fillSlots` puts the companion\'s name there', () => {
+    expect(Object.keys(COPY_SLOTS)).toContain('pet');
+    const withPet = SKILL_CARD_LIST.filter((card) => card.body.some((paragraph) => slotsOf(paragraph).length > 0));
+    expect(withPet.map((card) => card.slug)).toEqual(['whos-in-your-corner']);
+    const filled = withPet[0].body.map((paragraph) => fillSlots(paragraph, { name: 'Sola', pet: 'Sola' })).join(' ');
+    expect(filled).toContain('Sola is company for the in-between moments, never a replacement for people.');
+    expect(slotsOf(filled)).toEqual([]);
   });
 
   it('gate G1: every body is an unsigned draft until the Clinical Safety Owner signs it', () => {

@@ -6,14 +6,16 @@ import {
   SAFETY_TEMPLATE_IDS,
 } from '../../safetyCards';
 import type { BodyCheckContent, PlaceholderKind, ResultCardContent, SafetyTemplateId } from '../../safetyCards';
-import { PET_MOOD_WORDS, SPECIES, STAGE_NAMES, LANTERNS } from '../../constants';
+import { LANTERNS, PALETTE_DAWN_ID, PET_MOOD_WORDS, SPECIES, STAGE_NAMES, WEARABLE_LIMIT, WEARABLE_PLACE } from '../../constants';
+import bundledPlainLines from '../../generated/safety/plain-lines.json';
 import { TEST_REGISTRY } from '../../testing/fixtures';
 import type {
-  CompanionInput, CompanionOutput, DeferredNote, PetMood, PlainLine, Registry, ResourceKind, RiskCategory, SafetyTemplate,
+  CompanionInput, CompanionOutput, DeferredNote, MoodReport, PetMood, PlainLine, Registry, ResourceEntry, ResourceKind, RiskCategory,
+  SafetyFlags, SafetyTemplate,
 } from '../../types';
 import type { Clock } from '../clock';
 import type { Vignette } from '../pet';
-import type { JourneyRules, KeepsakeState, OfferId, PetRules, SelectMoodInput } from '../rules';
+import type { IsPoseStatic, JourneyRules, KeepsakeState, OfferId, PetRules, ResolveResource, SelectMoodInput } from '../rules';
 import type { LineSlots, PlaceholderFallback, Region, SafetyKit, ScreenResult } from '../safety';
 import type {
   AiLineReportInput, AiService, AiStatus, AppStatus, DataService, DiagnosticsService, ExportOutcome, NotificationService, RemoteService,
@@ -484,9 +486,60 @@ const FAKE_BODY_CHECK: BodyCheckContent = {
   clinicalSignOff: null,
 };
 
+/** ZZ is the unknown / international fallback: a country the registry does not hold is treated as ZZ. */
+function fakeFindEntry(registry: Registry, kind: ResourceKind, where: Region): ResourceEntry | null {
+  const entries = (Object.hasOwn(registry.regions, where.country) ? registry.regions[where.country] : (registry.regions.ZZ ?? [])).filter(
+    (entry) => entry.kind === kind
+  );
+  return (
+    entries.find((entry) => where.subRegion !== null && entry.subRegions !== null && entry.subRegions.includes(where.subRegion)) ??
+    entries.find((entry) => entry.subRegions === null) ??
+    null
+  );
+}
+
+/**
+ * `ResolveResource` (10.11) as `ResolvedResource` documents it, written independently of domain-safety so
+ * that `resolveResourceContract` can hold both to the same answers: the NAME for every kind but emergency
+ * (whose text is the number), the crisis line standing in for a missing youth entry, the region's link and
+ * then ZZ's for [Find a helpline] / [Find a service], and the fallback words of the 10.11 table.
+ */
+export const fakeResolveResource: ResolveResource = (kind, context) => {
+  if (kind === 'support_person') {
+    const supporter = context.supporters.find((candidate) => candidate.phone !== null && candidate.phone.trim() !== '') ?? null;
+    if (supporter !== null) return { kind, text: supporter.label, entry: null, supporter, call: supporter.phone, sms: supporter.phone, fallback: null };
+    const fallback: PlaceholderFallback = context.surface === 'sos' ? { type: 'add_person' } : { type: 'hidden' };
+    return { kind, text: FALLBACK_TEXT[kind], entry: null, supporter: null, call: null, sms: null, fallback };
+  }
+  const reachable = (entry: ResourceEntry | null): ResourceEntry | null => (entry !== null && (entry.call !== null || entry.sms !== null) ? entry : null);
+  const entry =
+    reachable(fakeFindEntry(context.registry, kind, context.region)) ??
+    (kind === 'youth' ? reachable(fakeFindEntry(context.registry, 'crisis_line', context.region)) : null);
+  if (entry !== null) {
+    const text = kind === 'emergency' ? (entry.call ?? entry.name) : entry.name;
+    return { kind, text, entry, supporter: null, call: entry.call, sms: entry.sms, fallback: null };
+  }
+  const international: Region = { country: 'ZZ', subRegion: null };
+  const link = (linkKind: 'directory' | 'treatment_finder'): string | null =>
+    fakeFindEntry(context.registry, linkKind, context.region)?.url ?? fakeFindEntry(context.registry, linkKind, international)?.url ?? null;
+  const fallbacks: Record<Exclude<PlaceholderKind, 'support_person'>, PlaceholderFallback> = {
+    emergency: { type: 'dial_local_emergency_text' },
+    crisis_line: { type: 'find_helpline', url: link('directory') },
+    youth: { type: 'find_helpline', url: link('directory') },
+    alcohol_helpline: { type: 'find_service', url: link('treatment_finder') ?? link('directory') },
+    urgent_advice: { type: 'hidden' },
+    violence: { type: 'hidden' },
+  };
+  return { kind, text: FALLBACK_TEXT[kind], entry: null, supporter: null, call: null, sms: null, fallback: fallbacks[kind] };
+};
+
+/** The ids of the bundled shared/safety/plain-lines.json: the fake answers for these and for no other id. */
+const PLAIN_LINE_IDS: ReadonlySet<string> = new Set((bundledPlainLines as readonly { id: string }[]).map((line) => line.id));
+
 /**
  * A safety kit over the fictional test registry. `resolve` follows the 10.11 fallback table so both the
  * "has a number" and the "no such entry" paths can be drawn; `screen` hits nothing until a test says so.
+ * Texts are stand-ins (`[crisis.self_harm]`, `[self_harm.first]`); the rules for what resolves are the real ones.
  */
 export function createFakeSafetyKit(deps: { stores: FakeStores }): FakeSafetyKit {
   let registry: Registry = TEST_REGISTRY;
@@ -507,38 +560,13 @@ export function createFakeSafetyKit(deps: { stores: FakeStores }): FakeSafetyKit
     const settings = deps.stores.settings.get();
     return { country: settings.country, subRegion: settings.subRegion };
   };
-  const findEntry = (kind: ResourceKind, where: Region) => {
-    const entries = registry.regions[where.country].filter((entry) => entry.kind === kind);
-    return (
-      entries.find((entry) => where.subRegion !== null && entry.subRegions !== null && entry.subRegions.includes(where.subRegion)) ??
-      entries.find((entry) => entry.subRegions === null) ??
-      null
-    );
-  };
-  const resolve: SafetyKit['resolve'] = (kind, options = {}) => {
-    const where = options.region ?? region();
-    if (kind === 'support_person') {
-      const supporter = deps.stores.content.get().supporters.find((candidate) => candidate.phone !== null) ?? null;
-      if (supporter !== null) return { kind, text: supporter.label, entry: null, supporter, call: supporter.phone, sms: supporter.phone, fallback: null };
-      const fallback: PlaceholderFallback = options.surface === 'sos' ? { type: 'add_person' } : { type: 'hidden' };
-      return { kind, text: FALLBACK_TEXT[kind], entry: null, supporter: null, call: null, sms: null, fallback };
-    }
-    const entry = findEntry(kind, where);
-    if (entry !== null && (entry.call !== null || entry.sms !== null)) {
-      return { kind, text: entry.call ?? entry.name, entry, supporter: null, call: entry.call, sms: entry.sms, fallback: null };
-    }
-    const directory = findEntry('directory', where)?.url ?? null;
-    const finder = findEntry('treatment_finder', where)?.url ?? directory;
-    const fallbacks: Record<Exclude<PlaceholderKind, 'support_person'>, PlaceholderFallback> = {
-      emergency: { type: 'dial_local_emergency_text' },
-      crisis_line: { type: 'find_helpline', url: directory },
-      youth: { type: 'find_helpline', url: directory },
-      alcohol_helpline: { type: 'find_service', url: finder },
-      urgent_advice: { type: 'hidden' },
-      violence: { type: 'hidden' },
-    };
-    return { kind, text: FALLBACK_TEXT[kind], entry: null, supporter: null, call: null, sms: null, fallback: fallbacks[kind] };
-  };
+  const resolve: SafetyKit['resolve'] = (kind, options = {}) =>
+    fakeResolveResource(kind, {
+      registry,
+      region: options.region ?? region(),
+      supporters: deps.stores.content.get().supporters,
+      surface: options.surface ?? 'card',
+    });
   // "the app will fill it in or remove it" (9.3): a removed slot takes its stray comma and spaces with it.
   const tidy = (text: string): string =>
     text.replace(/\s+([,.!?])/g, '$1').replace(/,\s*([.!?])/g, '$1').replace(/\s{2,}/g, ' ').replace(/^[,\s]+/, '').trim();
@@ -558,14 +586,18 @@ export function createFakeSafetyKit(deps: { stores: FakeStores }): FakeSafetyKit
       outcome.cards.map((id) => fakeResultCard(id, id === 'undisclosed_line' || (id === 'abstinence_only' && outcome.cards.some((other) => other === 'withdrawal' || other === 'urgent_same_day')))),
     bodyCheck: () => FAKE_BODY_CHECK,
     plainLine(lineId): PlainLine | null {
+      // The contract: null for an id plain-lines.json does not hold. The text is a stand-in, the id set is the real one.
+      if (!PLAIN_LINE_IDS.has(lineId)) return null;
       return { id: lineId, version: 1, category: 'generic', role: lineId.endsWith('.first') ? 'first' : 'follow_up', text: `[${lineId}]`, clinicalSignOff: null };
     },
     registry: () => registry,
     region,
     resolve,
-    renderLine(wireText, slots: LineSlots = {}) {
+    renderLine(wireText, slots: LineSlots = {}, options = {}) {
       let text = wireText;
-      for (const kind of Object.keys(PLACEHOLDER_TOKENS) as PlaceholderKind[]) text = text.split(PLACEHOLDER_TOKENS[kind]).join(resolve(kind).text);
+      for (const kind of Object.keys(PLACEHOLDER_TOKENS) as PlaceholderKind[]) {
+        text = text.split(PLACEHOLDER_TOKENS[kind]).join(resolve(kind, { region: options.region }).text);
+      }
       const nickname = deps.stores.settings.get().nickname ?? '';
       const petName = deps.stores.pet.get()?.name ?? '';
       text = text.split(LINE_SLOT_TOKENS.nameSigned).join(nickname).split(LINE_SLOT_TOKENS.name).join(nickname);
@@ -608,14 +640,68 @@ export interface FakePetRules extends PetRules {
   readonly moodInputs: SelectMoodInput[];
 }
 
-/** A stand-in for domain-pet: a fixed mood, the real label format, and a Haven view that copies its inputs. */
+/** A read-the-room cap (4.7): one of the five quiet flags, or today's mood is the lowest. */
+function energyCapped(flags: SafetyFlags, todayMood: MoodReport | null): boolean {
+  return (
+    flags.softLandingUntil !== null || flags.gentleDayUntil !== null || flags.crisisActiveUntil !== null || flags.intoxicatedUntil !== null ||
+    flags.paused || todayMood === 'stormy'
+  );
+}
+
+/**
+ * The static-pose table of `IsPoseStatic` (../rules.ts), written out independently of domain-pet:
+ * `petRulesContract` holds this function and the real rule to the same table.
+ */
+export const fakeIsPoseStatic: IsPoseStatic = ({ mood, flags, todayMood }) => {
+  switch (mood) {
+    case 'proud':
+      return flags.stopPraiseBlocked || energyCapped(flags, todayMood);
+    case 'celebrating':
+    case 'joyful':
+      return energyCapped(flags, todayMood);
+    case 'playful':
+      return todayMood === 'stormy';
+    case 'content':
+    case 'sleepy':
+      return flags.paused;
+    case 'listening':
+    case 'concerned_loving':
+    case 'calm_breathing':
+      return false;
+  }
+};
+
+/** What `buildView` draws of `Pet.wearing`: known wearables, one per place, at most the stage's limit; the Dawn palette rides along. */
+function drawnWearing(wearing: readonly string[], stage: keyof typeof WEARABLE_LIMIT): string[] {
+  const worn: string[] = [];
+  const places = new Set<string>();
+  for (const id of wearing) {
+    if (worn.length >= WEARABLE_LIMIT[stage]) break;
+    // An own key of the table only: 'constructor' or 'toString' is not a wearable.
+    const place = Object.hasOwn(WEARABLE_PLACE, id) ? (WEARABLE_PLACE as Record<string, string>)[id] : undefined;
+    if (place === undefined || places.has(place)) continue;
+    places.add(place);
+    worn.push(id);
+  }
+  return wearing.includes(PALETTE_DAWN_ID) ? [...worn, PALETTE_DAWN_ID] : worn;
+}
+
+/**
+ * A stand-in for domain-pet: a fixed mood, the real static-pose table, the real label format for a pet that
+ * wears nothing, and a Haven view that copies its inputs.
+ *
+ * THE LABEL OF A DRESSED PET DIFFERS FROM THE REAL ONE: domain-pet ends it ", wearing a plain scarf" with
+ * words from its own content (./content/labels.json, general lint set), and this fake has no such words and
+ * does not copy them. What the two agree on is `PetView.wearing` (the ids actually drawn) and the label up to
+ * the mood word (`petRulesContract`). A feature test asserts those, never the whole label of a dressed pet.
+ */
 export function createFakePetRules(): FakePetRules {
   let forced: PetMood | null = null;
   let vignette: Vignette | null = null;
   const moodInputs: SelectMoodInput[] = [];
   return {
     moodInputs,
-    selectVignette: ({ flags }) => (flags.paused || flags.crisisActiveUntil !== null ? null : vignette),
+    selectVignette: ({ flags, nappingUntilTapped }) => (flags.paused || flags.crisisActiveUntil !== null || nappingUntilTapped ? null : vignette),
     setVignette(next) {
       vignette = next;
     },
@@ -624,16 +710,14 @@ export function createFakePetRules(): FakePetRules {
       if (forced !== null) return forced;
       return input.pacerRunning ? 'calm_breathing' : 'content';
     },
-    isPoseStatic: ({ flags, todayMood }) =>
-      flags.stopPraiseBlocked || flags.paused || flags.softLandingUntil !== null || flags.gentleDayUntil !== null ||
-      flags.crisisActiveUntil !== null || flags.intoxicatedUntil !== null || todayMood === 'stormy',
+    isPoseStatic: fakeIsPoseStatic,
     buildView: ({ pet, stage, marks, mood, theme, reducedMotion }) => ({
       species: pet.species,
       stage,
       mood,
       marks,
       seed: pet.seed,
-      wearing: pet.wearing,
+      wearing: drawnWearing(pet.wearing, stage),
       theme,
       reducedMotion,
       a11yLabel: `${pet.name} the ${SPECIES[pet.species].name}, stage ${stage} of 5 (${STAGE_NAMES[stage]}), looking ${PET_MOOD_WORDS[mood]}`,

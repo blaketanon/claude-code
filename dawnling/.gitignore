@@ -15,6 +15,10 @@ server/src/generated/
 # Server file store (DATA_DIR)
 server/data/
 
+# Development registry signing keys (mobile/src/content/safety/tools/sign-registry.mjs). Private keys:
+# never in git, never inside server/ or mobile/.
+.dev-keys/
+
 # Local environment files. Secrets never go in git; .env.example holds none.
 .env
 .env.*
@@ -36,3 +40,6 @@ yarn-debug.*
 yarn-error.*
 *.log
 .DS_Store
+
+# local screenshot harness entries (see tools in the session scratchpad)
+mobile/.harness/

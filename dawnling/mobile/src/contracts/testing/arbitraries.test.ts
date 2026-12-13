@@ -3,14 +3,14 @@ import * as fc from 'fast-check';
 
 import { ABSTINENCE_MODES, BREAK_LENGTHS, DEFAULT_ROLLOVER_HOUR } from '../constants';
 import { EventDraftSchema, JourneyEventsSchema, TriageOutcomeSchema, SafetyAnswersSchema, GoalSchema, HighWaterSchema, findLogIssue } from '../schemas';
-import { addDays, daysBetween, isIsoInstant, isLocalDay } from '../schemas/primitives';
+import { addDays, asIsoInstant, asLocalDay, daysBetween, isIsoInstant, isLocalDay } from '../schemas/primitives';
 import type { GoalMode, JourneyEvent, LocalDay } from '../types';
 import {
   appendDrafts, arbEventLog, arbFlippedPair, arbGeneratedLog, arbGoal, arbHighWater, arbIsoInstant, arbLocalDay, arbLocalDayRange,
-  arbLogWithPrefix, arbSafetyAnswers, arbTriageOutcome, arbTzOffsetMin, buildLog, flipDayReport, triageOutcomeFor,
+  arbLogWithPrefix, arbSafetyAnswers, arbSafetyAnswersAnyPair, arbTriageOutcome, arbTzOffsetMin, buildLog, flipDayReport, triageOutcomeFor,
 } from './arbitraries';
-import type { GeneratedLog } from './arbitraries';
-import { DAY0 } from './fixtures';
+import type { GeneratedLog, LogPlan, PlannedDay } from './arbitraries';
+import { DAY0, GREEN_ANSWERS } from './fixtures';
 import { journeyDayForTests } from './time';
 
 const RUNS = { numRuns: 150 };
@@ -26,7 +26,7 @@ function checkLog(log: GeneratedLog): void {
   const goals: { day: LocalDay; mode: GoalMode }[] = [];
   const pausedDays = new Set<string>();
   let implicitDrank: LocalDay | null = null;
-  let pause: { from: LocalDay; untilDay: LocalDay | null } | null = null;
+  let pause: { from: LocalDay; untilDay: LocalDay | null; until: string | null } | null = null;
   let previousAt = '';
   let latestDay = '' as LocalDay;
 
@@ -42,9 +42,15 @@ function checkLog(log: GeneratedLog): void {
     expect(event.day).toBe(journeyDayForTests(event.at, event.tzOffsetMin, DEFAULT_ROLLOVER_HOUR));
     if (event.day > latestDay) latestDay = event.day;
     const today = latestDay;
-    // A timed pause that has run out counts as paused up to the day before it ended.
-    if (pause !== null && pause.untilDay !== null && event.day > pause.untilDay) {
-      markPaused(pause.from, pause.untilDay);
+    // A timed pause that has run out counts as paused up to the day before it ended. It runs out at its
+    // INSTANT (R-PAUSE-1) and at nothing else. The journey day of an event says nothing about it either way:
+    // after westward travel an event can be stamped at or after `until` and still carry the pause's last
+    // journey day, and an event stamped BEFORE `until` can already carry the journey day `until` falls on
+    // (a pause set at 04:14 runs out at 04:14 seven days later: at 04:07 that morning it is still running,
+    // and [Resume] is still a valid tap). Deciding by the day here once made this checker call a valid
+    // `pause_ended` invalid, about once in a few hundred generated logs.
+    if (pause !== null && pause.until !== null && event.at >= pause.until) {
+      if (pause.untilDay !== null) markPaused(pause.from, pause.untilDay);
       pause = null;
     }
 
@@ -103,12 +109,16 @@ function checkLog(log: GeneratedLog): void {
         expect(pause).toBeNull();
         const untilDay = event.until === null ? null : addDays(journeyDayForTests(event.until, event.tzOffsetMin, DEFAULT_ROLLOVER_HOUR), -1);
         if (event.until !== null) expect(event.until > event.at).toBe(true);
-        pause = { from: event.day, untilDay };
+        pause = { from: event.day, untilDay, until: event.until };
         break;
       }
       case 'pause_ended':
         expect(pause).not.toBeNull();
-        if (pause !== null) markPaused(pause.from, addDays(event.day, -1));
+        if (pause !== null) {
+          // Paused through the day before the resume, and never past the last day the pause itself covers.
+          const dayBefore = addDays(event.day, -1);
+          markPaused(pause.from, pause.untilDay !== null && pause.untilDay < dayBefore ? pause.untilDay : dayBefore);
+        }
         pause = null;
         break;
       case 'lapse_flow':
@@ -137,6 +147,12 @@ function checkLog(log: GeneratedLog): void {
 }
 
 describe('primitive arbitraries', () => {
+  it('the any-pair answers are storable and do reach the pair a screen never produces', () => {
+    const stale = fc.sample(arbSafetyAnswersAnyPair, { numRuns: 400, seed: 7 }).filter((answers) => answers.typicalDayGrams === 'not_asked' && answers.daysPerWeek !== '0');
+    expect(stale.length).toBeGreaterThan(0);
+    fc.assert(fc.property(arbSafetyAnswersAnyPair, (answers) => SafetyAnswersSchema.safeParse(answers).success), RUNS);
+  });
+
   it('produce valid days, instants, offsets, answers, goals, outcomes and high-water marks', () => {
     fc.assert(
       fc.property(arbLocalDay, arbIsoInstant, arbTzOffsetMin, arbSafetyAnswers, arbHighWater, (day, at, offset, answers, hw) => {
@@ -182,6 +198,60 @@ describe('primitive arbitraries', () => {
 describe('generated logs', () => {
   it('every log is valid: schema, seq, time, day status rules, R-STR-9, pauses', () => {
     fc.assert(fc.property(arbGeneratedLog(), checkLog), { numRuns: 300 });
+  });
+
+  // Two plans fast-check found (seeds 1486685879 and -1721325150): [Resume] tapped a few minutes before a timed
+  // pause would have run out by itself, on the journey day its `until` falls on. Both are logs the app can
+  // write; the checker used to end the pause when that day began and then called the `pause_ended` invalid.
+  it('a pause resumed minutes before it would have run out, on the journey day of its `until`, is a valid log (with and without travel)', () => {
+    const onboarding: LogPlan['onboarding'] = {
+      answers: { ...GREEN_ANSWERS, daysPerWeek: '0', typicalDayGrams: 'not_asked' },
+      profile: 'green', goalSeed: 0, stoppingChoice: null, lastDrink: { kind: 'undisclosed' }, firstCheckIn: 'af', startMinute: 0,
+    };
+    const quiet = (gapDays: number, actions: PlannedDay['actions'] = [], newOffsetMin: number | null = null): PlannedDay => ({ gapDays, newOffsetMin, startMinute: 0, actions });
+    const sameZone = buildLog({
+      startDay: asLocalDay('2026-06-01'), tzOffsetMin: 0, onboarding,
+      days: [quiet(0, [{ kind: 'recovery_action', action: 'coping_exercise' }, { kind: 'pause', days: 7 }]), quiet(4), quiet(0), quiet(0, [{ kind: 'resume' }])],
+    });
+    const travelled = buildLog({
+      startDay: asLocalDay('2026-06-01'), tzOffsetMin: 0, onboarding: { ...onboarding, lastDrink: { kind: 'days_ago', days: 1 } },
+      days: [quiet(0, [{ kind: 'pause', days: 30 }]), quiet(0), quiet(0), quiet(7), quiet(0), quiet(18, [{ kind: 'resume' }], 15)],
+    });
+    for (const log of [sameZone, travelled]) {
+      const set = log.events.find((event) => event.type === 'pause_set');
+      const ended = log.events.find((event) => event.type === 'pause_ended');
+      if (set?.type !== 'pause_set' || ended === undefined || set.until === null) throw new Error('the plan must pause and resume');
+      // the case itself: resumed before `until`, on the journey day `until` falls on
+      expect(ended.at < set.until).toBe(true);
+      expect(ended.day).toBe(journeyDayForTests(set.until, ended.tzOffsetMin, DEFAULT_ROLLOVER_HOUR));
+      checkLog(log);
+    }
+    expect(travelled.events[travelled.events.length - 1].tzOffsetMin).toBe(15);
+  });
+
+  it('the checker still refuses a resume after the pause has run out, and a check-in while it runs', () => {
+    const log = buildLog({
+      startDay: asLocalDay('2026-06-01'), tzOffsetMin: 0,
+      onboarding: { answers: GREEN_ANSWERS, profile: 'green', goalSeed: 1, stoppingChoice: null, lastDrink: { kind: 'undisclosed' }, firstCheckIn: 'af', startMinute: 0 },
+      days: [{ gapDays: 0, newOffsetMin: null, startMinute: 0, actions: [{ kind: 'pause', days: 7 }] }],
+    });
+    checkLog(log);
+    const set = log.events[log.events.length - 1];
+    if (set.type !== 'pause_set' || set.until === null) throw new Error('the plan must end with a timed pause');
+    const untilMs = Date.parse(set.until);
+    const minutesAfterUntil = (minutes: number) => ({ at: asIsoInstant(new Date(untilMs + minutes * 60_000).toISOString()), tzOffsetMin: 0 });
+    const later = { ...log.end, now: minutesAfterUntil(5).at };
+    const endedLate = appendDrafts(log.events, [EventDraftSchema.parse({ type: 'pause_ended' })], minutesAfterUntil(1));
+    expect(() => checkLog({ ...log, events: endedLate, end: later })).toThrow();
+    const checkInDraft = EventDraftSchema.parse({ type: 'check_in', forDay: set.day, mood: null, craving: null, noteId: null });
+    const duringPause = appendDrafts(log.events, [checkInDraft], { at: asIsoInstant(new Date(Date.parse(set.at) + 60_000).toISOString()), tzOffsetMin: 0 });
+    expect(() => checkLog({ ...log, events: duringPause, end: later })).toThrow();
+    // one minute before it runs out the resume is fine, and so is a check-in at the instant it has run out
+    const endedInTime = appendDrafts(log.events, [EventDraftSchema.parse({ type: 'pause_ended' })], minutesAfterUntil(-1));
+    expect(() => checkLog({ ...log, events: endedInTime, end: later })).not.toThrow();
+    const afterDay = journeyDayForTests(minutesAfterUntil(0).at, 0, DEFAULT_ROLLOVER_HOUR);
+    const afterIt = appendDrafts(log.events, [EventDraftSchema.parse({ type: 'check_in', forDay: afterDay, mood: null, craving: null, noteId: null })], minutesAfterUntil(0));
+    expect(() => checkLog({ ...log, events: afterIt, end: later })).not.toThrow();
   });
 
   it('stays valid with travel between time zones (I-TZ inputs)', () => {

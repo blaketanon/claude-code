@@ -1,9 +1,10 @@
-// The mood engine: every rule of spec 8.8 by number, the read-the-room caps of 4.7, the static-pose rule,
+// The mood engine: every rule of spec 8.8 by number, the read-the-room caps of 4.7, the static-pose rule
+// (per mood: the contracts' STATIC_POSE_RULE, checked by the shared `petRulesContract` suite at the end),
 // and the closed set (I-CLOSED). Test names carry the rule ids they cover.
 import * as fc from 'fast-check';
 
 import { DEFAULT_QUIET_HOURS, PET_MOODS, PET_MOOD_WORDS } from '@/contracts/constants';
-import { createFakePetRules } from '@/contracts/ports/fakes';
+import { petRulesContract } from '@/contracts/ports/__contract__';
 import type { ActiveFlow, MoodTrigger, SelectMoodInput } from '@/contracts/ports/rules';
 import { asIsoInstant, asLocalDay } from '@/contracts/schemas/primitives';
 import { arbCraving, arbMood } from '@/contracts/testing/arbitraries';
@@ -371,7 +372,7 @@ describe('4.7 read-the-room caps', () => {
                 const mood = selectMood(input({ todayMood: 'stormy', flags, activeFlow, lastEvent, userTouched, idleSeconds, localTime }));
                 expect({ activeFlow, lastEvent, userTouched, lively: ['celebrating', 'joyful', 'playful'].includes(mood) }).toEqual({ activeFlow, lastEvent, userTouched, lively: false });
                 // ...and when it is proud, it is the static proud.
-                if (mood === 'proud') expect(isPoseStaticForMood({ mood, flags: { ...NO_FLAGS, ...flags }, todayMood: 'stormy' })).toBe(true);
+                if (mood === 'proud') expect(isPoseStatic({ mood, flags: { ...NO_FLAGS, ...flags }, todayMood: 'stormy' })).toBe(true);
                 cases += 1;
               }
             }
@@ -381,7 +382,7 @@ describe('4.7 read-the-room caps', () => {
     }
     expect(cases).toBe(7 * 7 * 9 * 2 * 2 * 2);
     expect(selectMood(input({ todayMood: 'stormy', lastEvent: 'recovery_action_done' }))).toBe('proud');
-    expect(isPoseStatic({ flags: NO_FLAGS, todayMood: 'stormy' })).toBe(true);
+    expect(isPoseStatic({ mood: 'proud', flags: NO_FLAGS, todayMood: 'stormy' })).toBe(true);
     // A held ceremony falls through to the quieter rules.
     expect(selectMood(input({ todayMood: 'stormy', lastEvent: 'stretch_ceremony_peak', localTime: '23:00' }))).toBe('sleepy');
   });
@@ -404,7 +405,7 @@ describe('4.7 read-the-room caps', () => {
     expect(selectMood(input({ userTouched: true, flags: { gentleDayUntil: LATER, intoxicatedUntil: LATER } }))).toBe('playful');
     expect(selectMood(input({ userTouched: true, flags: { crisisActiveUntil: LATER }, activeFlow: 'talk' }))).toBe('playful');
     // User-started play is not one of the poses a quiet flag makes static (4.7 names `proud` only).
-    for (const quiet of QUIET_FLAGS) expect(isPoseStaticForMood({ mood: 'playful', flags: { ...NO_FLAGS, ...quiet.flags }, todayMood: 'okay' })).toBe(false);
+    for (const quiet of QUIET_FLAGS) expect(isPoseStatic({ mood: 'playful', flags: { ...NO_FLAGS, ...quiet.flags }, todayMood: 'okay' })).toBe(false);
   });
 
   it('4.7: automatic playful (a Bond level-up) is disabled in SOS', () => {
@@ -414,8 +415,8 @@ describe('4.7 read-the-room caps', () => {
 
   it('R-SL-5: a recovery action still earns a static proud during a soft landing', () => {
     expect(selectMood(input({ flags: SOFT_LANDING.flags, lastEvent: 'recovery_action_done' }))).toBe('proud');
-    expect(isPoseStatic({ flags: SOFT_LANDING.flags, todayMood: null })).toBe(true);
-    expect(isPoseStaticForMood({ mood: 'proud', flags: SOFT_LANDING.flags, todayMood: null })).toBe(true);
+    expect(isPoseStatic({ mood: 'proud', flags: SOFT_LANDING.flags, todayMood: null })).toBe(true);
+    expect(petRules.isPoseStatic({ mood: 'proud', flags: SOFT_LANDING.flags, todayMood: null })).toBe(true);
   });
 
   it('R-PAUSE-3: Home while paused is a static content pose, or sleepy in quiet hours, whatever else is true', () => {
@@ -428,15 +429,18 @@ describe('4.7 read-the-room caps', () => {
         }
       }
     }
-    expect(isPoseStatic({ flags: PAUSED.flags, todayMood: null })).toBe(true);
-    // Both poses Home can show while paused are static.
-    expect(isPoseStaticForMood({ mood: 'content', flags: PAUSED.flags, todayMood: null })).toBe(true);
-    expect(isPoseStaticForMood({ mood: 'sleepy', flags: PAUSED.flags, todayMood: null })).toBe(true);
+    // Both poses Home can show while paused are static, and so is a `proud` earned during the pause.
+    expect(isPoseStatic({ mood: 'content', flags: PAUSED.flags, todayMood: null })).toBe(true);
+    expect(isPoseStatic({ mood: 'sleepy', flags: PAUSED.flags, todayMood: null })).toBe(true);
+    expect(isPoseStatic({ mood: 'proud', flags: PAUSED.flags, todayMood: null })).toBe(true);
+    // Not paused: the same two poses move.
+    expect(isPoseStatic({ mood: 'content', flags: NO_FLAGS, todayMood: null })).toBe(false);
+    expect(isPoseStatic({ mood: 'sleepy', flags: NO_FLAGS, todayMood: null })).toBe(false);
   });
 
   it('R-PAUSE-2: SOS works as always while paused (the pacer still gives calm_breathing, and it still breathes)', () => {
     expect(selectMood(input({ flags: PAUSED.flags, activeFlow: 'sos', pacerRunning: true }))).toBe('calm_breathing');
-    expect(isPoseStaticForMood({ mood: 'calm_breathing', flags: PAUSED.flags, todayMood: null })).toBe(false);
+    expect(isPoseStatic({ mood: 'calm_breathing', flags: PAUSED.flags, todayMood: null })).toBe(false);
     expect(selectMood(input({ flags: PAUSED.flags, activeFlow: 'talk', inputFocused: true }))).toBe('listening');
   });
 });
@@ -465,16 +469,17 @@ describe('R-REACT-1 / R-REACT-4: no praise for a stop', () => {
   });
 
   it('R-REACT-1: while stopPraiseBlocked the pose is static, so the check-in reaction is a static proud for either answer', () => {
-    expect(isPoseStatic({ flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null })).toBe(true);
-    expect(isPoseStatic({ flags: { ...NO_FLAGS, stopPraiseBlocked: true }, todayMood: 'glowing' })).toBe(true);
     const reaction = selectMood(input({ flags: RED_TIER_QUIET_WINDOW.flags, lastEvent: 'disclosure_done', activeFlow: 'check_in' }));
     expect(reaction).toBe('proud');
-    expect(isPoseStaticForMood({ mood: reaction, flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null })).toBe(true);
-    expect(isPoseStaticForMood({ mood: 'proud', flags: { ...NO_FLAGS, stopPraiseBlocked: true }, todayMood: 'glowing' })).toBe(true);
+    // The caller asks about the mood it is about to draw (`CheckInReaction.pose === 'static_proud'` is 'proud').
+    expect(isPoseStatic({ mood: reaction, flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null })).toBe(true);
+    expect(isPoseStatic({ mood: 'proud', flags: { ...NO_FLAGS, stopPraiseBlocked: true }, todayMood: 'glowing' })).toBe(true);
+    // Without the flag (and with no cap) the same reaction moves.
+    expect(isPoseStatic({ mood: 'proud', flags: NO_FLAGS, todayMood: 'glowing' })).toBe(false);
   });
 });
 
-describe('isPoseStaticForMood: the static rule narrowed to the mood being drawn (4.7, R-REACT-1, R-PAUSE-3)', () => {
+describe('isPoseStatic: the static rule is asked for the mood being drawn (4.7, R-REACT-1, R-PAUSE-3)', () => {
   const BLOCKED: SafetyFlags = { ...NO_FLAGS, stopPraiseBlocked: true };
   const flagsFrom = (bits: number): SafetyFlags => ({
     ...NO_FLAGS,
@@ -486,13 +491,17 @@ describe('isPoseStaticForMood: the static rule narrowed to the mood being drawn 
     stopPraiseBlocked: (bits & 32) !== 0,
   });
 
+  it('petRules.isPoseStatic is this rule, and isPoseStaticForMood is the same function under its wave-1 name', () => {
+    expect(petRules.isPoseStatic).toBe(isPoseStatic);
+    expect(isPoseStaticForMood).toBe(isPoseStatic);
+  });
+
   it('R-REACT-1 seam: stopPraiseBlocked alone makes only proud static; content still bobs and the SOS pacer still breathes', () => {
-    // The contract function says "static" for these flags whatever is drawn...
-    expect(petRules.isPoseStatic({ flags: BLOCKED, todayMood: 'glowing' })).toBe(true);
-    // ...the mood-aware rule says it for `proud` and for nothing else.
+    // What `ports.pet.isPoseStatic` answers for a withdrawal-risk user (and for everyone in tracking or
+    // getting-ready mode): static for `proud` and for nothing else.
     for (const mood of PET_MOODS) {
-      expect({ mood, still: isPoseStaticForMood({ mood, flags: BLOCKED, todayMood: 'glowing' }) }).toEqual({ mood, still: mood === 'proud' });
-      expect({ mood, still: isPoseStaticForMood({ mood, flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null }) }).toEqual({ mood, still: mood === 'proud' });
+      expect({ mood, still: petRules.isPoseStatic({ mood, flags: BLOCKED, todayMood: 'glowing' }) }).toEqual({ mood, still: mood === 'proud' });
+      expect({ mood, still: petRules.isPoseStatic({ mood, flags: RED_TIER_QUIET_WINDOW.flags, todayMood: null }) }).toEqual({ mood, still: mood === 'proud' });
     }
     // A withdrawal-risk user opens SOS: the pacer runs, the pet breathes with it, and the view is not frozen.
     const sos = input({ flags: BLOCKED, activeFlow: 'sos', pacerRunning: true });
@@ -500,26 +509,26 @@ describe('isPoseStaticForMood: the static rule narrowed to the mood being drawn 
     expect(mood).toBe('calm_breathing');
     const view = petRules.buildView({
       pet: { species: 'lullmere', name: 'Sola', seed: 7, wearing: [] }, stage: 2, marks: 1, mood, theme: 'dark',
-      reducedMotion: isPoseStaticForMood({ mood, flags: sos.flags, todayMood: sos.todayMood }),
+      reducedMotion: petRules.isPoseStatic({ mood, flags: sos.flags, todayMood: sos.todayMood }),
     });
     expect(view.reducedMotion).toBe(false);
     // The same user on Home: `content`, moving.
     const home = selectMood(input({ flags: BLOCKED }));
     expect(home).toBe('content');
-    expect(isPoseStaticForMood({ mood: home, flags: BLOCKED, todayMood: null })).toBe(false);
+    expect(petRules.isPoseStatic({ mood: home, flags: BLOCKED, todayMood: null })).toBe(false);
   });
 
   it('4.7: under each quiet flag and on a stormy day proud is static; calm_breathing, listening and concerned_loving never are', () => {
     for (let bits = 0; bits < 64; bits += 1) {
       for (const todayMood of MOODS) {
         const flags = flagsFrom(bits);
-        const contract = petRules.isPoseStatic({ flags, todayMood });
-        // For `proud` the two rules are the same rule.
-        expect(isPoseStaticForMood({ mood: 'proud', flags, todayMood })).toBe(contract);
-        for (const mood of ['calm_breathing', 'listening', 'concerned_loving'] as const) expect(isPoseStaticForMood({ mood, flags, todayMood })).toBe(false);
-        // Never wider than the contract's rule: whatever it holds still, `isPoseStatic` holds still too.
+        // `proud` is the widest row of the table: a cap or `stopPraiseBlocked`.
+        const proud = isPoseStatic({ mood: 'proud', flags, todayMood });
+        expect(proud).toBe(flags.stopPraiseBlocked || energyCapped(flags, todayMood));
+        for (const mood of ['calm_breathing', 'listening', 'concerned_loving'] as const) expect(isPoseStatic({ mood, flags, todayMood })).toBe(false);
+        // No mood is ever held still where `proud` would move: nothing is stiller than a static proud.
         for (const mood of PET_MOODS) {
-          if (isPoseStaticForMood({ mood, flags, todayMood })) expect({ mood, bits, todayMood, contract }).toEqual({ mood, bits, todayMood, contract: true });
+          if (isPoseStatic({ mood, flags, todayMood })) expect({ mood, bits, todayMood, proud }).toEqual({ mood, bits, todayMood, proud: true });
         }
       }
     }
@@ -530,15 +539,15 @@ describe('isPoseStaticForMood: the static rule narrowed to the mood being drawn 
       for (const todayMood of MOODS) {
         const flags = flagsFrom(bits);
         const capped = energyCapped(flags, todayMood);
-        expect(isPoseStaticForMood({ mood: 'celebrating', flags, todayMood })).toBe(capped);
-        expect(isPoseStaticForMood({ mood: 'joyful', flags, todayMood })).toBe(capped);
-        expect(isPoseStaticForMood({ mood: 'playful', flags, todayMood })).toBe(todayMood === 'stormy');
-        expect(isPoseStaticForMood({ mood: 'content', flags, todayMood })).toBe(flags.paused);
-        expect(isPoseStaticForMood({ mood: 'sleepy', flags, todayMood })).toBe(flags.paused);
+        expect(isPoseStatic({ mood: 'celebrating', flags, todayMood })).toBe(capped);
+        expect(isPoseStatic({ mood: 'joyful', flags, todayMood })).toBe(capped);
+        expect(isPoseStatic({ mood: 'playful', flags, todayMood })).toBe(todayMood === 'stormy');
+        expect(isPoseStatic({ mood: 'content', flags, todayMood })).toBe(flags.paused);
+        expect(isPoseStatic({ mood: 'sleepy', flags, todayMood })).toBe(flags.paused);
       }
     }
-    expect(isPoseStaticForMood({ mood: 'joyful', flags: NO_FLAGS, todayMood: 'cloudy' })).toBe(false);
-    expect(isPoseStaticForMood({ mood: 'content', flags: { ...NO_FLAGS, softLandingUntil: LATER }, todayMood: 'stormy' })).toBe(false);
+    expect(isPoseStatic({ mood: 'joyful', flags: NO_FLAGS, todayMood: 'cloudy' })).toBe(false);
+    expect(isPoseStatic({ mood: 'content', flags: { ...NO_FLAGS, softLandingUntil: LATER }, todayMood: 'stormy' })).toBe(false);
   });
 
   it('with selectMood: whatever mood is chosen, a lively pose is never left moving under a cap, and nothing calm is ever frozen by a flag', () => {
@@ -555,7 +564,7 @@ describe('isPoseStaticForMood: the static rule narrowed to the mood being drawn 
                 inputFocused: (switches & 8) !== 0, localTime: (switches & 16) !== 0 ? '23:30' : '13:00', idleSeconds: 60,
               });
               const mood = selectMood(chosen);
-              const still = isPoseStaticForMood({ mood, flags, todayMood });
+              const still = isPoseStatic({ mood, flags, todayMood });
               const capped = energyCapped(flags, todayMood);
               if (capped && (mood === 'celebrating' || mood === 'joyful')) throw new Error(`${mood} chosen under a cap`);
               // Under a cap the only lively pose left is play the user started, on a day that is not the lowest.
@@ -573,35 +582,22 @@ describe('isPoseStaticForMood: the static rule narrowed to the mood being drawn 
   });
 });
 
-describe('isPoseStatic', () => {
-  it('is false with no cap and true for each quiet flag, the lowest mood and stopPraiseBlocked', () => {
-    expect(isPoseStatic({ flags: NO_FLAGS, todayMood: null })).toBe(false);
-    expect(isPoseStatic({ flags: NO_FLAGS, todayMood: 'cloudy' })).toBe(false);
-    expect(isPoseStatic({ flags: NO_FLAGS, todayMood: 'glowing' })).toBe(false);
+describe('the caps behind the static rule', () => {
+  it('with no cap no mood is static; each quiet flag and the lowest mood is a cap, and proud is static under each', () => {
+    for (const todayMood of [null, 'cloudy', 'okay', 'bright', 'glowing'] as const) {
+      for (const mood of PET_MOODS) expect({ mood, todayMood, still: isPoseStatic({ mood, flags: NO_FLAGS, todayMood }) }).toEqual({ mood, todayMood, still: false });
+    }
     for (const quiet of QUIET_FLAGS) {
       expect(quietFlagActive({ ...NO_FLAGS, ...quiet.flags })).toBe(true);
       expect(energyCapped({ ...NO_FLAGS, ...quiet.flags }, 'bright')).toBe(true);
-      expect(isPoseStatic({ flags: { ...NO_FLAGS, ...quiet.flags }, todayMood: 'bright' })).toBe(true);
+      expect(isPoseStatic({ mood: 'proud', flags: { ...NO_FLAGS, ...quiet.flags }, todayMood: 'bright' })).toBe(true);
     }
     expect(quietFlagActive(NO_FLAGS)).toBe(false);
-  });
-
-  it('agrees with the contract fake on every combination (what feature tests were written against)', () => {
-    const fake = createFakePetRules();
-    for (let bits = 0; bits < 64; bits += 1) {
-      for (const todayMood of MOODS) {
-        const flags: SafetyFlags = {
-          ...NO_FLAGS,
-          softLandingUntil: (bits & 1) !== 0 ? LATER : null,
-          gentleDayUntil: (bits & 2) !== 0 ? LATER : null,
-          crisisActiveUntil: (bits & 4) !== 0 ? LATER : null,
-          intoxicatedUntil: (bits & 8) !== 0 ? LATER : null,
-          paused: (bits & 16) !== 0,
-          stopPraiseBlocked: (bits & 32) !== 0,
-        };
-        expect(petRules.isPoseStatic({ flags, todayMood })).toBe(fake.isPoseStatic({ flags, todayMood }));
-      }
-    }
+    expect(energyCapped(NO_FLAGS, 'stormy')).toBe(true);
+    expect(energyCapped(NO_FLAGS, 'cloudy')).toBe(false);
+    // `stopPraiseBlocked` is not a cap: it stills `proud` and leaves the energy of everything else alone.
+    expect(energyCapped({ ...NO_FLAGS, stopPraiseBlocked: true }, 'glowing')).toBe(false);
+    expect(isPoseStatic({ mood: 'proud', flags: { ...NO_FLAGS, stopPraiseBlocked: true }, todayMood: 'glowing' })).toBe(true);
   });
 
   it('a pose the caps disallow is never offered to an automatic source', () => {
@@ -614,3 +610,8 @@ describe('isPoseStatic', () => {
     expect(automaticPoseAllowed('content', { ...NO_FLAGS, crisisActiveUntil: LATER }, 'stormy')).toBe(true);
   });
 });
+
+// The shared suite of the contracts: every mood x 64 flag sets x 6 moods of the day against STATIC_POSE_RULE,
+// what `buildView` reports as worn (one item per place, the stage limit, the Dawn palette beside them), and
+// the three states in which `selectVignette` gives nothing. The contract fake passes the same suite.
+petRulesContract('domain-pet', { create: () => petRules });

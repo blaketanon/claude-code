@@ -15,7 +15,8 @@ import { journeyDay, timeBucket } from '../time';
 import { derive } from './derive';
 import { dueEvents } from './dueEvents';
 import {
-  breakSummary, checkInQuestion, confirmableRange, directBondGrant, lapseContext, logRisk, onPlan, suspectEvents, wayBack, weekSummary,
+  breakSummary, checkInQuestion, confirmableRange, directBondGrant, lapseContext, logDerivedCounters, logRisk, onPlan, suspectEvents, wayBack,
+  weekSummary,
 } from './questions';
 
 export const journeyRules: JourneyRules = {
@@ -31,17 +32,14 @@ export const journeyRules: JourneyRules = {
   onPlan,
   checkGoal,
   filterOffers,
-  // The frozen `DueEscalation` signature carries no country, so through this member R-ESC-2 can only compare
-  // the budget with the LOWEST bundled reference (it errs towards offering, never towards silence). That
-  // over-offers for a plan between that figure and the user's own country reference. The weekly reflection
-  // must therefore call `escalationFor(input, lastOffered, settings.country)` (exported below), which is exact.
-  escalation: (input, lastOffered) => escalationFor(input, lastOffered),
+  escalation: escalationFor,
   keepsakes: foldKeepsakes,
   breakSummary,
   wayBack,
   lapseContext,
   confirmableRange,
   suspectEvents,
+  logDerivedCounters,
 };
 
 export { escalationFor, heavyReferenceGrams } from '../goals/escalation';

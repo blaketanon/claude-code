@@ -151,6 +151,8 @@ export function buildPetDrawing(view: PetView, options: PetDrawingOptions = {}):
  * A square viewBox that frames the creature itself instead of the whole 200 x 200 canvas: for small sizes
  * (a list row, the chooser's five stage silhouettes), where a hatchling at stage scale 0.62 would otherwise be
  * a quarter of the picture. The ground shadow is kept in frame. Returns the `viewBox` attribute.
+ * This is the frame of `PetRendererProps.framing: 'portrait'` (contracts, ports/pet.ts): the renderer passes
+ * `drawing.bounds` and changes nothing else.
  */
 export function portraitViewBox(bounds: Box, padding = 8): string {
   const side = Math.min(PET_CANVAS.viewBox, Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) + padding * 2);

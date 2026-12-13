@@ -3,7 +3,7 @@
 // event; the overlay host in mobile/src/ui listens and draws it below the ScreenFrame header, so the Help
 // button is never covered. No React Native import: this file is plain TypeScript.
 import type { ReportSurface } from './generated/protocol/report';
-import type { EventOf } from './types';
+import type { EventOf, Id } from './types';
 
 export type Unsubscribe = () => void;
 
@@ -24,8 +24,8 @@ export interface ReportTarget {
   cardIds: string[];
   /** Talk only: "your message before it". null for an arrival note or postcard line. */
   userText: string | null;
-  /** Talk only: the id of the companion turn, so it can be marked as reported. */
-  turnId: string | null;
+  /** Talk only: the id of the companion turn (`ChatTurn.id`), so it can be marked as reported with `ChatStore.markReported`. */
+  turnId: Id | null;
 }
 
 export interface ConfirmRequest {
@@ -58,7 +58,12 @@ export const OVERLAY_KINDS: readonly OverlayKind[] = ['help', 'report', 'confirm
 
 export type UiEvent =
   | { type: 'overlay/open'; overlay: OverlayRequest }
-  /** Closes the named kind, or the top overlay when `kind` is omitted. */
+  /**
+   * Closes every open overlay of the named kind, or ONLY the top overlay when `kind` is omitted. The stack
+   * rule, shared by the bus and the overlay host: opening a kind that is already open replaces it (each
+   * confirmation is its own overlay); the last one opened is on top. A confirmation removed by a close is
+   * answered "no"; a confirmation that a kind-less close does not reach stays pending.
+   */
   | { type: 'overlay/close'; kind?: OverlayKind }
   /** The answer to a `confirm` overlay. Emitted by the overlay host. */
   | { type: 'overlay/result'; id: string; confirmed: boolean }
@@ -79,7 +84,11 @@ export interface UiBus {
   openReachPerson(): void;
   openSafetyCards(cardIds: readonly string[], layer: EventOf<'crisis_card_shown'>['layer']): void;
   closeOverlay(kind?: OverlayKind): void;
-  /** Opens a confirmation and resolves with the answer. Resolves false when the overlay is closed without one. */
+  /**
+   * Opens a confirmation and resolves with the answer. Resolves false when THIS confirmation is closed
+   * without one: by `closeOverlay('confirm')`, or by a kind-less close while it is the top overlay. A
+   * kind-less close that removes something above it (Help opened over a pending confirmation) leaves it open.
+   */
   confirm(request: ConfirmRequest): Promise<boolean>;
   toast(message: string, tone?: 'neutral' | 'success'): void;
   announce(message: string, politeness?: 'polite' | 'assertive'): void;
@@ -90,10 +99,35 @@ export function createUiBus(): UiBus {
   const typed = new Map<UiEventType, Set<(event: UiEvent) => void>>();
   const any = new Set<(event: UiEvent) => void>();
   let nextConfirmId = 1;
+  /** What is open, bottom to top, by the stack rule on `overlay/close`: `id` is set for a confirmation. */
+  let open: { kind: OverlayKind; id: string | null }[] = [];
+  /** Confirmations whose `confirm()` promise is still waiting, by id. */
+  const waiting = new Map<string, (confirmed: boolean) => void>();
+
+  /** Applies an event to the stack and returns the ids of the confirmations it closed without an answer. */
+  const track = (event: UiEvent): string[] => {
+    if (event.type === 'overlay/open') {
+      const { overlay } = event;
+      const id = overlay.kind === 'confirm' ? overlay.id : null;
+      open = [...open.filter((entry) => (id === null ? entry.kind !== overlay.kind : entry.id !== id)), { kind: overlay.kind, id }];
+      return [];
+    }
+    if (event.type === 'overlay/result') {
+      open = open.filter((entry) => entry.id !== event.id);
+      return [];
+    }
+    if (event.type !== 'overlay/close') return [];
+    const closed = event.kind === undefined ? open.slice(-1) : open.filter((entry) => entry.kind === event.kind);
+    open = open.filter((entry) => !closed.includes(entry));
+    return closed.flatMap((entry) => (entry.id === null ? [] : [entry.id]));
+  };
 
   const emit = (event: UiEvent): void => {
+    const unanswered = track(event);
     for (const handler of [...(typed.get(event.type) ?? [])]) handler(event);
     for (const handler of [...any]) handler(event);
+    // After the handlers, so an overlay host that answers its own confirmations with `overlay/result` wins.
+    for (const id of unanswered) waiting.get(id)?.(false);
   };
   const on = <T extends UiEventType>(type: T, handler: (event: UiEventOf<T>) => void): Unsubscribe => {
     const wrapped = handler as (event: UiEvent) => void;
@@ -123,21 +157,16 @@ export function createUiBus(): UiBus {
       const id = `confirm-${nextConfirmId}`;
       nextConfirmId += 1;
       return new Promise<boolean>((resolve) => {
-        const stop: Unsubscribe[] = [];
         const finish = (confirmed: boolean): void => {
-          for (const unsubscribe of stop) unsubscribe();
+          if (!waiting.has(id)) return;
+          waiting.delete(id);
+          stop();
           resolve(confirmed);
         };
-        stop.push(
-          on('overlay/result', (event) => {
-            if (event.id === id) finish(event.confirmed);
-          })
-        );
-        stop.push(
-          on('overlay/close', (event) => {
-            if (event.kind === undefined || event.kind === 'confirm') finish(false);
-          })
-        );
+        const stop = on('overlay/result', (event) => {
+          if (event.id === id) finish(event.confirmed);
+        });
+        waiting.set(id, finish);
         emit({ type: 'overlay/open', overlay: { kind: 'confirm', id, ...request } });
       });
     },

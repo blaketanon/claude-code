@@ -1,14 +1,18 @@
 // `buildView` and the generated accessible label (spec 4.1 "Accessibility").
-import { PET_MOODS, PET_MOOD_WORDS, SPECIES, SPECIES_ORDER, STAGE_NAMES, STAGES, WEARABLE_LIMIT } from '@/contracts/constants';
+import {
+  PALETTE_DAWN_ID, PET_MOODS, PET_MOOD_WORDS, SPECIES, SPECIES_ORDER, STAGE_NAMES, STAGES, UNLOCK_LIST, WEARABLE_LIMIT, WEARABLE_PLACE,
+} from '@/contracts/constants';
+import { COPY_SLOTS, slotsOf } from '@/contracts/copy';
 import { createFakePetRules } from '@/contracts/ports/fakes';
 import { FIXTURE_PET } from '@/contracts/testing/fixtures';
 import type { PetMood, SpeciesId, Stage } from '@/contracts/types';
 
 import labels from '../content/labels.json';
 import { buildPetDrawing } from '../drawing';
+import * as petModule from '../index';
 import { petRules } from '../index';
 import { petLabel, podLabel, wearableLabel } from '../view';
-import { isWearableId, WEARABLE_IDS, WEARABLE_SLOT } from '../wardrobe';
+import { isWearableId, WEARABLE_IDS, WEARABLE_SLOT, wearsDawnPalette, wornItems } from '../wardrobe';
 
 const pet = (species: SpeciesId, wearing: string[] = [], name = SPECIES[species].defaultPetName): { species: SpeciesId; name: string; seed: number; wearing: string[] } => ({
   species, name, seed: 123456789, wearing,
@@ -74,19 +78,19 @@ describe('buildView and the accessible label', () => {
     );
   });
 
-  it('4.9, and one rule beyond it: `wearing` in the view is what is actually worn (stage limit, then one item per place), and the label names only that', () => {
+  it('4.9 and WEARABLE_PLACE: `wearing` in the view is what is actually worn (stage limit, then one item per place), and the label names only that', () => {
     const built = (stage: Stage, wearing: string[]): { wearing: string[]; label: string } => {
       const view = petRules.buildView({ pet: pet('cairnlet', wearing), stage, marks: 0, mood: 'content', theme: 'light', reducedMotion: true });
       return { wearing: view.wearing, label: view.a11yLabel.split('looking content')[1] };
     };
     // The stage limit of 4.9: none, one, one, two, two.
     expect(STAGES.map((stage) => built(stage, ['scarf_teal', 'knitted_hat', 'carried_object']).wearing.length)).toEqual([0, 1, 1, 2, 2]);
-    // Beyond 4.9: two items for the same place are not both worn; the first chosen stays, and the label says so.
+    // One item per place (the contracts' rule): two items for the same place are not both worn; the first chosen stays, and the label says so.
     expect(built(4, ['scarf_teal', 'scarf_plum'])).toEqual({ wearing: ['scarf_teal'], label: ', wearing a plain scarf' });
     expect(built(5, ['leaf_cap', 'knitted_hat'])).toEqual({ wearing: ['leaf_cap'], label: ', wearing a leaf cap' });
     expect(built(5, ['scarf_plum', 'scarf_sun', 'knitted_hat'])).toEqual({ wearing: ['scarf_plum', 'knitted_hat'], label: ', wearing a plum scarf and a knitted hat' });
-    // The places are data a wardrobe screen can read: every wearable has exactly one.
-    expect(WEARABLE_SLOT).toEqual({ scarf_teal: 'neck', scarf_plum: 'neck', scarf_sun: 'neck', leaf_cap: 'head', knitted_hat: 'head', carried_object: 'hand' });
+    // The places are the contracts' table, which a wardrobe screen reads: every wearable has exactly one.
+    expect(WEARABLE_PLACE).toEqual({ scarf_teal: 'neck', scarf_plum: 'neck', scarf_sun: 'neck', leaf_cap: 'head', knitted_hat: 'head', carried_object: 'hand' });
     // Nothing the view lists is ever undrawn, and nothing drawn is unlisted.
     for (const species of SPECIES_ORDER) {
       for (const stage of STAGES) {
@@ -96,6 +100,34 @@ describe('buildView and the accessible label', () => {
           expect(new Set(view.wearing.filter(isWearableId).map((id) => WEARABLE_SLOT[id])).size).toBe(view.wearing.length);
         }
       }
+    }
+  });
+
+  it('the place table and the palette id are the contracts\', not a local copy: WEARABLE_SLOT is WEARABLE_PLACE under its wave-1 name', () => {
+    // The same object, so the two names can never drift apart.
+    expect(WEARABLE_SLOT).toBe(WEARABLE_PLACE);
+    expect(petModule.WEARABLE_SLOT).toBe(WEARABLE_PLACE);
+    expect(petModule.PALETTE_DAWN_ID).toBe(PALETTE_DAWN_ID);
+    // The module's wearable ids are exactly the table's keys, which are exactly the wearables of UNLOCK_LIST.
+    expect([...WEARABLE_IDS]).toEqual(Object.keys(WEARABLE_PLACE));
+    expect([...WEARABLE_IDS].sort()).toEqual(UNLOCK_LIST.filter((item) => item.kind === 'wearable').map((item) => item.id).sort());
+    for (const id of Object.keys(WEARABLE_PLACE)) expect(isWearableId(id)).toBe(true);
+    // The Dawn palette is not an item: it has no place, is never worn, and is read from `wearing` by its contract id.
+    expect(isWearableId(PALETTE_DAWN_ID)).toBe(false);
+    expect(wornItems([PALETTE_DAWN_ID, 'scarf_sun'], 5)).toEqual(['scarf_sun']);
+    expect(wearsDawnPalette(['scarf_sun', PALETTE_DAWN_ID])).toBe(true);
+    expect(wearsDawnPalette(['scarf_sun'])).toBe(false);
+    // Carried through the view after the items, at every stage, without counting against the limit or the label.
+    for (const stage of STAGES) {
+      const view = petRules.buildView({ pet: pet('lullmere', [PALETTE_DAWN_ID, 'leaf_cap', 'scarf_teal']), stage, marks: 0, mood: 'content', theme: 'light', reducedMotion: true });
+      expect(view.wearing[view.wearing.length - 1]).toBe(PALETTE_DAWN_ID);
+      expect(view.wearing.length - 1).toBe(WEARABLE_LIMIT[stage]);
+      expect(view.a11yLabel).not.toMatch(/dawn|palette/i);
+    }
+    // An inherited property name is not a wearable (the table is read by own keys only).
+    for (const id of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      expect(isWearableId(id)).toBe(false);
+      expect(wornItems([id, 'leaf_cap'], 5)).toEqual(['leaf_cap']);
     }
   });
 
@@ -119,6 +151,52 @@ describe('buildView and the accessible label', () => {
         }
       }
     }
+  });
+
+  it('agrees with the contract fake on what is worn, for every order of every wearable and the palette, at every stage', () => {
+    // Feature tests are written against the fake and shipped against this module: `wearing` and the stage
+    // limit must not differ between them. (The fake does not name worn items in its label, so labels are not compared here.)
+    const fake = createFakePetRules();
+    const ids = [...WEARABLE_IDS, PALETTE_DAWN_ID, 'no_such_item'];
+    let cases = 0;
+    for (const stage of STAGES) {
+      for (const first of ids) {
+        for (const second of ids) {
+          for (const third of ids) {
+            const input = { pet: { ...FIXTURE_PET, wearing: [first, second, third] }, stage, marks: 0, mood: 'content' as const, theme: 'light' as const, reducedMotion: false };
+            expect({ stage, asked: input.pet.wearing, wearing: petRules.buildView(input).wearing }).toEqual({ stage, asked: input.pet.wearing, wearing: fake.buildView(input).wearing });
+            cases += 1;
+          }
+        }
+      }
+    }
+    expect(cases).toBe(5 * 8 * 8 * 8);
+  });
+
+  it('COPY_SLOTS: every slot of the label words is in the contracts\' copy vocabulary, and buildView leaves none unfilled', () => {
+    const texts: string[] = [];
+    const walk = (value: unknown): void => {
+      if (typeof value === 'string') texts.push(value);
+      else if (typeof value === 'object' && value !== null) Object.values(value).forEach(walk);
+    };
+    walk(labels);
+    expect(texts.length).toBeGreaterThanOrEqual(16);
+    const used = new Set(texts.flatMap((text) => slotsOf(text)));
+    for (const slot of used) expect(Object.keys(COPY_SLOTS)).toContain(slot);
+    // The template is the only string with slots, and it uses exactly these.
+    expect(slotsOf(labels.petLabel)).toEqual(['name', 'species', 'stage', 'stages', 'stageName', 'mood', 'wearing']);
+    expect(texts.filter((text) => slotsOf(text).length > 0)).toEqual([labels.petLabel]);
+    for (const species of SPECIES_ORDER) {
+      for (const stage of STAGES) {
+        const view = petRules.buildView({ pet: pet(species, ['scarf_plum', 'knitted_hat']), stage, marks: 0, mood: 'sleepy', theme: 'dark', reducedMotion: false });
+        expect(slotsOf(view.a11yLabel)).toEqual([]);
+      }
+    }
+    // One pass: braces in a name the user typed are shown as typed, never read as a slot.
+    expect(petLabel({ name: '{mood}', species: 'cairnlet', stage: 1, mood: 'content', worn: [] })).toBe('{mood} the Cairnlet, stage 1 of 5 (Hatchling), looking content');
+    expect(petLabel({ name: 'A$1 {wearing}', species: 'duskloaf', stage: 2, mood: 'proud', worn: ['leaf_cap'] })).toBe(
+      'A$1 {wearing} the Duskloaf, stage 2 of 5 (Sprout), looking proud, wearing a leaf cap'
+    );
   });
 
   it('the words live in content, not in logic', () => {

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { View } from 'react-native';
 
-import { CHAT_HISTORY_CAPS } from '@/contracts/constants';
+import { CHAT_TRIM_KEEP_TURNS } from '@/contracts/constants';
 import { useJourney, usePorts, useRootGate, useSafetyKit } from '@/contracts/ports/react';
 import { ROUTES } from '@/contracts/routes';
 import { ROW_TOKENS, templateIdForCard } from '@/contracts/safetyCards';
@@ -145,7 +145,7 @@ export function ReachPersonSheet(): ReactElement {
               </AppText>
             ) : (
               <View key={button.id} style={{ gap: theme.spacing.sm }}>
-                {/* A helpline button shows only a number, so the line's name, cost and hours stand above it. */}
+                {/* A helpline button carries the line's name; its number, cost and hours stand above it in the registry row. */}
                 {button.type === 'call' ? <HelplineRowFor kind={button.kind} /> : null}
                 <Button
                   testID={cardActionTestId(button.id)}
@@ -170,12 +170,13 @@ export function ReachPersonSheet(): ReactElement {
               <AppText variant="title" header accessibilityLiveRegion="polite">
                 {copy.reachPerson.didYouReach}
               </AppText>
+              {/* Its own ids, not the SOS tool screen's: this sheet can be open over that screen. */}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
                 <View style={{ flexGrow: 1, flexBasis: 0, minWidth: 120 }}>
-                  <Button testID={TEST_IDS.sos.reachedYes} variant="secondary" label={copy.reachPerson.yes} onPress={() => answer(true)} />
+                  <Button testID={TEST_IDS.reachPerson.yes} variant="secondary" label={copy.reachPerson.yes} onPress={() => answer(true)} />
                 </View>
                 <View style={{ flexGrow: 1, flexBasis: 0, minWidth: 120 }}>
-                  <Button testID={TEST_IDS.sos.reachedNo} variant="secondary" label={copy.reachPerson.notThisTime} onPress={() => answer(false)} />
+                  <Button testID={TEST_IDS.reachPerson.notThisTime} variant="secondary" label={copy.reachPerson.notThisTime} onPress={() => answer(false)} />
                 </View>
               </View>
             </View>
@@ -240,9 +241,6 @@ export function SafetyCardsSheet({ request }: { request: RequestOf<'safety_cards
 // Storage is full (R-LOG-6)
 // ---------------------------------------------------------------------------------------------------
 
-/** How many of the newest chat turns [Trim chat history] keeps: half the cap. Journey events are never dropped. */
-export const TRIM_CHAT_KEEP_TURNS = Math.floor(CHAT_HISTORY_CAPS.maxTurns / 2);
-
 export function StorageFullSheet(): ReactElement {
   const { copy, chat, data, diagnostics } = usePorts();
   const { gate } = useRootGate();
@@ -254,9 +252,10 @@ export function StorageFullSheet(): ReactElement {
     data.acknowledge('storage_full');
   }, [data]);
 
+  // [Trim chat history] keeps the newest CHAT_TRIM_KEEP_TURNS turns. Journey events are never dropped.
   const trim = (): void => {
     chat
-      .trim(TRIM_CHAT_KEEP_TURNS)
+      .trim(CHAT_TRIM_KEEP_TURNS)
       .catch((error: unknown) => diagnostics.record(error, null))
       .finally(close);
   };
@@ -277,8 +276,6 @@ export function StorageFullSheet(): ReactElement {
 // Break card (R-USE-3, outside Talk)
 // ---------------------------------------------------------------------------------------------------
 
-export const BREAK_CARD_OK_TEST_ID = `${TEST_IDS.sheet('break_card')}-ok`;
-
 /** The break card with the AI reminder, exactly as 10.9 gives it. Showing it counts as an AI disclosure. */
 export function BreakCardSheet(): ReactElement {
   const { copy, usage } = usePorts();
@@ -291,7 +288,7 @@ export function BreakCardSheet(): ReactElement {
       <AppText variant="title" weight="regular">
         {copy.breakCard.text}
       </AppText>
-      <Button testID={BREAK_CARD_OK_TEST_ID} label={copy.breakCard.ok} onPress={close} />
+      <Button testID={TEST_IDS.breakCardOk} label={copy.breakCard.ok} onPress={close} />
     </Sheet>
   );
 }

@@ -22,7 +22,7 @@ const LATER = asIsoInstant('2027-03-09T20:00:00.000Z');
 const arbSeed = fc.integer({ min: 0, max: 0xffffffff });
 
 function pick(changes: Partial<SelectVignetteInput> = {}): SelectVignetteInput {
-  return { species: 'cairnlet', stage: 3, seed: 123456789, today: DAY0, timeBucket: 'afternoon', flags: NO_FLAGS, todayMood: null, ...changes };
+  return { species: 'cairnlet', stage: 3, seed: 123456789, today: DAY0, timeBucket: 'afternoon', flags: NO_FLAGS, todayMood: null, nappingUntilTapped: false, ...changes };
 }
 
 describe('vignette rows (content)', () => {
@@ -289,6 +289,34 @@ describe('selectVignette (4.10)', () => {
   it('R-FLAG-3: no vignette while a crisis card is recent (crisisActiveUntil set)', () => {
     for (const species of SPECIES_ORDER) expect(petRules.selectVignette(pick({ species, flags: CRISIS_ACTIVE.flags }))).toBeNull();
     expect(petRules.selectVignette(pick({ flags: { ...NO_FLAGS, crisisActiveUntil: LATER, softLandingUntil: LATER } }))).toBeNull();
+  });
+
+  it('8.8 rule 5 / 4.10: no vignette while the pet naps (first open after 72 h away), and the day\'s row is back once it is tapped awake', () => {
+    for (const species of SPECIES_ORDER) {
+      for (const stage of STAGES) {
+        for (const timeBucket of BUCKETS) {
+          for (const todayMood of [null, 'stormy', 'glowing'] as const) {
+            const awake = pick({ species, stage, timeBucket, todayMood });
+            expect(petRules.selectVignette({ ...awake, nappingUntilTapped: true })).toBeNull();
+            // The nap hides the row; it does not change which row the day has.
+            const row = petRules.selectVignette(awake);
+            expect(row).not.toBeNull();
+            expect(petRules.selectVignette({ ...awake, nappingUntilTapped: false })).toEqual(row);
+          }
+        }
+      }
+    }
+    // Napping under a quiet flag, or while paused or in a crisis: still nothing.
+    expect(petRules.selectVignette(pick({ nappingUntilTapped: true, flags: SOFT_LANDING.flags }))).toBeNull();
+    expect(petRules.selectVignette(pick({ nappingUntilTapped: true, flags: PAUSED.flags }))).toBeNull();
+    expect(petRules.selectVignette(pick({ nappingUntilTapped: true, flags: CRISIS_ACTIVE.flags }))).toBeNull();
+    // Property: for any creature, day and bucket, a napping pet has no vignette.
+    fc.assert(
+      fc.property(fc.constantFrom(...SPECIES_ORDER), arbStage, arbSeed, arbLocalDay, fc.constantFrom(...BUCKETS), fc.option(arbMood, { nil: null }), (species, stage, seed, today, timeBucket, todayMood) => {
+        expect(petRules.selectVignette(pick({ species, stage, seed, today, timeBucket, todayMood, nappingUntilTapped: true }))).toBeNull();
+      }),
+      { numRuns: 300 }
+    );
   });
 
   it('R-SL-5 / 4.7: vignettes stay on through a soft landing, but a row whose pose the caps disallow is skipped', () => {

@@ -7,15 +7,21 @@
 // it continues through its lines 3 onward, seeded, never repeating the line shown immediately before, for as
 // long as the person keeps writing.
 //
-// WHAT THE CALLER PASSES AS `recentLineIds` (the two uses need two lists; see contracts/ports/rules.ts):
-//   - `lineFor` (a device lexicon hit, R-CRISIS-TALK 1): the companion line ids of the CURRENT CHAT SESSION,
-//     most recent last. A category gets its `.first` line the first time it fires in a session.
-//   - `followUp` and the scripted companion's `reply` (no hit, R-CRISIS-TALK 3): the crisis line ids shown
-//     SINCE THE CRISIS FLAG WAS LAST SET, across chat-session boundaries, most recent last. An id of an older,
-//     cleared crisis must not be in it, or its deck is used. When the card was opened outside Talk (a check-in
-//     note, a reason or plan field), the caller makes the category visible by putting that category's `.first`
-//     id in the list (for example by appending the line as a template turn).
-//   Both accept a bounded list (the last 10 or more ids) and a de-duplicated one (`rememberLine`).
+// WHAT ARRIVES AS `recentLineIds`: one of the two scopes the contract names (RECENT_LINE_SCOPES in
+// contracts/constants.ts; stated in full on `CreateScriptedCompanion` in contracts/ports/rules.ts).
+//   - 'recent', for `lineFor` (a device lexicon hit, R-CRISIS-TALK 1): the companion line ids of the CURRENT
+//     CHAT SESSION, most recent last. A category gets its `.first` line the first time it fires in a session.
+//   - 'crisis', for `followUp` and the scripted companion's `reply` to `talk` / `chat` while a crisis is active
+//     (no hit, R-CRISIS-TALK 3): `crisisScopeLineIds(session.openCrisis)` (contracts/selectors.ts), which only
+//     the selector builds. It is the `.first` id of the category of the latest emergency card, then the crisis
+//     line ids shown since the crisis opened (across chat sessions, most recent last, a repeat moved to the
+//     end); [] when this process does not know the category. THE ID IN FRONT NAMES THE DECK: a card of another
+//     category that takes over keeps the earlier line ids behind its own `.first` id, so the latest id in the
+//     list can belong to another deck (`followUpDeckFor`).
+//   No feature seeds an id to name a category. A crisis card shown anywhere is recorded with
+//   `commands.recordCrisisCard`, and that call is what names the category of the open crisis.
+//   Both scopes may be bounded (the last 10 or more ids) and de-duplicated (`rememberLine`, `rememberCrisisLine`).
+import type { RecentLineScope } from '@/contracts/constants';
 import {
   FIRST_LINE_ID_BY_CATEGORY, FOLLOW_UP_DECKS, FOLLOW_UP_DECK_BY_CATEGORY, GENERIC_SAFE_LINE_ID, MEDICAL_ROUTING_LINE_ID, PlainLinesFileSchema,
   RISK_CATEGORIES, isEmergencyCategory,
@@ -36,12 +42,13 @@ const FOLLOW_UP_DECK_NAMES = Object.keys(FOLLOW_UP_DECKS) as FollowUpDeck[];
 const EXHAUSTED_FROM_LINE = 3;
 
 /**
- * R-CRISIS-TALK (3) when nothing says which card opened the crisis (the card came from a check-in note, a
- * reason or plan field, or the chat was cleared): existing plain-voice lines that give no instruction tied to
- * one category, walked in this order. Never the general emergency deck: its line 2 ("Is someone with you right
- * now? If so, show them the card.") is unsafe after a violence card, where the person who is with them may be
- * the danger, and its line 1 assumes a medical emergency. [DRAFT-CLIN]: the choice of ids is for the Clinical
- * Safety Owner to confirm; the texts are theirs already.
+ * R-CRISIS-TALK (3) when this process does not know which card opened the crisis (`session.openCrisis` is
+ * null: the app was restarted while the flag was still set, so the 'crisis' scope arrives as []): existing
+ * plain-voice lines that give no instruction tied to one category, walked in this order. Never the general
+ * emergency deck: its line 2 ("Is someone with you right now? If so, show them the card.") is unsafe after a
+ * violence card, where the person who is with them may be the danger, and its line 1 assumes a medical
+ * emergency. [DRAFT-CLIN]: the choice of ids is for the Clinical Safety Owner to confirm; the texts are
+ * theirs already.
  */
 export const UNKNOWN_CATEGORY_LINE_IDS: readonly string[] = ['violence.follow.1', 'self_harm.follow.3', 'self_harm.follow.7', 'self_harm.follow.1'];
 const isNeutralLine = (lineId: string): boolean => UNKNOWN_CATEGORY_LINE_IDS.includes(lineId);
@@ -76,17 +83,22 @@ const bundledGenericSafe = BUNDLED_INDEX.get(GENERIC_SAFE_LINE_ID);
 if (bundledGenericSafe === null) throw new TypeError(`plain-lines.json: the line ${GENERIC_SAFE_LINE_ID} is missing`);
 const LAST_RESORT: PlainLine = bundledGenericSafe;
 
-/** The follow-up deck a crisis line belongs to or opens, or null for any other id. */
-export function followUpDeckOfLine(lineId: string): FollowUpDeck | null {
-  for (const deck of FOLLOW_UP_DECK_NAMES) if (lineId.startsWith(FOLLOW_UP_DECKS[deck].prefix)) return deck;
+/** The follow-up deck an emergency category's `.first` line opens, or null for any other id. */
+function deckOpenedBy(lineId: string): FollowUpDeck | null {
   const category = RISK_CATEGORIES.find((item) => FIRST_LINE_ID_BY_CATEGORY[item] === lineId);
   return category !== undefined && isEmergencyCategory(category) ? FOLLOW_UP_DECK_BY_CATEGORY[category] : null;
 }
 
+/** The follow-up deck a crisis line belongs to or opens, or null for any other id. */
+export function followUpDeckOfLine(lineId: string): FollowUpDeck | null {
+  for (const deck of FOLLOW_UP_DECK_NAMES) if (lineId.startsWith(FOLLOW_UP_DECKS[deck].prefix)) return deck;
+  return deckOpenedBy(lineId);
+}
+
 /**
- * "The follow-up deck named by the latest crisis line id in `recentLineIds`" (contracts, R-CRISIS-TALK 3):
- * the deck of the category that opened the crisis, as far as the ids show it, or null when they do not. The
- * lines of UNKNOWN_CATEGORY_LINE_IDS name no deck: they are what is shown while the category is unknown.
+ * The deck a CHRONOLOGICAL list of ids names (the 'recent' scope, or a bounded list that has lost its first
+ * entries): the deck of the latest crisis line in it, or null when it holds none. The lines of
+ * UNKNOWN_CATEGORY_LINE_IDS name no deck: they are what is shown while the category is unknown.
  */
 export function activeFollowUpDeck(recentLineIds: readonly string[]): FollowUpDeck | null {
   for (let i = recentLineIds.length - 1; i >= 0; i -= 1) {
@@ -95,6 +107,29 @@ export function activeFollowUpDeck(recentLineIds: readonly string[]): FollowUpDe
     if (deck !== null) return deck;
   }
   return null;
+}
+
+/** Which list a caller hands in: one of the contract's two scopes, or 'either' when it cannot be told which. */
+export type LineIdScope = RecentLineScope | 'either';
+
+/**
+ * "The follow-up deck for the category that opened the crisis" (R-CRISIS-TALK 3), as far as the ids show it,
+ * or null when they do not.
+ *   'crisis'  the list is `crisisScopeLineIds(session.openCrisis)`: the `.first` id in front belongs to the
+ *             category of the latest emergency card, and that card names the deck whatever was shown before
+ *             it (after a violence card took over, the earlier emergency-deck lines are still in the list and
+ *             must not bring "show them the card" back). A list that does not lead with such an id is not a
+ *             whole crisis scope and is read as 'recent'.
+ *   'recent'  a chronological list: `activeFollowUpDeck`.
+ *   'either'  the deck both readings agree on, and none when they differ: the caller then gets only lines that
+ *             fit every card.
+ */
+export function followUpDeckFor(recentLineIds: readonly string[], scope: LineIdScope): FollowUpDeck | null {
+  const latest = activeFollowUpDeck(recentLineIds);
+  if (scope === 'recent') return latest;
+  const opening = recentLineIds.length > 0 ? deckOpenedBy(recentLineIds[0]) : null;
+  if (scope === 'crisis') return opening ?? latest;
+  return opening === null || opening === latest ? latest : null;
 }
 
 /**
@@ -151,14 +186,25 @@ function hasFired(category: RiskCategory, deck: FollowUpDeck, recentLineIds: rea
   return (oldestFirst === -1 ? recentLineIds : recentLineIds.slice(0, oldestFirst)).some(isDeckLine);
 }
 
+export interface FollowUpOptions {
+  /** Which list `recentLineIds` is (RECENT_LINE_SCOPES, or 'either'). Default 'crisis': what the selector passes for `talk` / `chat`. */
+  scope?: LineIdScope;
+  /**
+   * The lines of UNKNOWN_CATEGORY_LINE_IDS already given in this crisis, most recent last. Read only when the
+   * list names no deck and holds none of those lines itself: the 'crisis' scope of an unknown category is []
+   * on every call, so the ids alone cannot say how far the walk has come.
+   */
+  neutralShown?: readonly string[];
+}
+
 export interface CrisisLines {
-  /** R-CRISIS-TALK (1): the line for a device lexicon hit. `recentLineIds`: this chat session's companion line ids. */
+  /** R-CRISIS-TALK (1): the line for a device lexicon hit. `recentLineIds`: the 'recent' scope (this chat session's companion line ids). */
   lineFor: CrisisLineFor;
   /**
    * R-CRISIS-TALK (3): the next follow-up line for a message with no hit while the crisis flag is set.
-   * `recentLineIds`: the crisis line ids shown since the flag was last set, across chat sessions.
+   * `recentLineIds`: the 'crisis' scope, `crisisScopeLineIds(session.openCrisis)`, unless `options.scope` says otherwise.
    */
-  followUp(recentLineIds: readonly string[], seed: number): WireLine;
+  followUp(recentLineIds: readonly string[], seed: number, options?: FollowUpOptions): WireLine;
   /** The medical-routing line (10.7). */
   medicalRouting(): WireLine;
   /** The generic safe line (10.6). */
@@ -196,10 +242,13 @@ export function createCrisisLines(plainLines: readonly PlainLine[], bundled: rea
       // ...then that category's follow-up deck, so the same opening line is never repeated back.
       return next(deckOf(deck), recentLineIds, seed) ?? first ?? genericSafe();
     },
-    followUp(recentLineIds, seed) {
-      const active = activeFollowUpDeck(recentLineIds);
+    followUp(recentLineIds, seed, options = {}) {
+      const active = followUpDeckFor(recentLineIds, options.scope ?? 'crisis');
       const fromDeck = active === null ? null : next(deckOf(active), recentLineIds, seed);
-      return fromDeck ?? next(neutralLines(), recentLineIds, seed) ?? genericSafe();
+      if (fromDeck !== null) return fromDeck;
+      // The category is unknown: the neutral lines, continued from the ones the list shows or, when it shows none, from the ones the caller remembers.
+      const shown = recentLineIds.some(isNeutralLine) ? recentLineIds : (options.neutralShown ?? []);
+      return next(neutralLines(), shown, seed) ?? genericSafe();
     },
     medicalRouting: () => byId(MEDICAL_ROUTING_LINE_ID) ?? genericSafe(),
     genericSafe,

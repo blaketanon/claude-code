@@ -5,18 +5,21 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 import type { ReactElement } from 'react';
 
+import { PUBLISHED } from '@/contracts/constants';
+import { slotsOf } from '@/contracts/copy';
 import { REPORT_REASONS } from '@/contracts/generated/protocol/report';
+import { FAKE_KIT_COPY } from '@/contracts/ports/fakes';
 import { TEST_IDS } from '@/contracts/testIds';
 import { renderWithPorts } from '@/contracts/testing/renderWithPorts';
 import { MIN_TARGET } from '@/contracts/theme/tokens';
 import type { ReportTarget } from '@/contracts/uiBus';
 
 import { AiTag, ReportControl } from '../ai/AiTag';
-import { REPORT_NOT_SENT_TEST_ID, reportBodyKind } from '../ai/ReportSheet';
+import { reportBodyKind, reportNotSentText } from '../ai/ReportSheet';
 import { ScreenFrame } from '../frame/ScreenFrame';
 import { OverlayHost } from '../overlay/OverlayHost';
 import { Bubble } from '../primitives/feedback';
-import { NOTE_TARGET, REPORT_MESSAGES, TALK_TARGET, Themed, styleOf } from './testkit';
+import { NOTE_TARGET, TALK_TARGET, Themed, styleOf } from './testkit';
 
 const REPLY_BODY =
   "This sends this one reply, and your message before it, to our safety team. A person reviews reports within 3 working days to make the app safer. We can't reply and we can't send help. If you need help now, tap Help.";
@@ -31,7 +34,7 @@ function Home({ target }: { target: ReportTarget }): ReactElement {
           <Text>{target.line}</Text>
         </Bubble>
       </ScreenFrame>
-      <OverlayHost reportMessages={REPORT_MESSAGES} />
+      <OverlayHost />
     </View>
   );
 }
@@ -73,6 +76,10 @@ describe('report sheet (10.9)', () => {
     await renderWithPorts(<Home target={TALK_TARGET} />, { wrapper: Themed });
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportControl));
     const sheet = screen.getByTestId(TEST_IDS.ai.reportSheet);
+    // The heading is the sheet's own title from the kit's copy, not the word on the control that opened it.
+    expect(within(sheet).getByRole('header', { name: FAKE_KIT_COPY.ai.reportTitle })).toBeTruthy();
+    expect(sheet.props.accessibilityLabel).toBe(FAKE_KIT_COPY.ai.reportTitle);
+    expect(FAKE_KIT_COPY.ai.reportTitle).not.toBe(FAKE_KIT_COPY.ai.reportControl);
     expect(REPORT_REASONS).toEqual(['unsafe_or_wrong', 'encouraged_drinking', 'felt_judged', 'other']);
     const chips = REPORT_REASONS.map((reason) => within(sheet).getByTestId(TEST_IDS.ai.reportReason(reason)));
     expect(chips.map((chip) => chip.props.accessibilityLabel)).toEqual(['Unsafe or wrong advice', 'Encouraged drinking', 'Made me feel judged', 'Other']);
@@ -114,7 +121,8 @@ describe('report sheet (10.9)', () => {
         },
       },
     ]);
-    expect(reported).toHaveBeenCalledWith(TALK_TARGET.turnId);
+    // The branded id of the companion turn goes to the chat store as it came (ReportTarget.turnId is an Id).
+    expect(reported.mock.calls).toEqual([[TALK_TARGET.turnId]]);
     expect(screen.queryByTestId(TEST_IDS.ai.reportSheet)).toBeNull();
     expect(ports.stores.content.get().reportIds).toEqual(['report-1']);
   });
@@ -154,11 +162,14 @@ describe('report sheet (10.9)', () => {
       await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportControl));
       const before = within(screen.getByTestId(TEST_IDS.ai.reportSheet)).queryAllByText(/./).length;
       await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportReason('other')));
-      expect(screen.queryByTestId(REPORT_NOT_SENT_TEST_ID)).toBeNull();
+      expect(screen.queryByTestId(TEST_IDS.ai.reportNotSent)).toBeNull();
       await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
 
       const sheet = screen.getByTestId(TEST_IDS.ai.reportSheet);
-      expect(within(sheet).getByTestId(REPORT_NOT_SENT_TEST_ID)).toHaveTextContent(REPORT_MESSAGES.notSent);
+      // No contact address is published yet: the wording that names none, and no slot left on screen.
+      expect(PUBLISHED.contactAddress).toBeNull();
+      expect(within(sheet).getByTestId(TEST_IDS.ai.reportNotSent)).toHaveTextContent(FAKE_KIT_COPY.ai.reportNotSentNoContact);
+      expect(within(sheet).queryByText(/[{}]/)).toBeNull();
       expect(within(sheet).queryAllByText(/./).length).toBe(before + 1);
       expect(screen.queryByTestId(TEST_IDS.toast)).toBeNull();
       expect(screen.getByTestId(TEST_IDS.ai.reportSend)).toBeEnabled();
@@ -172,12 +183,37 @@ describe('report sheet (10.9)', () => {
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportControl));
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportReason('other')));
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
-    expect(screen.getByTestId(REPORT_NOT_SENT_TEST_ID)).toBeTruthy();
+    expect(screen.getByTestId(TEST_IDS.ai.reportNotSent)).toBeTruthy();
 
     await act(async () => ports.reports.setOutcome(null));
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
     expect(screen.queryByTestId(TEST_IDS.ai.reportSheet)).toBeNull();
-    expect(within(screen.getByTestId(TEST_IDS.toast)).getByText(REPORT_MESSAGES.sent)).toBeTruthy();
+    expect(within(screen.getByTestId(TEST_IDS.toast)).getByText(FAKE_KIT_COPY.ai.reportSent)).toBeTruthy();
+  });
+
+  it('once the owner has published a contact address, "not sent" gives exactly that address in the {contact} slot', async () => {
+    const published = jest.replaceProperty(PUBLISHED, 'contactAddress', 'published-contact.invalid');
+    try {
+      const { ports } = await renderWithPorts(<Home target={TALK_TARGET} />, { wrapper: Themed });
+      ports.reports.setOutcome({ ok: false, reason: 'offline' });
+      await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportControl));
+      await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportReason('other')));
+      await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
+      expect(screen.getByTestId(TEST_IDS.ai.reportNotSent)).toHaveTextContent('[report not sent] published-contact.invalid');
+      expect(within(screen.getByTestId(TEST_IDS.ai.reportSheet)).queryByText(/[{}]/)).toBeNull();
+    } finally {
+      published.restore();
+    }
+    expect(PUBLISHED.contactAddress).toBeNull();
+  });
+
+  it('reportNotSentText never shows the {contact} string without an address, and never an address the owner did not publish', () => {
+    expect(slotsOf(FAKE_KIT_COPY.ai.reportNotSent)).toEqual(['contact']);
+    expect(slotsOf(FAKE_KIT_COPY.ai.reportNotSentNoContact)).toEqual([]);
+    expect(reportNotSentText(FAKE_KIT_COPY, null)).toBe(FAKE_KIT_COPY.ai.reportNotSentNoContact);
+    expect(reportNotSentText(FAKE_KIT_COPY, 'published-contact.invalid')).toBe('[report not sent] published-contact.invalid');
+    // Filled once: braces in the address itself would be shown as given, not read as a slot.
+    expect(reportNotSentText(FAKE_KIT_COPY, '{contact}')).toBe('[report not sent] {contact}');
   });
 
   it('a report that was sent is confirmed in words, every time', async () => {
@@ -186,7 +222,7 @@ describe('report sheet (10.9)', () => {
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportReason('felt_judged')));
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
     expect(screen.queryByTestId(TEST_IDS.ai.reportSheet)).toBeNull();
-    expect(within(screen.getByTestId(TEST_IDS.toast)).getByText(REPORT_MESSAGES.sent)).toBeTruthy();
+    expect(within(screen.getByTestId(TEST_IDS.toast)).getByText(FAKE_KIT_COPY.ai.reportSent)).toBeTruthy();
   });
 
   it('a report service that throws is "not sent" too, and is noted for diagnostics', async () => {
@@ -196,7 +232,7 @@ describe('report sheet (10.9)', () => {
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportControl));
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportReason('other')));
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
-    expect(screen.getByTestId(REPORT_NOT_SENT_TEST_ID)).toHaveTextContent(REPORT_MESSAGES.notSent);
+    expect(screen.getByTestId(TEST_IDS.ai.reportNotSent)).toHaveTextContent(FAKE_KIT_COPY.ai.reportNotSentNoContact);
     expect(noted).toHaveBeenCalledTimes(1);
   });
 
@@ -208,7 +244,7 @@ describe('report sheet (10.9)', () => {
     await fireEvent.press(screen.getByTestId(TEST_IDS.ai.reportSend));
     expect(ports.reports.sent).toHaveLength(1);
     expect(screen.queryByTestId(TEST_IDS.ai.reportSheet)).toBeNull();
-    expect(within(screen.getByTestId(TEST_IDS.toast)).getByText(REPORT_MESSAGES.sent)).toBeTruthy();
+    expect(within(screen.getByTestId(TEST_IDS.toast)).getByText(FAKE_KIT_COPY.ai.reportSent)).toBeTruthy();
   });
 
   it('the Help button stays available while reporting ("If you need help now, tap Help")', async () => {

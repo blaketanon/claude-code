@@ -2,7 +2,9 @@
 //   - only ports/react/** and the two render helpers under testing/ may import React, React Native or Expo;
 //   - types/** contains type-only imports and no runtime code;
 //   - fakes import no test framework, so they can also back a non-test build;
-//   - fast-check is imported only by testing/arbitraries.ts and by test files.
+//   - fast-check is imported only by testing/arbitraries.ts and by test files;
+//   - nothing imports from outside contracts, with ONE exception: the test files of __integration__/, which
+//     exist to run the wave-1 modules together (the real rules and the real content) and are nothing else.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -26,7 +28,12 @@ function imports(file: string): { specifier: string; typeOnly: boolean }[] {
   return found;
 }
 const relative = (file: string): string => path.relative(ROOT, file).split(path.sep).join('/');
-const files = sourceFiles(ROOT);
+/** Cross-module integration tests: the only files under contracts/ that may import a module built on it. */
+const INTEGRATION_DIR = '__integration__/';
+const allFiles = sourceFiles(ROOT);
+const integrationFiles = allFiles.filter((file) => relative(file).startsWith(INTEGRATION_DIR));
+/** Everything the layering rules below apply to: the contracts themselves, without the integration tests. */
+const files = allFiles.filter((file) => !relative(file).startsWith(INTEGRATION_DIR));
 const isTest = (file: string): boolean => /\.test\.tsx?$/.test(file);
 const RENDER_HELPERS = ['testing/renderWithPorts.tsx', 'testing/renderRouteWithPorts.tsx'];
 /** A file named *.ui.test.tsx is a component test by definition (the `ui` Jest project). */
@@ -92,6 +99,28 @@ describe('contracts layering', () => {
         .map((item) => `${relative(file)} -> ${item.specifier}`)
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('__integration__/ holds test files only, pure ones, and nothing else in contracts reaches into it', () => {
+    expect(integrationFiles.length).toBeGreaterThan(0);
+    // Tests of the `domain` Jest project (node environment): never a helper, a fixture or a component test.
+    expect(integrationFiles.map(relative).filter((file) => !/^__integration__\/[a-z0-9-]+(\.[a-z0-9-]+)*\.test\.ts$/.test(file))).toEqual([]);
+    const uiImports = integrationFiles.flatMap((file) => imports(file).filter((item) => UI_PACKAGE.test(item.specifier)).map((item) => `${relative(file)} -> ${item.specifier}`));
+    expect(uiImports).toEqual([]);
+    // They may import the pure modules and the content, and never the kit or an implementation layer.
+    const allowed = /^@\/(contracts|domain|content)\//;
+    const reaching = integrationFiles.flatMap((file) =>
+      imports(file)
+        .filter((item) => item.specifier.startsWith('@/') && !allowed.test(item.specifier))
+        .map((item) => `${relative(file)} -> ${item.specifier}`)
+    );
+    expect(reaching).toEqual([]);
+    const importers = files.flatMap((file) =>
+      imports(file)
+        .filter((item) => item.specifier.includes('__integration__'))
+        .map((item) => `${relative(file)} -> ${item.specifier}`)
+    );
+    expect(importers).toEqual([]);
   });
 
   it('the only packages used are zod, @noble/hashes, fast-check, React, expo-router (tests only) and the test libraries', () => {

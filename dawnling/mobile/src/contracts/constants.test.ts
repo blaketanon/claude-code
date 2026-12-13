@@ -8,25 +8,35 @@ import {
   STRETCH_THRESHOLDS, TRAIL_KEEPSAKES, TRAIL_STRUCTURES, TRAIL_THRESHOLDS, UNIT_SYSTEMS, UNLOCK_LIST, WEARABLE_LIMIT, ceremonyId, grantKey,
   keepsakeRef, yearRingId,
 } from './constants';
-import { HOME_CARD_PRIORITY, PROMPT_IDS, countryFromRegionCode } from './defaults';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { HOME_CARD_PRIORITY, PROMPT_IDS, countryFromRegionCode, newSessionInfo, openCrisisWith, rememberCrisisLine } from './defaults';
+import { APP_VERSION_PATTERN } from './generated/protocol/config';
 import { EMERGENCY_CATEGORIES, RISK_CATEGORIES } from './generated/protocol/safety';
-import { COPY_FILES } from './copy';
+import { COPY_FILES, COPY_SLOTS, WIRE_SLOTS, countForm, fillSlots, slotsOf } from './copy';
+import { isCutBackEvaluated } from './ports/rules';
+import { crisisScopeLineIds, isHeavyBudget, lineNumberFor, lineSlotsFor, pinnedCrisisCardId, reasonForLine } from './selectors';
 import {
   DEV_ROUTE_FILES, GATE_ALLOWED_PREFIXES, HELP_TOPICS, HELP_TOPIC_TEMPLATES, INTENT_TARGETS, KIT_LEARN_TOPICS, LEARN_TOPICS, ONBOARDING_ORDER,
   ONBOARDING_RESUME, ROUTES, ROUTE_TABLE, SAFETY_STEPS, SAFETY_STEP_FIELDS, SETTINGS_SECTIONS, SHELL_ROUTE_FILES, SKILL_CARDS, SKILL_CARD_TARGETS,
-  SOS_TOOL_SLUGS, YOU_ROWS, gateRedirect, isRouteAllowedAtGate,
+  SOS_TOOL_SLUGS, YOU_ROWS, bodyCheckRoute, gateRedirect, isRouteAllowedAtGate,
 } from './routes';
 import {
-  ADD_PERSON_TEMPLATES, BODY_CHECK_EMERGENCY_SIGNS, CARD_ACTION_GATES, CARDS_WITHOUT_LAST_LINE, HELP_ROW_GATES, RESULT_CARD_ACTIONS,
-  SAFETY_CARD_ACTIONS, SAFETY_TEMPLATE_IDS, helpTopicTemplateId, isCardActionAvailable, learnTopicTemplateId, stoppingNowReferenceTemplateId,
-  stoppingNowTemplateId, templateContextOf, templateIdForCard, tonightTemplateId,
+  ADD_PERSON_TEMPLATES, BODY_CHECK_EMERGENCY_SIGNS, BODY_CHECK_MILDER_SIGNS, CARD_ACTION_GATES, CARDS_WITHOUT_LAST_LINE, HELP_ROW_GATES,
+  LINE_SLOT_TOKENS, PLACEHOLDER_TOKENS, RESULT_CARD_ACTIONS, ROW_TOKENS, SAFETY_CARD_ACTIONS, SAFETY_TEMPLATE_IDS, bodyCheckEventFlags,
+  bodyCheckOutcome, helpTopicTemplateId, isCardActionAvailable, learnTopicTemplateId, stoppingNowReferenceTemplateId, stoppingNowTemplateId,
+  templateContextOf, templateIdForCard, tonightTemplateId,
 } from './safetyCards';
 import type { RootGate } from './selectors';
 import { CEREMONY_ID_PATTERN, GRANT_KEY_PATTERN, KeepsakeSchema } from './schemas';
 import { asLocalDay } from './schemas/primitives';
 import { TEST_IDS, focusedSelector } from './testIds';
 import { HEADER_HEIGHT, MIN_TARGET, TEXT_PAIRS, colors, darkColors, lightColors, radii, spacing, typeScale } from './theme/tokens';
-import { JOURNEY_FIXTURES, RED_TIER_QUIET_WINDOW } from './testing/fixtures';
+import {
+  CUT_BACK_WEEK, DRAFT_TRIAGE_CONFIG, FIXTURE_REASON, GREEN_NEW_USER, JOURNEY_FIXTURES, MID_BREAK, RED_TIER_QUIET_WINDOW, T0, TEST_REGISTRY,
+  journeyState, testId,
+} from './testing/fixtures';
 import { instantOnDay } from './testing/time';
 
 const day = asLocalDay('2027-03-06');
@@ -486,9 +496,18 @@ describe('copy files', () => {
       expect(spec.covers.length).toBeGreaterThan(0);
     }
     // Every copy file falls in exactly one lint set (11.5): safety wording and the disclosures in the allow-listed one.
-    const inSafetySet = (file: string): boolean => file.startsWith('content/safety/copy/') || file === 'content/copy/disclosures.json';
+    const inSafetySet = (file: string): boolean => file.startsWith('content/safety/') || file === 'content/copy/disclosures.json';
     expect(constants.CONTENT_LINT_FILE_SETS.safety).toEqual(expect.arrayContaining(['content/safety/copy/**/*.json', 'content/copy/disclosures.json']));
-    expect(COPY_FILES.filter((spec) => inSafetySet(spec.file)).map((spec) => spec.owner)).toEqual(['companion-content', 'domain-safety', 'domain-safety', 'domain-safety']);
+    const signed = COPY_FILES.filter((spec) => inSafetySet(spec.file));
+    expect(signed.map((spec) => spec.file).sort()).toEqual([
+      'content/copy/disclosures.json', 'content/safety/body-check.json', 'content/safety/copy/pathway.json', 'content/safety/copy/placeholders.json',
+      'content/safety/copy/result-cards.json', 'content/safety/copy/safety-check.json', 'content/safety/copy/stopping-choice.json',
+      'content/safety/units.json',
+    ]);
+    // No file of the safety set is a plain `CopyFile`: each has a shape that carries the sign-off record.
+    for (const spec of signed) expect(spec.shape).not.toBe('CopyFile');
+    // The shell's own strings have a file too (tab bar, not-found).
+    expect(COPY_FILES.find((spec) => spec.file === 'content/copy/shell.json')).toMatchObject({ owner: 'companion-content', shape: 'CopyFile', readers: 'shell' });
   });
 
   it('the three lint sets do not overlap on any file the spec names (11.5: "a file is in exactly one set")', () => {
@@ -509,7 +528,13 @@ describe('copy files', () => {
       'content/copy/home.json': 'general',
       'content/copy/ui.json': 'general',
       'features/home/copy.extra.json': 'general',
+      'content/copy/shell.json': 'general',
+      'domain/pet/content/vignettes.cairnlet.json': 'general',
+      'domain/pet/content/labels.json': 'general',
       'content/copy/disclosures.json': 'safety',
+      'content/safety/copy/result-cards.json': 'safety',
+      'content/safety/copy/placeholders.json': 'safety',
+      'content/safety/registry.signed.json': 'data',
       'content/safety/templates/crisis.self_harm.json': 'safety',
       'content/safety/templates/learn/medicines-exist.json': 'safety',
       'content/safety/copy/safety-check.json': 'safety',
@@ -524,6 +549,163 @@ describe('copy files', () => {
     };
     for (const [file, set] of Object.entries(expected)) expect({ file, sets: setsOf(file) }).toEqual({ file, sets: [set] });
     for (const spec of COPY_FILES) expect(setsOf(spec.file)).toHaveLength(1);
+    // Every file that `lintSafetyText` knows by a file id is in the safety set, and domain code outside the pet content is in none.
+    for (const file of Object.keys(constants.SAFETY_LINT_FILE_IDS)) expect({ file, sets: setsOf(file) }).toEqual({ file, sets: ['safety'] });
+    expect(setsOf('domain/pet/mood.ts')).toEqual([]);
+  });
+
+  it('the output filter is run over the general set in a state each text can be shown in (CONTENT_FILTER_RUNS)', () => {
+    const runs = constants.CONTENT_FILTER_RUNS;
+    expect(runs.map((run) => run.kind)).toEqual(['pet_line', 'notification', 'caption', 'copy']);
+    // Only a spoken deck line is judged under guardrails; no run ignores a class.
+    expect(runs.filter((run) => run.guardrails === 'per_line').map((run) => run.kind)).toEqual(['pet_line']);
+    for (const run of runs) expect(Object.keys(run).sort()).toEqual(['files', 'guardrails', 'kind']);
+    expect(Object.values(constants.NO_GUARDRAILS).every((value) => value === false)).toBe(true);
+    expect(Object.values(constants.STRICTEST_GUARDRAILS).every((value) => value === true)).toBe(true);
+  });
+});
+
+describe('slots: two vocabularies, one way to fill each', () => {
+  it('interface copy: fillSlots fills what it is given, leaves the rest as written, and never rescans a value', () => {
+    expect(fillSlots('How {name} grows', { name: 'Pebb', pet: 'Pebb' })).toBe('How Pebb grows');
+    expect(fillSlots('In with {pet}, out with {pet}.', { name: 'Pebb', pet: 'Pebb' })).toBe('In with Pebb, out with Pebb.');
+    expect(fillSlots('{k} of {n} alcohol-free days', { k: 3 })).toBe('3 of {n} alcohol-free days');
+    expect(slotsOf(fillSlots('{k} of {n} alcohol-free days', { k: 3 }))).toEqual(['n']);
+    expect(fillSlots('"{user words}"', { 'user words': 'I did {n} things' })).toBe('"I did {n} things"');
+    expect(fillSlots('This plan is still above {reference label}.', { 'reference label': 'the level X describes as heavy drinking' })).toContain('above the level X');
+    expect(slotsOf('Call {target}')).toEqual(['target']);
+  });
+
+  it('count strings pick zero, one or other, and the slot is filled afterwards', () => {
+    const forms = { zero: 'No days yet', one: '{n} day', other: '{n} days' };
+    expect([0, 1, 2].map((n) => fillSlots(countForm(n, forms), { n }))).toEqual(['No days yet', '1 day', '2 days']);
+    expect(countForm(0, { other: '{n} days' })).toBe('{n} days');
+  });
+
+  it('the wire vocabulary is exactly the tokens the contracts define; `{name}` means the nickname there and the companion in copy', () => {
+    const tokens = [...Object.values(LINE_SLOT_TOKENS), ...Object.values(PLACEHOLDER_TOKENS), ...Object.values(ROW_TOKENS)];
+    expect(Object.keys(WIRE_SLOTS).sort()).toEqual([...tokens].sort());
+    expect(WIRE_SLOTS['{name}']).toMatch(/nickname/i);
+    expect(COPY_SLOTS.name).toMatch(/companion/i);
+    expect(COPY_SLOTS.pet).toMatch(/companion/i);
+    for (const slot of Object.keys(COPY_SLOTS)) expect(slot).toMatch(/^[a-zA-Z]+( [a-z]+)*$/);
+  });
+
+  it('a companion line gets its number and its reason from one helper, the same on every render', () => {
+    const reasons = [FIXTURE_REASON, { id: testId(201), text: 'To be there on Saturdays', createdAt: T0 }, { id: testId(202), text: '   ', createdAt: T0 }];
+    const journey = journeyState(MID_BREAK, { showUpDays: 30 });
+    expect(lineNumberFor('milestone', journey)).toBe(11);
+    expect(lineNumberFor('trail_unlock', journey)).toBe(30);
+    expect(lineNumberFor('talk', journey)).toBeNull();
+    // Evaluated cut-back counts the on-plan run; a plan that is no longer measured (week null) counts the stretch.
+    expect(lineNumberFor('milestone', CUT_BACK_WEEK)).toBe(CUT_BACK_WEEK.onPlanRun);
+    expect(lineNumberFor('milestone', { ...CUT_BACK_WEEK, week: null })).toBe(CUT_BACK_WEEK.completedStretchDays);
+    const first = reasonForLine(reasons, 'turn-1');
+    expect(first).not.toBeNull();
+    expect(reasonForLine(reasons, 'turn-1')).toBe(first);
+    expect(new Set(Array.from({ length: 40 }, (_, i) => reasonForLine(reasons, `turn-${i}`)?.id)).size).toBe(2);
+    expect(reasonForLine([reasons[2]], 'turn-1')).toBeNull();
+    expect(lineSlotsFor({ wireText: 'You said: {reason}.', moment: 'talk', journey, reasons, key: 'turn-1' })).toEqual({ reason: first?.text });
+    expect(lineSlotsFor({ wireText: '{n} days.', moment: 'milestone', journey, reasons: [], key: 'k' })).toEqual({ n: 11 });
+    expect(lineSlotsFor({ wireText: 'Still here.', moment: 'talk', journey, reasons, key: 'k' })).toEqual({});
+    expect(lineSlotsFor({ wireText: 'You said: {reason}.', moment: 'talk', journey, reasons: [], key: 'k' })).toEqual({ reason: null });
+  });
+});
+
+describe('rules stated once in contracts', () => {
+  it('the app version is the one in app.json and package.json', () => {
+    expect(constants.APP_VERSION).toMatch(APP_VERSION_PATTERN);
+    // Read from disk, not imported: contracts imports nothing from outside itself (purity.test.ts).
+    const mobileRoot = path.resolve(__dirname, '..', '..');
+    const read = (file: string): unknown => JSON.parse(fs.readFileSync(path.join(mobileRoot, file), 'utf8'));
+    expect(read('app.json')).toMatchObject({ expo: { version: constants.APP_VERSION } });
+    expect(read('package.json')).toMatchObject({ version: constants.APP_VERSION });
+  });
+
+  it('nothing is invented about how to reach the publisher: every published value is null until the owner supplies it', () => {
+    expect(constants.PUBLISHED).toEqual({ contactAddress: null, privacyPolicyUrl: null, crisisProtocolUrl: null });
+  });
+
+  it('a cut-back plan is "evaluated" only while a measured week exists', () => {
+    expect(isCutBackEvaluated(CUT_BACK_WEEK)).toBe(true);
+    expect(isCutBackEvaluated({ ...CUT_BACK_WEEK, week: null })).toBe(false);
+    expect(isCutBackEvaluated({ goal: CUT_BACK_WEEK.goal, week: { budgetGrams: 112, usedGrams: 0, dryDays: 0, dryDaysTarget: 3, evaluated: false } })).toBe(false);
+    expect(isCutBackEvaluated(GREEN_NEW_USER)).toBe(false);
+  });
+
+  it('R-CB-2: a budget of five heavy days or more is a heavy budget', () => {
+    expect(isHeavyBudget(399, DRAFT_TRIAGE_CONFIG)).toBe(false);
+    expect(isHeavyBudget(400, DRAFT_TRIAGE_CONFIG)).toBe(true);
+    expect(isHeavyBudget(200, { heavyDailyGrams: 40 })).toBe(true);
+  });
+
+  it('the static-pose table covers every mood, and no flag stills the pacer, listening or concern', () => {
+    expect(Object.keys(constants.STATIC_POSE_RULE).sort()).toEqual([...constants.PET_MOODS].sort());
+    for (const mood of ['calm_breathing', 'listening', 'concerned_loving'] as const) expect(constants.STATIC_POSE_RULE[mood]).toEqual([]);
+    expect(constants.STATIC_POSE_RULE.proud).toContain('stop_praise_blocked');
+    expect(Object.entries(constants.STATIC_POSE_RULE).filter(([, when]) => when.includes('stop_praise_blocked')).map(([mood]) => mood)).toEqual(['proud']);
+  });
+
+  it('wearables: every place is for an item of the unlock list, and the Dawn palette is not an item', () => {
+    const wearables = UNLOCK_LIST.filter((item) => item.kind === 'wearable').map((item) => item.id);
+    expect(Object.keys(constants.WEARABLE_PLACE).sort()).toEqual([...wearables].sort());
+    expect(UNLOCK_LIST.find((item) => item.id === constants.PALETTE_DAWN_ID)?.kind).toBe('palette');
+    expect(Object.keys(constants.WEARABLE_PLACE)).not.toContain(constants.PALETTE_DAWN_ID);
+  });
+
+  it('deck constraints, the two line scopes and the craving hint are named once', () => {
+    expect(Object.keys(constants.DECK_CONSTRAINT_MEANINGS).sort()).toEqual(['low_mood_ok', 'n_plural', 'n_singular', 'not_quiet_window', 'not_soft_landing', 'reason']);
+    expect(constants.RECENT_LINE_SCOPES).toEqual(['recent', 'crisis']);
+    expect(constants.CRAVING_STILL_STRONG).toBe('still_strong');
+    expect(constants.CHAT_TRIM_KEEP_TURNS).toBeLessThan(constants.CHAT_HISTORY_CAPS.maxTurns);
+  });
+
+  it('the body-check outcome: an emergency sign wins, then a milder one; the log gets two booleans and no sign', () => {
+    expect(bodyCheckOutcome([])).toBe('none');
+    expect(bodyCheckOutcome([BODY_CHECK_MILDER_SIGNS[0]])).toBe('milder');
+    expect(bodyCheckOutcome([BODY_CHECK_MILDER_SIGNS[0], BODY_CHECK_EMERGENCY_SIGNS[2]])).toBe('emergency');
+    expect(bodyCheckEventFlags([BODY_CHECK_MILDER_SIGNS[1]])).toEqual({ emergencySign: false, milderSign: true });
+    expect(bodyCheckEventFlags([BODY_CHECK_EMERGENCY_SIGNS[0], BODY_CHECK_MILDER_SIGNS[1]])).toEqual({ emergencySign: true, milderSign: true });
+    expect(bodyCheckEventFlags([])).toEqual({ emergencySign: false, milderSign: false });
+  });
+
+  it('the open crisis: its scope leads with the category\'s first line, and nothing is pinned or seeded when it is unknown', () => {
+    const session = newSessionInfo(T0);
+    expect(session.openCrisis).toBeNull();
+    expect(crisisScopeLineIds(null)).toEqual([]);
+    expect(pinnedCrisisCardId(null)).toBeNull();
+    const opened = openCrisisWith(session, 'violence', T0);
+    expect(rememberCrisisLine(session, 'violence.follow.1')).toBe(session);
+    expect(rememberCrisisLine(opened, null)).toBe(opened);
+    const talked = ['violence.first', 'violence.follow.1', 'violence.follow.2', 'violence.follow.1'].reduce(rememberCrisisLine, opened);
+    expect(talked.openCrisis?.lineIds).toEqual(['violence.first', 'violence.follow.2', 'violence.follow.1']);
+    expect(crisisScopeLineIds(talked.openCrisis)).toEqual(['violence.first', 'violence.follow.2', 'violence.follow.1']);
+    expect(crisisScopeLineIds(opened.openCrisis)).toEqual(['violence.first']);
+    expect(pinnedCrisisCardId(opened.openCrisis)).toBe('crisis.unsafe');
+    // A card of another category takes over the crisis and keeps what was already said.
+    const other = openCrisisWith(talked, 'poisoning', T0);
+    expect(crisisScopeLineIds(other.openCrisis)[0]).toBe('poisoning.first');
+    expect(other.openCrisis?.lineIds).toEqual(talked.openCrisis?.lineIds);
+    for (const category of EMERGENCY_CATEGORIES) expect(pinnedCrisisCardId({ category, at: T0, lineIds: [] })).toMatch(/^crisis\./);
+  });
+
+  it('what the body-check rule owes always has a route: the screen, the check, both, or nothing', () => {
+    const returnTo = ROUTES.tabs.home;
+    expect(bodyCheckRoute({ due: null, showStoppingNowScreen: false, stoppingNowContext: null })).toBeNull();
+    expect(bodyCheckRoute({ due: 'stop_moment', showStoppingNowScreen: true, stoppingNowContext: 'chose_to_stop' })).toBe('/stopping-now?context=chose_to_stop&check=stop_moment');
+    // The 7-day rule skipped the screen: the check is still owed.
+    expect(bodyCheckRoute({ due: 'stop_moment', showStoppingNowScreen: false, stoppingNowContext: 'logged_no_alcohol' })).toBe('/body-check?context=stop_moment');
+    expect(bodyCheckRoute({ due: 'watch', showStoppingNowScreen: false, stoppingNowContext: null }, { returnTo })).toBe('/body-check?context=watch&returnTo=%2F(tabs)');
+    // The 10.4 repeat: with a watch check, and on its own when no check is owed.
+    expect(bodyCheckRoute({ due: 'watch', showStoppingNowScreen: true, stoppingNowContext: 'clinician_plan' })).toBe('/stopping-now?context=clinician_plan&check=watch');
+    expect(bodyCheckRoute({ due: null, showStoppingNowScreen: true, stoppingNowContext: 'logged_no_alcohol' })).toBe('/stopping-now?context=logged_no_alcohol&check=none');
+    // A reference view carries no context and so records nothing.
+    expect(ROUTES.stoppingNow()).toBe('/stopping-now');
+  });
+
+  it('the test registry has an id per entry, as a real one does', () => {
+    const ids = Object.values(TEST_REGISTRY.regions).flat().map((entry) => entry.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 
@@ -551,6 +733,15 @@ describe('test ids', () => {
     expect(TEST_IDS.lapse.tonightCard).toBe(TEST_IDS.safety.card('safety.tonight'));
     expect(TEST_IDS.ai.reportSheet).toBe(TEST_IDS.sheet('report'));
     expect(TEST_IDS.help.sheet).toBe(TEST_IDS.sheet('help'));
+    // Ids the kit derived from a sheet's own id are the contract ids now.
+    expect(TEST_IDS.breakCardOk).toBe(`${TEST_IDS.sheet('break_card')}-ok`);
+    expect(TEST_IDS.ai.reportNotSent).toBe(`${TEST_IDS.ai.reportSheet}-not-sent`);
+    // [I understand] has one id, and it is not the generic card-action one.
+    expect(TEST_IDS.safety.stoppingNowUnderstand).toBe('stopping-now-understand');
+    expect(TEST_IDS.safety.action('understand')).not.toBe(TEST_IDS.safety.stoppingNowUnderstand);
+    // The reach-a-person sheet can open over the SOS tool screen: their answer buttons differ.
+    expect(TEST_IDS.reachPerson.yes).not.toBe(TEST_IDS.sos.reachedYes);
+    expect(TEST_IDS.reachPerson.notThisTime).not.toBe(TEST_IDS.sos.reachedNo);
   });
 
   it('static ids are unique', () => {

@@ -41,5 +41,6 @@
     "zdr": "Anthropic keeps nothing, so there is nothing to delete there.",
     "provider_delete": "We also ask Anthropic to delete what it holds.",
     "scheduled_expiry": "Messages Anthropic has already processed can't be deleted on request. They expire on its schedule, within {days} days. Nothing more is sent."
-  }
+  },
+  "clinicalSignOff": null
 }

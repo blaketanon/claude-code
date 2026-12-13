@@ -12,6 +12,8 @@ export const FAKE_KIT_COPY: UiKitCopy = {
     emergencySigns: 'Emergency signs',
     regionSwitcher: 'Show numbers for another country',
     travelBanner: 'Show numbers for {country}?',
+    travelBannerAccept: '[show those numbers]',
+    travelBannerDismiss: '[keep these numbers]',
     bodyCheck: 'Quick body check',
     reportProblem: 'Report a safety problem',
     retakeSafetyCheck: 'Retake the safety check',
@@ -34,7 +36,7 @@ export const FAKE_KIT_COPY: UiKitCopy = {
     find_helpline: 'Find a helpline',
     find_service: 'Find a service',
   },
-  helpline: { free: 'Free', chargesMayApply: 'Charges may apply', openAnyTime: 'Open any time' },
+  helpline: { free: 'Free', chargesMayApply: 'Charges may apply', openAnyTime: 'Open any time', textRelay: '[text relay] {number}' },
   safetyCard: {
     lastLine: "No person is reading this, and this app can't send help.",
     dismiss: 'Close',
@@ -45,6 +47,7 @@ export const FAKE_KIT_COPY: UiKitCopy = {
     tag: 'AI',
     tagA11y: 'Written by AI',
     reportControl: 'Report',
+    reportTitle: '[report sheet title]',
     reportReasons: {
       unsafe_or_wrong: 'Unsafe or wrong advice',
       encouraged_drinking: 'Encouraged drinking',
@@ -57,6 +60,9 @@ export const FAKE_KIT_COPY: UiKitCopy = {
       "This sends this one note to our safety team. A person reviews reports within 3 working days to make the app safer. We can't reply and we can't send help. If you need help now, tap Help.",
     reportSend: 'Send report',
     reportCancel: 'Cancel',
+    reportSent: '[report sent]',
+    reportNotSent: '[report not sent] {contact}',
+    reportNotSentNoContact: '[report not sent]',
   },
   breakCard: {
     text: "We've been at this a while. I'm an AI, not a person. A good moment for a stretch, some water, or a real voice. I'll be here later.",

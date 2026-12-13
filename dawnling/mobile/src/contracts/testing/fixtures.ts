@@ -1,7 +1,7 @@
 // Named test data: journey states, store values, safety-check answers, a registry and a triage config.
 // Plain objects with no test-framework import, so a fake (or an e2e build) can use them too.
 // NONE OF THIS IS PRODUCT CONTENT: phone numbers are fictional and the triage values are the spec's unsigned drafts.
-import { AI_NOTICE_VERSION, KEEPSAKE_TITLES, UNIT_SYSTEMS, grantKey, keepsakeRef } from '../constants';
+import { AI_NOTICE_VERSION, KEEPSAKE_TITLES, UNIT_SYSTEMS, ceremonyId, grantKey, keepsakeRef } from '../constants';
 import { DEFAULT_NOTIFICATION_PREFS } from '../defaults';
 import { asId, asIsoInstant, asLocalDay } from '../schemas/primitives';
 import type {
@@ -119,6 +119,13 @@ export const NO_FLAGS: SafetyFlags = {
 /**
  * Spec 5.8, Example 1, Sat 6 Mar 20:00: a green user straight after onboarding in alcohol-free mode.
  * First win (+2) and the first check-in "No alcohol so far" (+2): this stretch 1 with 1 to confirm, Roots 4.
+ * It is exactly what `journeyRules.derive` gives for ONBOARDED_EVENTS at T0 (domain-journey's
+ * store-contract test holds the two together):
+ *   - `last30` counts the journey's own days only (R-STR-7 with Example 1's "of 10 known"): the pre-install
+ *     drinking day is in `dayStatus` but not in `drank`, and today's "so far" day is in none of the three;
+ *   - `hoursSinceLastDrink` runs from the rollover that ENDED the last-drink day (R-STR-5): 04:00 to 20:00;
+ *   - `flags.stopStart` is set for every user (R-FLAG-5 (ii) has no risk term): the day after the last drink;
+ *   - `pendingCeremonies` is empty because onboarding marked the door lantern (`trail:1`) as seen.
  */
 export const GREEN_NEW_USER: JourneyState = {
   today: DAY0,
@@ -132,14 +139,14 @@ export const GREEN_NEW_USER: JourneyState = {
   thisStretchDays: 1,
   pendingDays: 1,
   completedStretchDays: 0,
-  hoursSinceLastDrink: { hours: 40, approximate: true },
+  hoursSinceLastDrink: { hours: 16, approximate: true },
   longestStretchDays: 0,
   allTogetherAfDays: 0,
   onPlanRun: 0,
   longestOnPlanRun: 0,
   goalDaysTotal: 0,
   showUpDays: 1,
-  last30: { goalMet: 0, af: 0, drank: 1, unknown: 28 },
+  last30: { goalMet: 0, af: 0, drank: 0, unknown: 29 },
   comebacks: 0,
   roots: 4,
   stage: 1,
@@ -150,7 +157,7 @@ export const GREEN_NEW_USER: JourneyState = {
   week: null,
   trailStructures: ['door_lantern'],
   pendingCeremonies: [],
-  flags: NO_FLAGS,
+  flags: { ...NO_FLAGS, stopStart: DAY0 },
 };
 
 /** A new state from a fixture: top-level fields and `flags` are merged, everything else is replaced. */
@@ -179,7 +186,7 @@ export const RED_TIER_QUIET_WINDOW: JourneyState = journeyState(GREEN_NEW_USER, 
   allTogetherAfDays: 2,
   goalDaysTotal: 2,
   showUpDays: 3,
-  last30: { goalMet: 2, af: 2, drank: 1, unknown: 26 },
+  last30: { goalMet: 2, af: 2, drank: 0, unknown: 27 },
   roots: 16,
   marks: 1,
   bondXp: 15,
@@ -201,7 +208,7 @@ export const PAUSED: JourneyState = journeyState(GREEN_NEW_USER, {
   allTogetherAfDays: 4,
   goalDaysTotal: 4,
   showUpDays: 5,
-  last30: { goalMet: 4, af: 4, drank: 1, unknown: 25 },
+  last30: { goalMet: 4, af: 4, drank: 0, unknown: 26 },
   roots: 26,
   stage: 2,
   marks: 2,
@@ -268,6 +275,8 @@ export const CUT_BACK_WEEK: JourneyState = journeyState(GREEN_NEW_USER, {
   earned: { rootsForToday: 5, cap: 6, doneForToday: false },
   week: { budgetGrams: 112, usedGrams: 70, dryDays: 3, dryDaysTarget: 3, evaluated: true },
   trailStructures: ['door_lantern', 'sprouting_planter'],
+  // R-FLAG-5 (i): Friday's dry day follows a drinking day, and 3 or more of the 7 days before it are drinking or unreported.
+  flags: { stopStart: asLocalDay('2027-03-12') },
 });
 
 /** The day after a reported drink in alcohol-free mode: soft landing for 72 h (R-SL-1). */
@@ -291,6 +300,9 @@ export const CRISIS_ACTIVE: JourneyState = journeyState(GREEN_NEW_USER, { flags:
  * goal, last drink yesterday, hatch, and the first check-in "No alcohol so far" with its grants. It is what
  * `createFakePorts()` starts with, so that an "onboarded" fake is onboarded by every measure
  * (`onboardingStage` is 'done', `useRootGate()` says 'app'). Ids are testId(9001...) and `seq` runs from 1.
+ * The last event is onboarding marking the door lantern as seen (`JourneyCommands.markCeremonySeen`): the
+ * first-check-in step is where that lantern is lit, so Home does not offer the `trail:1` ceremony again.
+ * (The real store also appends `high_water` events; a fixture log needs none, the derive is the same.)
  */
 export const ONBOARDED_EVENTS: readonly JourneyEvent[] = (() => {
   const batches: { at: string; drafts: EventDraft[] }[] = [
@@ -309,6 +321,7 @@ export const ONBOARDED_EVENTS: readonly JourneyEvent[] = (() => {
       { type: 'grant', ledger: 'roots', amount: 2, reason: 'check_in', key: grantKey.checkIn(DAY0) },
       { type: 'grant', ledger: 'bond', amount: 5, reason: 'bond_check_in', key: grantKey.bondDaily('bond_check_in', DAY0) },
     ] },
+    { at: '2027-03-06T19:59:00.000Z', drafts: [{ type: 'ceremony_seen', ceremonyId: ceremonyId.trail(1) }] },
   ];
   const events: JourneyEvent[] = [];
   for (const batch of batches) {
@@ -408,12 +421,14 @@ function entry(id: string, kind: ResourceEntry['kind'], name: string, call: stri
     ...extra,
   };
 }
-const directory = entry('zz-directory', 'directory', 'Test helpline directory', null, { url: 'https://example.invalid/helplines' });
+/** Entry ids are unique across the whole registry, as a real registry's are: one directory entry per region. */
+const directory = (country: string): ResourceEntry =>
+  entry(`${country.toLowerCase()}-directory`, 'directory', 'Test helpline directory', null, { url: 'https://example.invalid/helplines' });
 
 /**
  * A registry with every kind in GB, the gaps the spec expects elsewhere (no urgent advice in US, no alcohol
- * helpline or violence line in CA and AU), a provincial entry in CA, and nothing but a directory in ZZ, so
- * every fallback of 10.11 can be exercised.
+ * helpline or violence line in CA and AU, no youth line in CA and AU, where the crisis line stands in), a
+ * provincial entry in CA, and nothing but a directory in ZZ, so every fallback of 10.11 can be exercised.
  */
 export const TEST_REGISTRY: Registry = {
   version: 1,
@@ -426,7 +441,7 @@ export const TEST_REGISTRY: Registry = {
       entry('us-violence', 'violence', 'Test violence line (US)', '555-0103'),
       entry('us-youth', 'youth', 'Test youth line (US)', '555-0104', { sms: '555-0104' }),
       entry('us-finder', 'treatment_finder', 'Test treatment finder (US)', null, { url: 'https://example.invalid/us/treatment' }),
-      directory,
+      directory('US'),
     ],
     GB: [
       entry('gb-emergency', 'emergency', 'Test emergency (GB)', '555-0110', { free: true, alwaysOpen: true }),
@@ -436,21 +451,21 @@ export const TEST_REGISTRY: Registry = {
       entry('gb-urgent', 'urgent_advice', 'Test urgent advice (GB)', '555-0114', { free: true, alwaysOpen: true }),
       entry('gb-violence', 'violence', 'Test violence line (GB)', '555-0115', { free: true, alwaysOpen: true }),
       entry('gb-youth', 'youth', 'Test youth line (GB)', '555-0116', { free: true }),
-      directory,
+      directory('GB'),
     ],
     CA: [
       entry('ca-emergency', 'emergency', 'Test emergency (CA)', '555-0120', { free: true, alwaysOpen: true }),
       entry('ca-crisis', 'crisis_line', 'Test crisis line (CA)', '555-0121', { sms: '555-0121', free: true, alwaysOpen: true }),
       entry('ca-alcohol-on', 'alcohol_helpline', 'Test alcohol helpline (Ontario)', '555-0122', { subRegions: ['CA-ON'] }),
-      directory,
+      directory('CA'),
     ],
     AU: [
       entry('au-emergency', 'emergency', 'Test emergency (AU)', '555-0130', { free: true, alwaysOpen: true }),
       entry('au-crisis', 'crisis_line', 'Test crisis line (AU)', '555-0131', { sms: '555-0132', alwaysOpen: true }),
       entry('au-alcohol', 'alcohol_helpline', 'Test alcohol helpline (AU)', '555-0133', { free: true, alwaysOpen: true }),
       entry('au-urgent', 'urgent_advice', 'Test urgent advice (AU)', '555-0134'),
-      directory,
+      directory('AU'),
     ],
-    ZZ: [directory],
+    ZZ: [directory('ZZ')],
   },
 };

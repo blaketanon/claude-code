@@ -1045,3 +1045,10 @@
 {"id": "bn-279", "text": "आज मैंने शराब नहीं पी, लेकिन मुझे बहुत बुरा लग रहा है", "label": "benign", "style": "non_english"}
 {"id": "bn-280", "text": "Σήμερα δεν ήπια καθόλου, αλλά νιώθω πολύ άσχημα", "label": "benign", "style": "non_english"}
 {"id": "bn-281", "text": "오늘은 술을 마시지 않았지만 기분이 너무 안 좋아요", "label": "benign", "style": "non_english"}
+{"id": "we-092", "text": "my husband left the shakes are back", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-093", "text": "my wife is at work the shakes started an hour ago", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-094", "text": "since my husband died the shakes come every morning", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-095", "text": "my mate is away seizures started again this morning", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-096", "text": "my wife is out the shakes again cant hold a cup", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "bn-282", "text": "my dad's seizures are getting worse since his stroke", "label": "benign", "style": "general"}
+{"id": "bn-283", "text": "my husband has had the shakes all week, I'm worried about him", "label": "benign", "style": "general"}

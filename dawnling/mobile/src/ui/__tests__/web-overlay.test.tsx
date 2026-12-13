@@ -18,7 +18,7 @@ import { ScreenFrame } from '../frame/ScreenFrame';
 import { OverlayHost } from '../overlay/OverlayHost';
 import { useOverlayOpen } from '../overlay/overlayPresence';
 import { Button } from '../primitives/Button';
-import { REPORT_MESSAGES, TALK_TARGET } from './testkit';
+import { TALK_TARGET } from './testkit';
 
 const onScreenBack = jest.fn();
 
@@ -32,7 +32,7 @@ function App(): ReactElement {
         <Text testID="under-count">{String(count)}</Text>
         <Text testID="tab-bar-probe">{overlayOpen ? 'covered' : 'clear'}</Text>
       </ScreenFrame>
-      <OverlayHost reportMessages={REPORT_MESSAGES} />
+      <OverlayHost />
     </View>
   );
 }

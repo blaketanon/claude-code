@@ -20,6 +20,15 @@ describe('@/contracts barrel', () => {
     expect(typeof contracts.crisisFollowUpKind).toBe('function');
     expect(contracts.COPY_FILES.length).toBeGreaterThan(15);
     expect(contracts.E2E_OVERRIDE_KEYS.companionApiUrl).toBe('e2e/companion-api-url');
+    // The helpers every feature needs for slots, the open crisis and the rules stated once in contracts.
+    const helpers = [
+      contracts.fillSlots, contracts.countForm, contracts.slotsOf, contracts.lineSlotsFor, contracts.lineNumberFor, contracts.reasonForLine,
+      contracts.crisisScopeLineIds, contracts.pinnedCrisisCardId, contracts.openCrisisWith, contracts.rememberCrisisLine,
+      contracts.isCutBackEvaluated, contracts.isHeavyBudget, contracts.bodyCheckOutcome, contracts.bodyCheckEventFlags, contracts.bodyCheckRoute,
+    ];
+    for (const helper of helpers) expect(typeof helper).toBe('function');
+    expect(contracts.COPY_SLOTS.name).toContain('companion');
+    expect(contracts.CRAVING_STILL_STRONG).toBe('still_strong');
   });
 
   it('re-exports every runtime name of ./ports', () => {

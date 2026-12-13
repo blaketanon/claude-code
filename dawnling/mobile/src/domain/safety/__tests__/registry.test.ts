@@ -1,12 +1,15 @@
 // Registry verification (spec 10.11): Ed25519 over the raw payload bytes, a strictly rising version (rollback
 // refused), `issuedAt` at most 24 hours ahead, every entry validated. Tests sign with throw-away keys; the
 // development private key is never needed here.
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
 import { ed25519 } from '@noble/curves/ed25519.js';
 
 import { BUNDLED_REGISTRY_ENVELOPE, DEV_REGISTRY_UPDATE_ENVELOPE } from '@/content/safety/registry.signed';
 import { fromBase64, toBase64, toHex, utf8Decode, utf8Encode } from '@/contracts/bytes';
 import { COUNTRY_CODES } from '@/contracts/generated/protocol/common';
-import { RegistrySchema } from '@/contracts/generated/protocol/registry';
+import { RegistrySchema, registryProblems as protocolRegistryProblems } from '@/contracts/generated/protocol/registry';
 import { asIsoInstant, asLocalDay } from '@/contracts/schemas';
 import { TEST_REGISTRY } from '@/contracts/testing/fixtures';
 import type { Registry, ResourceEntry, SignedRegistry } from '@/contracts/types';
@@ -180,6 +183,25 @@ describe('verifyRegistry: every entry is validated', () => {
     expect(parseRegistry({})).toBeNull();
     expect(registryProblems(registry())).toEqual([]);
   });
+
+  it('the rules are the protocol\'s own (shared with the offline signing tool), with ids unique within a country', () => {
+    expect(registryProblems(withEntry({ call: 'tel:999' }))).toEqual(protocolRegistryProblems(withEntry({ call: 'tel:999' })));
+    expect(registryProblems(withEntry({ call: 'tel:999' }))).toHaveLength(1);
+    const base = registry();
+    const again = base.regions.AU.find((entry) => entry.kind !== 'emergency');
+    expect(again).toBeDefined();
+    if (again === undefined) return;
+    const twiceInOneCountry = { ...base, regions: { ...base.regions, AU: [...base.regions.AU, again] } };
+    expect(registryProblems(twiceInOneCountry)).toEqual([`duplicate entry id "${again.id}" in AU`]);
+    // the same link-out entry listed under two countries is accepted by the app; only the signing tool asks for more
+    const directory = base.regions.ZZ.find((entry) => entry.kind === 'directory');
+    expect(directory).toBeDefined();
+    if (directory === undefined) return;
+    const listedTwice = { ...base, regions: { ...base.regions, AU: [...base.regions.AU, directory] } };
+    expect(registryProblems(listedTwice)).toEqual([]);
+    expect(parseRegistry(listedTwice)).toEqual(listedTwice);
+    expect(protocolRegistryProblems(listedTwice, { idsUniqueAcrossRegions: true })).toEqual([`duplicate entry id "${directory.id}"`]);
+  });
 });
 
 describe('the bundled registry and its keys', () => {
@@ -198,6 +220,23 @@ describe('the bundled registry and its keys', () => {
       expect(REGISTRY_PUBLIC_KEYS[id]).toMatch(/^[0-9a-f]{64}$/);
     }
     expect(new Set(Object.values(REGISTRY_PUBLIC_KEYS)).size).toBe(2);
+  });
+
+  it('the development signing tool keeps its private key outside server/ and mobile/, in a git-ignored directory (10.11)', () => {
+    const projectRoot = path.resolve(__dirname, '../../../../..');
+    const tool = fs.readFileSync(path.join(projectRoot, 'mobile/src/content/safety/tools/sign-registry.mjs'), 'utf8');
+    const keyFile = /const DEFAULT_KEY_FILE = resolve\(PROJECT_ROOT, '([^']+)'\);/.exec(tool)?.[1] ?? '';
+    expect(keyFile).not.toBe('');
+    // "The private key is never on the server": not in the proxy's tree (its data/ directory is DATA_DIR), nor in the app's.
+    expect(keyFile.startsWith('server/')).toBe(false);
+    expect(keyFile.startsWith('mobile/')).toBe(false);
+    expect(path.isAbsolute(keyFile) || keyFile.startsWith('..')).toBe(false);
+    const ignored = fs.readFileSync(path.join(projectRoot, '.gitignore'), 'utf8').split('\n').map((line) => line.trim());
+    expect(ignored).toContain(`${keyFile.split('/')[0]}/`);
+    // Nothing that looks like a signing key is left where the server keeps its data.
+    const dataDir = path.join(projectRoot, 'server/data');
+    const left = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((name) => /key/i.test(name)) : [];
+    expect(left).toEqual([]);
   });
 
   it('the signed envelope of registry.json verifies with the bundled keys and carries exactly the bundled registry', () => {

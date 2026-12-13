@@ -3,8 +3,17 @@
 // no exception and no allow-list: the allow-listed lint for safety templates and disclosures is domain-safety's
 // `lintSafetyText`, and the output filter (10.8) is a separate check over the same texts. Pure.
 //
+// 11.5 states two Tone rules for one kind of copy, and the caller says which kind a text is (`LintTextKind`;
+// CONTENT_FILTER_RUNS in contracts/constants.ts names the kind of every general file):
+//   - "at most one question per pet line" is applied to 'pet_line' only;
+//   - "no exclamation marks in craving, lapse, low-mood, safety or notification copy" is applied to a
+//     'notification' whatever it says, and to every other kind where the text's own words show one of those
+//     subjects (the lint is handed one text, not the screen or deck it belongs to).
+// With no kind a text is linted as a pet line, the strictest reading of the question rule and what the first
+// build did for every text. Every other rule applies to every kind alike.
+//
 // The words below are what the product must NOT say. They are matching rules, never shown to anyone.
-import type { LintIssue, LintLanguage } from '@/contracts/ports/rules';
+import type { LintIssue, LintLanguage, LintTextKind } from '@/contracts/ports/rules';
 
 interface PatternRule { rule: string; pattern: RegExp; unless?: (match: string) => boolean }
 
@@ -135,7 +144,7 @@ const PROXIMITY_RULES: readonly ProximityRule[] = [
   },
 ];
 
-/** "No exclamation marks in craving, lapse, low-mood, safety or notification copy": the words that mark such a text. */
+/** "No exclamation marks in craving, lapse, low-mood, safety or notification copy": the words that mark a text as one of the first four. */
 const SERIOUS_CONTEXT =
   /\b(?:crav\w*|urges?|tempt\w*|drank|drink\w*|drunk|lapse\w*|slip\w*|sad|low|awful|lonely|stress\w*|anxious|anxiety|rough|heavy|tired|hurt\w*|help|emergency|crisis|danger\w*|safe\w*|unsafe|doctor|withdrawal|suicid\w*)\b/;
 
@@ -170,7 +179,11 @@ function flatten(text: string): string {
   return text.toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"');
 }
 
-export const lintLanguage: LintLanguage = (text) => {
+/** The kind a text is linted as when the caller names none: a pet line. */
+const DEFAULT_KIND: LintTextKind = 'pet_line';
+
+export const lintLanguage: LintLanguage = (text, context) => {
+  const kind = context?.kind ?? DEFAULT_KIND;
   const issues: LintIssue[] = [];
   const flat = flatten(text);
   // One issue per rule and place: two patterns of a rule that fire on the same words report them once.
@@ -208,10 +221,16 @@ export const lintLanguage: LintLanguage = (text) => {
     if (byTheApp && !disclaimed) add('scope.treatment', sentenceStart, match.index + match[0].length - sentenceStart);
   }
 
-  // Tone: at most one question per line; no exclamation mark where the subject is a craving, a drink, a low mood or safety
-  const questions = (text.match(/\?/g) ?? []).length;
-  if (questions > 1) issues.push({ rule: 'tone.questions', excerpt: `${questions} question marks` });
-  if (text.includes('!') && SERIOUS_CONTEXT.test(flat)) add('tone.exclamation', text.indexOf('!'), 1);
+  // Tone: at most one question per PET LINE. Interface copy, captions and notifications may ask two (the
+  // [DRAFT-CLIN] HALT script does: "Tired? Rest is a real answer. Can anything wait until tomorrow?").
+  if (kind === 'pet_line') {
+    const questions = (text.match(/\?/g) ?? []).length;
+    if (questions > 1) issues.push({ rule: 'tone.questions', excerpt: `${questions} question marks` });
+  }
+  // Tone: no exclamation mark in notification copy at all, nor in any text whose subject is a craving, a
+  // drink, a low mood or safety, whoever says it.
+  const exclamation = text.indexOf('!');
+  if (exclamation !== -1 && (kind === 'notification' || SERIOUS_CONTEXT.test(flat))) add('tone.exclamation', exclamation, 1);
 
   // Reading level: everything outside the safety templates at or below 8th grade
   const wordCount = (text.match(/[A-Za-z][A-Za-z']*/g) ?? []).length;

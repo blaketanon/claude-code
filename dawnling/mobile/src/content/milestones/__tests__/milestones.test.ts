@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { COPY_SLOTS } from '@/contracts/copy';
 import { companionRules } from '@/domain/companion';
 
 import { copyTexts, slotsOf } from '../../copy';
@@ -82,5 +83,7 @@ describe('milestone copy (11.2)', () => {
   it('the only slots are {n}, {k} and {user words}', () => {
     const slots = new Set(TEXTS.flatMap(({ text: line }) => slotsOf(line)));
     expect([...slots].sort()).toEqual(['k', 'n', 'user words']);
+    // Milestone copy is interface copy: each of its slots is one the contracts' COPY_SLOTS lists.
+    for (const slot of slots) expect(Object.keys(COPY_SLOTS)).toContain(slot);
   });
 });

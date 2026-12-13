@@ -30,6 +30,19 @@ import type { Unsubscribe } from './platform';
 //   'unreachable'     HTTP error, timeout, invalid body or a device filter hit (9.6 step 6): the same kind of
 //                     line; show the small "offline voice" tag (TEST_IDS.talk.offlineTag).
 // For each id in `cardIds` the caller shows the card and calls `commands.recordCrisisCard` once.
+//
+// `recentLineIds`, the two scopes (RECENT_LINE_SCOPES; stated in full on `CreateScriptedCompanion`):
+//   - the CALLER always passes the 'recent' list: Talk the `lineId`s of the companion turns of the current
+//     chat session, every other screen `UiMemory.recentLineIds`;
+//   - the SELECTOR hands that list to `companionRules.crisisLineFor` on a device lexicon hit. While
+//     `journey.flags.crisisActiveUntil !== null` it calls the scripted engine FOR `talk` / `chat` with
+//     `crisisScopeLineIds(stores.session.get().openCrisis)` instead (every other moment keeps the 'recent'
+//     list, and no `wind_down` is asked for during a crisis, R-USE-4); after returning a plain-voice crisis
+//     line in that state it records the id with `stores.session.update((s) => rememberCrisisLine(s, lineId))`.
+//   - the selector builds ONE scripted engine and keeps it: while the category of the open crisis is not
+//     known the engine itself remembers which of its any-card lines it has given (see `CreateScriptedCompanion`).
+// A crisis card shown OUTSIDE Talk (a check-in note, a reason, a plan field, the body check) needs nothing
+// more than its `recordCrisisCard`: that call is what tells this process which deck Talk continues with.
 
 /** Which path produced a reply (9.6 "Device behaviour"). Never stored and never sent. */
 export type ReplyVia = 'ai' | 'server_template' | 'device_lexicon' | 'scripted' | 'fail_closed' | 'unreachable';
@@ -105,8 +118,9 @@ export type ReportOutcome =
   | { ok: true; reportId: string }
   /**
    * Nothing was sent. 'no_backend': this build has no proxy. 'not_signed_in': the route needs a device token
-   * and the install has none (tokens exist only after AI consent). The caller shows the published contact
-   * address instead; it never shows an error bubble.
+   * and the install has none (tokens exist only after AI consent). The caller never shows an error bubble: it
+   * shows `UiKitCopy.ai.reportNotSent` with `PUBLISHED.contactAddress`, or `reportNotSentNoContact` while no
+   * address is published (ui-kit's report sheet does both; a feature's own form does the same).
    */
   | { ok: false; reason: 'no_backend' | 'not_signed_in' | 'offline' | 'rate_limited' | 'rejected' };
 
@@ -129,7 +143,10 @@ export interface ReportService {
   reportAiLine(input: AiLineReportInput): Promise<ReportOutcome>;
   /** Help -> "Report a safety problem": free text, sent only by this explicit action. The caller has run the lexicon on it. */
   reportSafetyProblem(text: string): Promise<ReportOutcome>;
-  /** You -> Privacy and data -> send diagnostics: the local ring buffer, never state or text. */
+  /**
+   * You -> Privacy and data -> send diagnostics: the local ring buffer, never state or text. The newest
+   * records that fit the 32 KB body limit are sent (`fitDiagnosticsRecords`, the protocol's report.ts).
+   */
   sendDiagnostics(): Promise<ReportOutcome>;
 }
 

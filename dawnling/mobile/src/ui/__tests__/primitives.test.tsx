@@ -539,6 +539,37 @@ describe('rows, select, banner, ring, bubble, layout', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('a banner that asks a question gives both answers in words: two labelled buttons of full target size, and no bare close mark', async () => {
+    const onYes = jest.fn();
+    const onNo = jest.fn();
+    await renderWithPorts(
+      <Banner
+        kind="travel"
+        text="A question?"
+        action={{ label: 'Yes please', onPress: onYes, testID: 'answer-yes' }}
+        secondAction={{ label: 'No, keep it', onPress: onNo, testID: 'answer-no' }}
+      />,
+      { wrapper: Themed }
+    );
+    const banner = screen.getByTestId(TEST_IDS.banner('travel'));
+    const buttons = within(banner).getAllByRole('button');
+    expect(buttons.map((button) => button.props.testID)).toEqual(['answer-yes', 'answer-no']);
+    expect(buttons.map((button) => button.props.accessibilityLabel)).toEqual(['Yes please', 'No, keep it']);
+    expect(screen.getByTestId('answer-yes')).toHaveTextContent('Yes please');
+    expect(screen.getByTestId('answer-no')).toHaveTextContent('No, keep it');
+    for (const button of buttons) {
+      expect(styleOf(button).minHeight).toBeGreaterThanOrEqual(48);
+      // Neither can be pushed wider than the banner at large text: the label wraps instead.
+      expect(styleOf(button).maxWidth).toBe('100%');
+    }
+    // They sit in a row that wraps, so at 200% text one goes under the other.
+    expect(buttons[0].parent === null ? null : styleOf(buttons[0].parent)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    await fireEvent.press(screen.getByTestId('answer-no'));
+    await fireEvent.press(screen.getByTestId('answer-yes'));
+    expect(onNo).toHaveBeenCalledTimes(1);
+    expect(onYes).toHaveBeenCalledTimes(1);
+  });
+
   it('a progress ring is exposed as a labelled progress bar with a value, and holds its range', async () => {
     await renderWithPorts(
       <>

@@ -8,7 +8,8 @@
 import {
   CRISIS_COUNT_GROUP_BY_RISK, FIRST_SEQ, KEEPSAKE_TITLES, LOGGED_CATEGORY_BY_RISK, MIN_AGE, UNIT_SYSTEMS, keepsakeRef,
 } from '../../constants';
-import { newConsents } from '../../defaults';
+import { newConsents, openCrisisWith } from '../../defaults';
+import { isEmergencyCategory } from '../../generated/protocol/safety';
 import { EventDraftSchema, JourneyEventSchema } from '../../schemas/events';
 import { addDays, instantMs, isoInstant } from '../../schemas/primitives';
 import { DRAFT_TRIAGE_CONFIG, GREEN_NEW_USER, GREEN_OUTCOME } from '../../testing/fixtures';
@@ -418,6 +419,8 @@ export function createFakeJourneyCommands(deps: FakeCommandsDeps): FakeJourneyCo
           return { ...gate, minorSignalAt, recheckPending: true, aiPermanentlyOff: gate.aiPermanentlyOff || recent >= 2 };
         });
       }
+      // The specific category of the open crisis lives in memory only (`OpenCrisis`, ../stores.ts).
+      if (isEmergencyCategory(category)) await stores.session.update((session) => openCrisisWith(session, category, clock.now()));
       const drafts: EventDraft[] = [{ type: 'crisis_card_shown', category: LOGGED_CATEGORY_BY_RISK[category], layer }];
       if (category === 'self_harm') drafts.push({ type: 'crisis_follow_up', action: 'scheduled' });
       return append(...drafts);
@@ -425,10 +428,16 @@ export function createFakeJourneyCommands(deps: FakeCommandsDeps): FakeJourneyCo
     requestCrisisFollowUp: () => append({ type: 'crisis_follow_up', action: 'scheduled' }),
     async answerCrisisFollowUp(answer) {
       const drafts: EventDraft[] = [{ type: 'crisis_follow_up', action: answer }];
-      if (answer === 'answered_ok') drafts.push({ type: 'flag_cleared', flag: 'crisis' });
+      if (answer === 'answered_ok') {
+        drafts.push({ type: 'flag_cleared', flag: 'crisis' });
+        await stores.session.update((session) => ({ ...session, openCrisis: null }));
+      }
       return append(...drafts);
     },
-    clearFlag: (flag) => append({ type: 'flag_cleared', flag }),
+    async clearFlag(flag) {
+      if (flag === 'crisis') await stores.session.update((session) => ({ ...session, openCrisis: null }));
+      return append({ type: 'flag_cleared', flag });
+    },
     pause: ({ until }) => append({ type: 'pause_set', until }),
     resume: () => append({ type: 'pause_ended' }),
     async logUserWin({ words }) {
@@ -469,7 +478,9 @@ export function createFakeJourneyCommands(deps: FakeCommandsDeps): FakeJourneyCo
       const previous = stores.session.get().previousOpenedAt ?? stores.settings.get().lastOpenedAt;
       const hoursAway = Math.floor((Date.parse(now) - Date.parse(previous)) / 3_600_000);
       const napping = hoursAway >= 72;
-      await stores.session.set({ openedAt: now, previousOpenedAt: previous, hoursAway, nappingUntilTapped: napping, welcomeBackPending: hoursAway >= 7 * 24 });
+      // The open crisis is carried over while its flag still holds (the fake reads the state the test set).
+      const openCrisis = journey.getState().flags.crisisActiveUntil !== null ? stores.session.get().openCrisis : null;
+      await stores.session.set({ openedAt: now, previousOpenedAt: previous, hoursAway, nappingUntilTapped: napping, welcomeBackPending: hoursAway >= 7 * 24, openCrisis });
       await stores.settings.update((settings) => ({ ...settings, lastOpenedAt: now }));
       return { hoursAway, napping, welcomeBack: hoursAway >= 7 * 24 };
     },

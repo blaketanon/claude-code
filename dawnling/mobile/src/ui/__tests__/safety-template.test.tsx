@@ -122,9 +122,59 @@ describe('SafetyTemplateView', () => {
     expect(within(card).getByRole('header', { name: "You don't have to carry this alone." })).toBeTruthy();
     expect(within(card).getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent('Test crisis line (GB): Call 555-0111 · Free · Open any time');
     expect(within(card).getByText("If you're in immediate danger, call 555-0110 now.")).toBeTruthy();
-    // Order on screen is the order of the body.
+    // Order on screen is the order of the body; the row (with the number) comes before the button that names the line.
     const texts = within(card).getAllByText(/reach a person|Test crisis line|immediate danger/).map((node) => String(node.props.children));
-    expect(texts).toEqual(['Please reach a person now.', 'Test crisis line (GB): Call 555-0111 · Free · Open any time', "If you're in immediate danger, call 555-0110 now."]);
+    expect(texts).toEqual([
+      'Please reach a person now.', 'Test crisis line (GB): Call 555-0111 · Free · Open any time', "If you're in immediate danger, call 555-0110 now.",
+      'Call Test crisis line (GB)',
+    ]);
+  });
+
+  it('a helpline name in running copy and on its button is the same word (ResolvedResource.text), and the row carries the number', async () => {
+    const { ports } = await renderWithPorts(<SafetyTemplateView cardId="crisis.self_harm" />, { wrapper: Themed, settings: { country: 'AU', subRegion: null } });
+    const original = ports.safety.template;
+    ports.safety.template = (id) => {
+      const template = original(id);
+      return template !== null && id === 'crisis.self_harm' ? { ...template, body: ['You can reach {crisis line} at any hour.', '{crisis line row}'] } : template;
+    };
+    await act(async () => ports.safety.setRegistry(ports.safety.registry()));
+    const card = screen.getByTestId(TEST_IDS.safety.card('crisis.self_harm'));
+    expect(within(card).getByText('You can reach Test crisis line (AU) at any hour.')).toBeTruthy();
+    expect(within(card).getByTestId('card-action-call-crisis-line')).toHaveTextContent('Call Test crisis line (AU)');
+    expect(within(card).getByTestId('card-action-text-crisis-line')).toHaveTextContent('Text Test crisis line (AU)');
+    expect(within(card).getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent('Test crisis line (AU): Call 555-0131 / Text 555-0132 · Open any time');
+    await fireEvent.press(within(card).getByTestId('card-action-call-crisis-line'));
+    await fireEvent.press(within(card).getByTestId('card-action-text-crisis-line'));
+    expect(ports.dialer.links()).toEqual(['tel:5550131', 'sms:5550132']);
+  });
+
+  it('drawn for another region (the Help sheet\'s switcher), its words come from renderLine(text, slots, { region }) and its buttons from that region', async () => {
+    const region = { country: 'US' as const, subRegion: null };
+    const { ports } = await renderWithPorts(<SafetyTemplateView cardId="crisis.self_harm" region={region} />, {
+      wrapper: Themed, settings: { country: 'GB', subRegion: null, nickname: 'Sam' },
+    });
+    const original = ports.safety.template;
+    ports.safety.template = (id) => {
+      const template = original(id);
+      return template !== null && id === 'crisis.self_harm'
+        ? { ...template, title: 'You matter, {name}.', body: ['Call {emergency} now, or reach {crisis line}.', '{crisis line row}'] }
+        : template;
+    };
+    const rendered = jest.spyOn(ports.safety, 'renderLine');
+    await act(async () => ports.safety.setRegistry(ports.safety.registry()));
+
+    const card = screen.getByTestId(TEST_IDS.safety.card('crisis.self_harm'));
+    // Every wire slot is filled by the one renderer, the nickname included, with the OTHER country's resources.
+    expect(within(card).getByRole('header', { name: 'You matter, Sam.' })).toBeTruthy();
+    expect(within(card).getByText('Call 555-0100 now, or reach Test crisis line (US).')).toBeTruthy();
+    expect(within(card).getByTestId(TEST_IDS.safety.helplineRow('crisis_line'))).toHaveTextContent(/Test crisis line \(US\): Call 555-0101/);
+    expect(within(card).getByTestId('card-action-call-crisis-line')).toHaveTextContent('Call Test crisis line (US)');
+    expect(within(card).getByTestId('card-action-call-emergency')).toHaveTextContent('Call 555-0100');
+    expect(within(card).queryByText(/[{}]/)).toBeNull();
+    expect(rendered.mock.calls.length).toBeGreaterThan(0);
+    for (const call of rendered.mock.calls) expect(call[2]).toEqual({ region });
+    // The declared region is not touched.
+    expect(ports.safety.region().country).toBe('GB');
   });
 
   it('omits the helpline row when the region has no entry of that kind (10.11 violence line)', async () => {
@@ -147,7 +197,9 @@ describe('SafetyTemplateView', () => {
     expect(actionIds()).toEqual([
       'card-action-call-crisis-line', 'card-action-call-emergency', 'card-action-call-support-person', 'card-action-open-safety-plan', 'card-action-im-okay',
     ]);
-    expect(screen.getByTestId('card-action-call-crisis-line')).toHaveTextContent('Call 555-0111');
+    expect(screen.getByTestId('card-action-call-crisis-line')).toHaveTextContent('Call Test crisis line (GB)');
+    expect(screen.getByTestId('card-action-call-emergency')).toHaveTextContent('Call 555-0110');
+    expect(screen.getByTestId('card-action-call-support-person')).toHaveTextContent('Call my sister');
     expect(screen.getByTestId('card-action-im-okay')).toHaveTextContent("I'm okay — this isn't about me right now");
     await fireEvent.press(screen.getByTestId('card-action-call-crisis-line'));
     await fireEvent.press(screen.getByTestId('card-action-call-emergency'));
@@ -169,8 +221,45 @@ describe('SafetyTemplateView', () => {
   it('texts where the entry has a text route (US crisis line)', async () => {
     const { ports } = await renderWithPorts(<SafetyTemplateView cardId="crisis.self_harm" />, { wrapper: Themed, settings: { country: 'US', subRegion: null } });
     expect(actionIds().slice(0, 3)).toEqual(['card-action-call-crisis-line', 'card-action-text-crisis-line', 'card-action-call-emergency']);
+    expect(screen.getByTestId('card-action-text-crisis-line')).toHaveTextContent('Text Test crisis line (US)');
     await fireEvent.press(screen.getByTestId('card-action-text-crisis-line'));
     expect(ports.dialer.links()).toEqual(['sms:5550101']);
+  });
+
+  it.each([
+    ['CA', '555-0121', '555-0121'],
+    ['AU', '555-0131', '555-0132'],
+  ] as const)('the under-18 card in %s, which has no youth line: the crisis line stands in, with its row, its call and its text button', async (country, call, sms) => {
+    const { ports } = await renderWithPorts(<SafetyTemplateView cardId="crisis.minor" onClose={() => {}} />, { wrapper: Themed, settings: { country, subRegion: null } });
+    const original = ports.safety.template;
+    ports.safety.template = (id) => {
+      const template = original(id);
+      return template !== null && id === 'crisis.minor' ? { ...template, body: ['You can talk to {youth line}.', '{youth line row}'] } : template;
+    };
+    await act(async () => ports.safety.setRegistry(ports.safety.registry()));
+
+    expect(actionIds()).toEqual(['card-action-call-youth', 'card-action-text-youth', 'card-action-call-emergency', 'card-action-continue']);
+    expect(screen.getByTestId('card-action-call-youth')).toHaveTextContent(`Call Test crisis line (${country})`);
+    expect(screen.getByTestId('card-action-text-youth')).toHaveTextContent(`Text Test crisis line (${country})`);
+    expect(screen.getByText(`You can talk to Test crisis line (${country}).`)).toBeTruthy();
+    // The row is the stand-in line's own registry row: its name and both numbers.
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('youth'))).toHaveTextContent(new RegExp(`^Test crisis line \\(${country}\\): Call ${call} / Text ${sms}`));
+    // No dead button and nothing that points nowhere.
+    expect(screen.queryByTestId('card-action-find-helpline')).toBeNull();
+    await fireEvent.press(screen.getByTestId('card-action-call-youth'));
+    await fireEvent.press(screen.getByTestId('card-action-text-youth'));
+    expect(ports.dialer.opened).toEqual([
+      { kind: 'call', number: call },
+      { kind: 'text', number: sms, body: null },
+    ]);
+  });
+
+  it('the under-18 card where the region has a youth line names and dials that line', async () => {
+    const { ports } = await renderWithPorts(<SafetyTemplateView cardId="crisis.minor" onClose={() => {}} />, { wrapper: Themed });
+    expect(actionIds()).toEqual(['card-action-call-youth', 'card-action-call-emergency', 'card-action-continue']);
+    expect(screen.getByTestId('card-action-call-youth')).toHaveTextContent('Call Test youth line (GB)');
+    await fireEvent.press(screen.getByTestId('card-action-call-youth'));
+    expect(ports.dialer.links()).toEqual(['tel:5550116']);
   });
 
   it.each(COUNTRIES)('every template renders under %s with no dead button and no leftover placeholder', async (country) => {
@@ -391,6 +480,69 @@ describe('what the buttons do', () => {
   });
 });
 
+describe('a helpline button names the line: its number, cost and hours are on the card too (10.11)', () => {
+  const rowIds = (): string[] => screen.queryAllByTestId(/^helpline-row-/).map((element) => element.props.testID as string);
+
+  it.each([
+    'safety.stopping_now.chose_to_stop', 'safety.stopping_now.clinician_plan', 'safety.stopping_now.logged_no_alcohol', 'safety.before_you_stop',
+    'learn.if_seeing_a_doctor_is_hard',
+  ] as const)('%s: the alcohol helpline row stands directly above [Call {alcohol helpline}], with the number, the cost and the hours', async (templateId) => {
+    await renderWithPorts(<SafetyTemplateView cardId={templateId} />, { wrapper: Themed });
+    const card = screen.getByTestId(TEST_IDS.safety.card(templateId));
+    expect(rowIds()).toEqual(['helpline-row-alcohol-helpline']);
+    expect(within(card).getByTestId(TEST_IDS.safety.helplineRow('alcohol_helpline'))).toHaveTextContent(
+      'Test alcohol helpline (GB): Call 555-0112 · Charges may apply · Weekdays 9am-8pm, weekends 11am-4pm'
+    );
+    expect(within(card).getByTestId('card-action-call-alcohol-helpline')).toHaveTextContent('Call Test alcohol helpline (GB)');
+    const order = within(card).getAllByTestId(/^(helpline-row-|card-action-)/).map((element) => element.props.testID as string);
+    expect(order.indexOf('helpline-row-alcohol-helpline')).toBe(order.indexOf('card-action-call-alcohol-helpline') - 1);
+  });
+
+  it('the withdrawal-risk Tonight card: one row, for the alcohol helpline; the emergency number is in its button and the support person has no row', async () => {
+    await renderWithPorts(<SafetyTemplateView cardId="safety.tonight" />, { wrapper: Themed, journey: RED_TIER_QUIET_WINDOW, content: { supporters: [FIXTURE_SUPPORTER] } });
+    expect(actionIds()).toEqual([
+      'card-action-call-emergency', 'card-action-emergency-signs', 'card-action-call-support-person', 'card-action-call-alcohol-helpline', 'card-action-done',
+    ]);
+    expect(rowIds()).toEqual(['helpline-row-alcohol-helpline']);
+    expect(screen.getByTestId('card-action-call-emergency')).toHaveTextContent('Call 555-0110');
+  });
+
+  it('the declared sub-region decides which line the row and the button are for', async () => {
+    await renderWithPorts(<SafetyTemplateView cardId="safety.before_you_stop" />, { wrapper: Themed, settings: { country: 'GB', subRegion: 'GB-SCT' } });
+    expect(screen.getByTestId(TEST_IDS.safety.helplineRow('alcohol_helpline'))).toHaveTextContent('Test alcohol helpline (Scotland): Call 555-0113 · Free · Every day 8am-11pm');
+    expect(screen.getByTestId('card-action-call-alcohol-helpline')).toHaveTextContent('Call Test alcohol helpline (Scotland)');
+  });
+
+  it('no entry, no row: the fallback button stands alone (ZZ: [Find a service])', async () => {
+    await renderWithPorts(<SafetyTemplateView cardId="safety.before_you_stop" />, { wrapper: Themed, settings: { country: 'ZZ', subRegion: null } });
+    expect(rowIds()).toEqual([]);
+    expect(actionIds()).toContain('card-action-find-service');
+    expect(screen.queryByTestId('card-action-call-alcohol-helpline')).toBeNull();
+  });
+
+  it('a row the card\'s own words place is not drawn a second time above the button', async () => {
+    const { ports } = await renderWithPorts(<SafetyTemplateView cardId="crisis.self_harm" />, { wrapper: Themed, settings: { country: 'AU', subRegion: null } });
+    const original = ports.safety.template;
+    const template: SafetyTemplate = {
+      id: 'crisis.self_harm', version: 1, locale: 'en', category: 'self_harm', title: 'Title', body: ['Words.', '{crisis line row}'], actions: ['crisis_line', 'emergency'], clinicalSignOff: null,
+    };
+    ports.safety.template = (id) => (id === 'crisis.self_harm' ? template : original(id));
+    await act(async () => ports.safety.setRegistry(ports.safety.registry()));
+    expect(actionIds().slice(0, 2)).toEqual(['card-action-call-crisis-line', 'card-action-text-crisis-line']);
+    expect(rowIds()).toEqual(['helpline-row-crisis-line']);
+  });
+
+  it('a result card: the row for [Call {alcohol helpline}] is drawn above the button', async () => {
+    const ports = await portsAtGate('onboarding');
+    const [card] = ports.safety.resultCards({ outcome: RED_OUTCOME, answers: RED_ANSWERS });
+    await renderWithPorts(<ResultCardView card={card} />, { with: ports, wrapper: Themed });
+    const view = screen.getByTestId(TEST_IDS.onboarding.resultCard(card.id));
+    expect(within(view).getByTestId(TEST_IDS.safety.helplineRow('alcohol_helpline'))).toHaveTextContent(/Test alcohol helpline \(GB\): Call 555-0112/);
+    const order = within(view).getAllByTestId(/^(helpline-row-|card-action-)/).map((element) => element.props.testID as string);
+    expect(order.slice(0, 2)).toEqual(['helpline-row-alcohol-helpline', 'card-action-call-alcohol-helpline']);
+  });
+});
+
 describe('ResultCardView (10.3 result cards on the safety surface)', () => {
   it('draws a composed result card with its own last line and gated buttons', async () => {
     const ports = await portsAtGate('onboarding');
@@ -398,7 +550,9 @@ describe('ResultCardView (10.3 result cards on the safety surface)', () => {
     await renderWithPorts(<ResultCardView card={card} />, { with: ports, wrapper: Themed });
     const view = screen.getByTestId(TEST_IDS.onboarding.resultCard(card.id));
     expect(within(view).getByRole('header', { name: `[result:${card.id}]` })).toBeTruthy();
-    expect(within(view).getByText(`[result:${card.id} body] 555-0112`)).toBeTruthy();
+    // A helpline in running copy is named, never given as a bare number.
+    expect(within(view).getByText(`[result:${card.id} body] Test alcohol helpline (GB)`)).toBeTruthy();
+    expect(within(view).getByTestId('card-action-call-alcohol-helpline')).toHaveTextContent('Call Test alcohol helpline (GB)');
     expect(within(view).getByText('[result last line]')).toBeTruthy();
     // Not a crisis card: it does not carry the crisis last line.
     expect(within(view).queryByTestId(TEST_IDS.safety.lastLine)).toBeNull();

@@ -1,9 +1,10 @@
 // R-CB-1..3, R-CB-5, R-TRI-6, R-FLAG-2 and 10.4: what saving a goal would do, without saving it. The screen
 // and `commands.setGoal` call the same function, so the two can never disagree. The app never proposes a
 // number: this only answers about the number the user entered. Pure.
-import { ABSTINENCE_MODES, CUT_BACK_BASELINE, GOAL_MODE_ORDER, HEAVY_BUDGET_DAILY_MULTIPLE } from '@/contracts/constants';
+import { ABSTINENCE_MODES, CUT_BACK_BASELINE, GOAL_MODE_ORDER } from '@/contracts/constants';
 import type { GoalInput } from '@/contracts/ports/journey';
 import type { DeriveInput, GoalCheck } from '@/contracts/ports/rules';
+import { isHeavyBudget } from '@/contracts/selectors';
 import type { CountryCode, Grams } from '@/contracts/types';
 
 import { analyse } from '../journey/analysis';
@@ -59,8 +60,9 @@ export function checkGoal(input: DeriveInput, goal: GoalInput, country: CountryC
   const reference = input.triageConfig.heavyWeeklyReference[country];
   return {
     ok: true,
-    // R-CB-2: saving it latches the withdrawal-risk flag (`dueEvents` appends the `risk_flag_set`).
-    heavyBudget: goal.weeklyBudgetGrams >= HEAVY_BUDGET_DAILY_MULTIPLE * input.triageConfig.heavyDailyGrams,
+    // R-CB-2: saving it latches the withdrawal-risk flag (`dueEvents` appends the `risk_flag_set`). One
+    // definition, shared with `dueEvents` and with the triage latch (`TriageInput.latched.heavyBudget`).
+    heavyBudget: isHeavyBudget(goal.weeklyBudgetGrams, input.triageConfig),
     // R-CB-3: the label comes from the same config entry, so the note never claims more than the local source says.
     aboveHeavyReference: goal.weeklyBudgetGrams > reference.grams ? { label: reference.label } : null,
     needsStoppingChoice: false,

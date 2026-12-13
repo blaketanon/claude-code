@@ -206,7 +206,7 @@ export function useSafetyKit(): SafetyKit {
       registry: () => safety.registry(),
       region: () => safety.region(),
       resolve: (kind, options) => safety.resolve(kind, options),
-      renderLine: (wireText, slots) => safety.renderLine(wireText, slots),
+      renderLine: (wireText, slots, options) => safety.renderLine(wireText, slots, options),
       subscribe: (listener) => safety.subscribe(listener),
     }),
     // `current` is the reason this memo exists: a new object per notification.

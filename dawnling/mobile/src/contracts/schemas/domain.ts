@@ -36,6 +36,12 @@ agrees<Same<z.infer<typeof GoalSchema>, Goal>>();
 
 // ---------- safety check and triage ----------
 export const TriSchema = z.enum(['yes', 'no', 'prefer_not_to_say']);
+/**
+ * The stored shape, field by field. It does NOT refuse `typicalDayGrams: 'not_asked'` beside an S1 other than
+ * "None" (7.1 allows it only with "None"): a schema that did would make `completeSafetyCheck` reject and
+ * leave the user without a safety check at all. The careful reading is in the rule instead: triage treats
+ * that pair as a non-answer (amber at least, R-TRI-5), and the retake flow always asks S2 again.
+ */
 export const SafetyAnswersSchema = z.strictObject({
   daysPerWeek: z.enum(['0', '1_2', '3_4', '5_7', 'prefer_not_to_say']),
   typicalDayGrams: z.union([GramsSchema, z.literal('undisclosed'), z.literal('not_asked')]),

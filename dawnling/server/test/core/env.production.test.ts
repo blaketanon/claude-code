@@ -1,8 +1,11 @@
 // Production-startup refusals (spec 12.7 "Environment", 9.9 "Production bypass", decision D21) and the
 // parsing of every variable.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { EnvError, loadEnv, loadEnvOrExit } from '../../src/env.ts';
+import { ENV_VAR_NAMES, EnvError, loadEnv, loadEnvOrExit } from '../../src/env.ts';
 import { API_PATHS } from '../../src/generated/protocol/common.ts';
 import { installId, jsonInit, makeApp, OTHER_KEY, productionSource, TEST_INSTALL_KEY, TEST_TOKEN_KEY, TEST_TURN_KEY, testSource } from './helpers.ts';
 
@@ -269,6 +272,7 @@ describe('parsing (every variable of 12.7)', () => {
   });
 
   it('reads every variable .env.example names', () => {
+    const publicKey = Buffer.from(Array.from({ length: 32 }, (_, i) => i * 5 + 3)).toString('base64');
     const env = loadEnv(
       testSource({
         ANTHROPIC_API_KEY: 'sk-ant-test',
@@ -279,12 +283,17 @@ describe('parsing (every variable of 12.7)', () => {
         CLEARED_JURISDICTIONS: 'US-TX',
         ANTHROPIC_RETENTION_MODE: 'zdr',
         OUTCOME_PING_ENABLED: '1',
+        MIN_APP_VERSION: '1.4.0',
+        HEAVY_DAILY_GRAMS: '56',
         CRISIS_DAILY_USD_CAP: '3.00',
         GLOBAL_DAILY_USD_CAP: '50',
         GLOBAL_CRISIS_RESERVE_USD: '25',
         ALLOWED_ORIGINS: 'http://localhost:8081,http://127.0.0.1:4173',
         PORT: '8787',
+        TRUSTED_PROXY_HOPS: '1',
         DATA_DIR: '/var/lib/dawnling',
+        REGISTRY_FILE: '/srv/registry/registry.signed.json',
+        REGISTRY_PUBLIC_KEYS: `registry-2026a=${publicKey}`,
         MOCK_CLAUDE: '1',
         TOKEN_SIGNING_KEY: OTHER_KEY,
       })
@@ -292,10 +301,44 @@ describe('parsing (every variable of 12.7)', () => {
     expect(env.anthropicApiKey).toBe('sk-ant-test');
     expect(env.aiEnabled).toBe(true);
     expect(env.outcomePingEnabled).toBe(true);
+    expect(env.minAppVersion).toBe('1.4.0');
+    expect(env.heavyDailyGrams).toBe(56);
     expect(env.allowedOrigins).toEqual(['http://localhost:8081', 'http://127.0.0.1:4173']);
+    expect(env.trustedProxyHops).toBe(1);
     expect(env.dataDir).toBe('/var/lib/dawnling');
-    expect(env.registryFile).toBe('/var/lib/dawnling/registry.signed.json');
+    expect(env.registryFile).toBe('/srv/registry/registry.signed.json');
+    expect(env.registryPublicKeys).toEqual({ 'registry-2026a': publicKey });
     expect(Buffer.from(env.tokenSigningKey).toString('base64url')).toBe(OTHER_KEY);
+    // Without REGISTRY_FILE the registry is looked for inside DATA_DIR.
+    expect(loadEnv(testSource({ DATA_DIR: '/var/lib/dawnling' })).registryFile).toBe('/var/lib/dawnling/registry.signed.json');
+  });
+
+  it('.env.example names exactly the variables env.ts reads, and loads as it stands', () => {
+    const example = readFileSync(join(import.meta.dirname, '..', '..', '.env.example'), 'utf8');
+    // `NAME=value` lines, and the optional ones that are listed commented out (`# NAME=value`).
+    const named = new Set([...example.matchAll(/^#? ?([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1] ?? ''));
+    expect([...named].sort()).toEqual([...ENV_VAR_NAMES].sort());
+
+    // The file is a working development setup: every value it sets is accepted, and it is not a production one.
+    const set: Record<string, string> = {};
+    for (const match of example.matchAll(/^([A-Z][A-Z0-9_]*)=(.*)$/gm)) set[match[1] ?? ''] = match[2] ?? '';
+    const env = loadEnv(set);
+    expect(env.nodeEnv).toBe('development');
+    expect(env.mockClaude).toBe(true);
+    expect(env.aiEnabled).toBe(false);
+    expect(env.devAllowUnattested).toBe(false);
+    expect(env.ephemeralKeys).toHaveLength(3);
+    // It holds no secret and no real setting for a secret.
+    for (const name of ['ANTHROPIC_API_KEY', 'TOKEN_SIGNING_KEY', 'TURN_SIGNING_KEY', 'INSTALL_HMAC_KEY']) expect(set[name], name).toBe('');
+    // The optional values it shows are the defaults in force.
+    const shown: Record<string, string> = {};
+    for (const match of example.matchAll(/^# ([A-Z][A-Z0-9_]*)=(\S+)/gm)) shown[match[1] ?? ''] = match[2] ?? '';
+    expect(Object.keys(shown).length).toBeGreaterThan(10);
+    const withShown = loadEnv({ ...set, ...shown });
+    expect(withShown.limits).toEqual(env.limits);
+    expect(withShown.deadlines).toEqual(env.deadlines);
+    expect(withShown.sessionTtlSec).toBe(env.sessionTtlSec);
+    expect(withShown.challengeTtlSec).toBe(env.challengeTtlSec);
   });
 
   it.each([

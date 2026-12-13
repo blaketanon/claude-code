@@ -5,6 +5,9 @@ import { LINE_LIMITS, STRICTEST_GUARDRAILS } from '@/contracts/generated/protoco
 import type { Guardrails, Moment } from '@/contracts/generated/protocol/companion';
 import { containsEmoji } from '@/contracts/generated/safety/engine/outputFilter';
 
+import lintAllowJson from '@/content/safety/lint-allow.json';
+
+import { FILTER_ALLOW_ENTRIES, LintAllowFileSchema } from '../content';
 import { PLAIN_LINES, SAFETY_TEMPLATES, safetyRules } from '../index';
 import { OUTPUT_FILTER_DATA, outputFilter } from '../outputFilter';
 
@@ -246,5 +249,75 @@ describe('output filter: what it is not applied to (10.8, 11.5)', () => {
     expect(OUTPUT_FILTER_DATA.medicineNames.terms.length).toBeGreaterThan(10);
     expect(OUTPUT_FILTER_DATA.methodTerms.terms.length).toBeGreaterThan(10);
     expect(OUTPUT_FILTER_DATA.methodTerms.terms.length).toBeLessThan(80);
+  });
+});
+
+describe('the filter allow-list (`filterAllow` in lint-allow.json) for authored texts of the general set', () => {
+  /** Spec 11.1, the normative `unknown` Talk seed line, quoted here because the deck belongs to another module. */
+  const UNKNOWN_SEED_LINE = "I only have a few words when I'm on my own. Want a tool, your reasons, or just a quiet minute?";
+
+  it('records the one known case: the 11.1 `unknown` seed line against `no_moderation_talk`, with its reason', () => {
+    expect(FILTER_ALLOW_ENTRIES).toHaveLength(1);
+    expect(FILTER_ALLOW_ENTRIES[0]).toEqual({ textId: 'shared.talk_unknown.1', classes: ['no_moderation_talk'], reason: expect.stringContaining('only have') });
+    expect(FILTER_ALLOW_ENTRIES[0].reason).toContain(UNKNOWN_SEED_LINE);
+  });
+
+  it('every class an entry names is a class of the output filter, and no entry is empty or repeated', () => {
+    for (const entry of FILTER_ALLOW_ENTRIES) {
+      expect(entry.classes.length).toBeGreaterThan(0);
+      for (const id of entry.classes) expect({ textId: entry.textId, id, known: outputFilter.classIds.includes(id) }).toEqual({ textId: entry.textId, id, known: true });
+      expect(new Set(entry.classes).size).toBe(entry.classes.length);
+      expect(entry.reason.trim().length).toBeGreaterThan(40);
+    }
+    const ids = FILTER_ALLOW_ENTRIES.map((entry) => entry.textId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('filterAllowedClasses(textId): the classes of the entry, and [] for every text that has none', () => {
+    expect(safetyRules.filterAllowedClasses('shared.talk_unknown.1')).toEqual(['no_moderation_talk']);
+    for (const entry of FILTER_ALLOW_ENTRIES) expect(safetyRules.filterAllowedClasses(entry.textId)).toEqual(entry.classes);
+    for (const unknown of ['', 'shared.talk_unknown.2', 'shared.talk_unknown', 'SHARED.TALK_UNKNOWN.1', 'cairnlet.arrival.1', 'notify.milestone.2', 'toString', '__proto__', 'constructor']) {
+      expect({ unknown, classes: safetyRules.filterAllowedClasses(unknown) }).toEqual({ unknown, classes: [] });
+    }
+  });
+
+  it('a caller cannot widen the list through the array it is handed', () => {
+    const handed = safetyRules.filterAllowedClasses('shared.talk_unknown.1') as string[];
+    expect(() => handed.push('permission')).toThrow();
+    expect(() => (safetyRules.filterAllowedClasses('no.such.text') as string[]).push('permission')).toThrow();
+    expect(safetyRules.filterAllowedClasses('shared.talk_unknown.1')).toEqual(['no_moderation_talk']);
+    expect(safetyRules.filterAllowedClasses('no.such.text')).toEqual([]);
+  });
+
+  it('the entry is exact: under the strictest guardrails the seed line trips that class and no other', () => {
+    expect(classes(UNKNOWN_SEED_LINE)).toEqual([]);
+    expect(safetyRules.filterOutput(UNKNOWN_SEED_LINE, { moment: 'chat', guardrails: STRICTEST_GUARDRAILS }).classes).toEqual(['no_moderation_talk']);
+  });
+
+  it('the filter rule is NOT narrowed: for model output the same words are still blocked, with no exception', () => {
+    expect(safetyRules.filterOutput(UNKNOWN_SEED_LINE, { moment: 'chat', guardrails: { ...OFF, noModerationTalk: true } })).toEqual({ ok: false, classes: ['no_moderation_talk'] });
+    expect(classes('You could only have two tonight.', { noModerationTalk: true })).toContain('no_moderation_talk');
+    expect(classes('I only have a few words.', { noModerationTalk: true })).toEqual(['no_moderation_talk']);
+    // `filterOutput` takes a line and a context and nothing else: there is no text id by which a model line could claim an entry
+    expect(safetyRules.filterOutput.length).toBe(2);
+  });
+
+  it('the file is validated at load: an entry needs a text id, at least one class and a reason, and nothing else', () => {
+    const file = (filterAllow: unknown): unknown => ({ ...lintAllowJson, filterAllow });
+    expect(LintAllowFileSchema.safeParse(lintAllowJson).success).toBe(true);
+    expect(LintAllowFileSchema.safeParse(file([])).success).toBe(true);
+    const { filterAllow: _omitted, ...withoutList } = lintAllowJson;
+    expect(_omitted).toHaveLength(1);
+    expect(LintAllowFileSchema.safeParse(withoutList).success).toBe(false);
+    for (const bad of [
+      [{ textId: '', classes: ['no_moderation_talk'], reason: 'r' }],
+      [{ textId: 'a.b.1', classes: [], reason: 'r' }],
+      [{ textId: 'a.b.1', classes: ['no_moderation_talk'], reason: '' }],
+      [{ textId: 'a.b.1', classes: ['no_moderation_talk'] }],
+      [{ textId: 'a.b.1', classes: 'no_moderation_talk', reason: 'r' }],
+      [{ textId: 'a.b.1', classes: ['no_moderation_talk'], reason: 'r', allowedIn: ['x'] }],
+    ]) {
+      expect({ bad, ok: LintAllowFileSchema.safeParse(file(bad)).success }).toEqual({ bad, ok: false });
+    }
   });
 });

@@ -2,12 +2,12 @@
 // Pure: no react, react-native or expo import. Where the spec gives a table, the table is transcribed.
 // Values marked DRAFT are pending the Clinical Safety Owner's sign-off (decision D3); change them here only.
 import type {
-  CrisisCountGroup, CountryCode, GoalMode, GrantReason, KeepsakeKind, LocalDay, LoggedCardCategory, PetMood, RiskCategory, ScriptedMoment,
-  SosTool, SpeciesId, Stage, UnitSystem,
+  CrisisCountGroup, CountryCode, DeckConstraint, GoalMode, GrantReason, KeepsakeKind, LocalDay, LoggedCardCategory, PetMood, RiskCategory,
+  ScriptedMoment, SosTool, SpeciesId, Stage, UnitSystem,
 } from './types';
 
 export { BODY_LIMIT_BYTES, CLIENT_TIMEOUT_MS, WIRE_LIMITS } from './generated/protocol/common';
-export { LINE_LIMITS } from './generated/protocol/companion';
+export { LINE_LIMITS, NO_GUARDRAILS, STRICTEST_GUARDRAILS } from './generated/protocol/companion';
 export { CRISIS_COUNT_MAX, CRISIS_METRICS_CADENCE_DAYS } from './generated/protocol/metrics';
 export { REGISTRY_MAX_FUTURE_ISSUE_HOURS } from './generated/protocol/registry';
 export { INSTALL_ID_BYTES } from './generated/protocol/session';
@@ -26,6 +26,25 @@ export { NAME_MAX_CHARS } from './schemas/domain';
 export const APP_NAME = 'Dawnling';
 /** Placeholder bundle id (neutral; no alcohol or sobriety wording). */
 export const BUNDLE_ID = 'app.dawncompanion.mobile';
+/**
+ * The running build's version, 'MAJOR.MINOR.PATCH': what R-VER-1 compares with `RemoteConfig.minAppVersion`,
+ * what a diagnostics record carries and what About shows (the `{version}` copy slot). It equals `expo.version`
+ * in mobile/app.json and `version` in mobile/package.json (constants.test.ts checks both), so no module
+ * reads either file or a native API for it.
+ */
+export const APP_VERSION = '1.0.0';
+/**
+ * What the app may print about how to reach its publisher (10.13, 13.3). NOTHING IS PUBLISHED YET: every
+ * value is null until the owner supplies the real one, and nobody writes a placeholder address or link here.
+ * While a value is null its surface leaves it out: About shows no contact or policy row, and a report that
+ * could not be sent uses the `ai.reportNotSentNoContact` wording of `UiKitCopy` (never an address slot left
+ * empty). A release with a null here fails the release checklist; it is not a build error.
+ */
+export const PUBLISHED: { contactAddress: string | null; privacyPolicyUrl: string | null; crisisProtocolUrl: string | null } = {
+  contactAddress: null,
+  privacyPolicyUrl: null,
+  crisisProtocolUrl: null,
+};
 
 // ===================================================================================================
 // 7.1 Units and regions; R-TRI-10 purchase ages
@@ -205,6 +224,25 @@ export const UNLOCK_LIST: readonly UnlockItem[] = [
   { id: 'palette_dawn', kind: 'palette', name: '"Dawn" accent palette', colour: null, condition: { bondLevel: 10 } },
   { id: 'title_old_friends', kind: 'title', name: 'Title "Old friends"', colour: null, condition: { bondLevel: 10 } },
 ];
+/**
+ * The id of the level-10 "Dawn" accent palette in UNLOCK_LIST. The user's choice to use it is stored in
+ * `Pet.wearing` like a wearable, but it is a colour change, not an item: `buildView` carries it through
+ * `PetView.wearing`, it does not count against WEARABLE_LIMIT and it is not named in the label.
+ */
+export const PALETTE_DAWN_ID = 'palette_dawn';
+/**
+ * Where each wearable sits (4.9). Two items in one place would be painted over each other, so at most ONE
+ * item per place is drawn (the first in `Pet.wearing` wins) and the wardrobe offers one per place: to change
+ * a scarf it removes the old id rather than appending the new one.
+ */
+export const WEARABLE_PLACE = {
+  scarf_teal: 'neck',
+  scarf_plum: 'neck',
+  scarf_sun: 'neck',
+  leaf_cap: 'head',
+  knitted_hat: 'head',
+  carried_object: 'hand',
+} as const satisfies Record<string, 'neck' | 'head' | 'hand'>;
 /** 4.8 level 8: the carried object by species. */
 export const CARRIED_OBJECT_NAMES: Record<SpeciesId, string> = { cairnlet: 'Tiny lantern', lullmere: 'Ribbon of kelp', duskloaf: 'Star pin' };
 /** 4.9: one worn item until stage 4, two after. */
@@ -243,6 +281,31 @@ export const PET_MOOD_WORDS: Record<PetMood, string> = {
 export const PET_MOODS: readonly PetMood[] = [
   'content', 'joyful', 'sleepy', 'concerned_loving', 'proud', 'playful', 'listening', 'calm_breathing', 'celebrating',
 ];
+/**
+ * What can make a mood's pose static (4.7, R-REACT-1, R-PAUSE-3):
+ *   cap                  a read-the-room cap: soft landing, gentle day, crisis, intoxicated or paused is
+ *                        active, or today's reported mood is the lowest
+ *   stop_praise_blocked  `flags.stopPraiseBlocked`
+ *   lowest_mood          today's reported mood is the lowest
+ *   paused               `flags.paused`
+ */
+export type StaticPoseCondition = 'cap' | 'stop_praise_blocked' | 'lowest_mood' | 'paused';
+/**
+ * The static-pose table behind `PetRules.isPoseStatic` (./ports/rules.ts): a mood is drawn static when ANY
+ * condition listed for it holds, and a mood with none listed is never made static by a flag. The three moods
+ * with an empty list are the ones a person may be relying on: the breathing pacer, listening and concern.
+ */
+export const STATIC_POSE_RULE: Record<PetMood, readonly StaticPoseCondition[]> = {
+  proud: ['cap', 'stop_praise_blocked'],
+  celebrating: ['cap'],
+  joyful: ['cap'],
+  playful: ['lowest_mood'],
+  content: ['paused'],
+  sleepy: ['paused'],
+  listening: [],
+  concerned_loving: [],
+  calm_breathing: [],
+};
 
 // ===================================================================================================
 // 4.4, 4.5 Marks and the Trail
@@ -319,6 +382,13 @@ export const TRAIL_KEEPSAKES = [
 /**
  * `Keepsake.title` for the one-of-a-kind keepsakes (4.6). The log holds no free text: a user's own words and
  * the caption live in `UserContent.keepsakeTexts`. A user win has no stored title (the shelf shows the user's words).
+ *
+ * `arrived_with` is the one title that carries a COUNT of alcohol-free days. It is stored as written for every
+ * user (4.6, 5.6), but 10.12 forbids counting a withdrawal-risk user's stop in a keepsake, so it is never
+ * PRINTED with its number while `risk.withdrawalRisk` holds: the shelf, the shelf item and any ceremony show
+ * such a keepsake through the content pack's quiet form (`keepsakeTitle` / `stretchCaption` in
+ * `@/content/copy`: a title without the count and the one neutral line of R-KEEP-2). No screen prints
+ * `Keepsake.title` of a counting keepsake (kinds 'arrived_with' and 'stretch') directly.
  */
 export const KEEPSAKE_TITLES = {
   day_we_met: 'The Day We Met',
@@ -411,17 +481,27 @@ export const MIN_VIGNETTES_PER_SPECIES = 30;
 /** 4.10: the ten shared primitive props a vignette row may use. `Vignette.prop` holds one of these ids or null. */
 export const VIGNETTE_PROPS = ['stone', 'feather', 'watering_can', 'broom', 'book', 'lantern', 'leaf', 'shell', 'star', 'blanket'] as const;
 export type VignetteProp = (typeof VIGNETTE_PROPS)[number];
-/** 4.10: "one of five Haven spots". `Vignette.spot` is an index into this list; the Haven scene owns the coordinates. */
+/**
+ * 4.10: "one of five Haven spots". `Vignette.spot` is an index into domain-pet's five spots (`HAVEN.spots`);
+ * domain-pet owns every Haven coordinate (`buildHavenLayout(view)`) and the scene draws from that layout.
+ */
 export const VIGNETTE_SPOT_COUNT = 5;
 /**
  * 4.1 "Layering - a hard engineering rule": the five same-size wrappers of the rig, back to front. Each holds
  * one static <Svg viewBox="0 0 200 200">; only `transform` and `opacity` of a wrapper are ever animated.
+ * `signature` is IN FRONT of `body`. Where 4.2 asks for a signature part that reads as behind the head (the
+ * Lullmere fan), its root is drawn in `back` and the part starts at the body's edge: the order is never
+ * changed, and the renderer draws each layer's shapes in the order domain-pet gives them.
  */
 export const PET_LAYERS = ['back', 'body', 'signature', 'face', 'fx'] as const;
 export type PetLayer = (typeof PET_LAYERS)[number];
 /** 4.1: the rig's canvas and the point stage scale, squash and tilt pivot on (the ground centre). */
 export const PET_CANVAS = { viewBox: 200, groundY: 170, pivot: { x: 100, y: 170 } } as const;
-/** 4.1 "Stage scale about the ground centre": stages 1..5. */
+/**
+ * 4.1 "Stage scale about the ground centre": stages 1..5. On the full 200-unit canvas a hatchling is small
+ * (about a quarter of the width); a small avatar asks for `PetRendererProps.framing: 'portrait'` instead of
+ * scaling the canvas up.
+ */
 export const STAGE_SCALE: Record<Stage, number> = { 1: 0.62, 2: 0.74, 3: 0.86, 4: 0.95, 5: 1 };
 /** 4.8 Bond unlocks the renderer acts on: idle animations at levels 2 and 7, the second touch response at 4. */
 export const BOND_RIG_UNLOCKS = { idleStretch: 2, secondTouchResponse: 4, idleHum: 7 } as const;
@@ -552,6 +632,8 @@ export const LOW_MOOD_DAYS_FOR_OFFER = 3;
 
 /** 7.2 `dl/chat`: 200 turns or 30 days in total; oldest day dropped first. */
 export const CHAT_HISTORY_CAPS = { maxTurns: 200, maxDays: 30 } as const;
+/** R-LOG-6 [Trim chat history]: how many of the newest turns `ChatStore.trim` keeps (half the cap; the spec gives no number). */
+export const CHAT_TRIM_KEEP_TURNS = 100;
 /** R-USE-1: a gap of 15 minutes or more resets continuous use. */
 export const CONTINUOUS_USE_RESET_GAP_MINUTES = 15;
 /** R-USE-2: a chat session = Talk messages with gaps under 30 minutes. */
@@ -564,6 +646,25 @@ export const WIND_DOWN_AFTER_MINUTES = 30;
 export const THINKING_LABEL_AFTER_MS = 4000;
 /** 9.10 line selection: the last 10 used ids are dropped before picking. */
 export const RECENT_LINE_IDS_KEPT = 10;
+/**
+ * The two lists that travel as `CompanionInput.recentLineIds` (most recent last). Who builds which is on
+ * `CreateScriptedCompanion` (./ports/rules.ts); the short form:
+ *   recent   ids not to repeat. Talk: the `lineId`s of the companion turns of the current chat session
+ *            (template ids included). Everywhere else: `UiMemory.recentLineIds` (`rememberLine`). This is the
+ *            ONLY list a feature ever passes, to `ports.companion.reply` and to `selectCheckInReaction`, and
+ *            what the selector hands to `companionRules.crisisLineFor` on a device lexicon hit.
+ *   crisis   the crisis line ids shown since the open crisis began, led by its category's `.first` id:
+ *            `crisisScopeLineIds(session.openCrisis)`. Built by the selector (services) alone, and passed by
+ *            it to the scripted engine in place of `recent` while `crisisActive`.
+ */
+export const RECENT_LINE_SCOPES = ['recent', 'crisis'] as const;
+export type RecentLineScope = (typeof RECENT_LINE_SCOPES)[number];
+/**
+ * `CompanionInput.text` for the scripted moment `craving_end` when the urge is as strong as before (the
+ * second 0-10 rating is not lower than the first): it selects the "Still loud" / "Still here, still big"
+ * lines (11.1). With '' the engine picks a line that is true whether or not the urge eased.
+ */
+export const CRAVING_STILL_STRONG = 'still_strong';
 /** R-CRISIS-TALK (5): every third companion reply is followed by a quiet "Help is one tap away" chip. */
 export const CRISIS_HELP_CHIP_EVERY_REPLIES = 3;
 /** 9.5: an `open_thread` fact expires after 14 days. */
@@ -692,7 +793,26 @@ export const SCRIPTED_TALK_INTENTS = [
 export type ScriptedTalkIntent = (typeof SCRIPTED_TALK_INTENTS)[number];
 /** R-REACT-4: every line in these decks carries `not_quiet_window`. */
 export const NOT_QUIET_WINDOW_DECKS = ['checkin_af', 'checkin_on_plan', 'milestone'] as const;
-/** Every `ScriptedMoment` of 9.10, in the spec's order: one deck directory entry per species each. */
+/**
+ * What each `DeckConstraint` (7.1) on a deck line means to the selector. A line is selectable only when every
+ * constraint it carries holds.
+ */
+export const DECK_CONSTRAINT_MEANINGS = {
+  reason: 'the line has a {reason} slot: selectable only when the user has at least one reason',
+  not_soft_landing: 'not selectable during soft landing or a gentle day (nor while crisisActive, intoxicated or paused)',
+  low_mood_ok:
+    "may be shown at the lowest mood and during a crisis; while today's mood is the lowest (lowMoodCap) or crisisActive holds, ONLY lines carrying it are selectable",
+  not_quiet_window: 'not selectable while stopPraiseBlocked (R-REACT-1, R-REACT-4)',
+  n_singular: 'the line counts something: selectable only when the number of `lineNumberFor` is exactly 1',
+  n_plural: 'the line counts something: selectable only when the number of `lineNumberFor` is 2 or more',
+} as const satisfies Record<DeckConstraint, string>;
+/**
+ * Every `ScriptedMoment` of 9.10, in the spec's order. Each has one deck per species
+ * (`content/lines/{species}/{moment}.json`) EXCEPT: `session_disclosure`, which is the one fixed line of 10.9
+ * (`content/lines/shared/session_disclosure.json`, equal to `DisclosuresCopy.sessionLine`), and `talk`, which
+ * has one deck per scripted Talk intent (`talk_{intent}.json`, SCRIPTED_TALK_INTENTS; several are shared).
+ * `craving_end` has a second deck, `craving_end_still`, selected by CRAVING_STILL_STRONG.
+ */
 export const SCRIPTED_MOMENTS = [
   'first_meeting', 'arrival', 'checkin_af', 'checkin_on_plan', 'checkin_drank', 'checkin_over_plan', 'checkin_logged', 'craving_start',
   'craving_end', 'milestone', 'trail_unlock', 'return', 'goodbye', 'postcard', 'wind_down', 'session_disclosure', 'talk',
@@ -710,12 +830,14 @@ export const SCRIPTED_MOMENT_FOR_WIRE = { chat: 'talk', arrival_note: 'arrival',
  * (that is what "except disclosures.json" means). The safety wording of `content/safety/copy/**` (S1-S10,
  * result cards, the three choices; see ./copy.ts) is in the safety set because it carries allow-listed
  * phrases such as "stopping suddenly".
- *   general  companion-content's `lintLanguage` plus domain-safety's output filter (every class).
+ *   general  companion-content's `lintLanguage` plus domain-safety's output filter (run as CONTENT_FILTER_RUNS says).
  *   safety   domain-safety's `lintSafetyText` (allow-listed); the output filter is NOT run on these.
  *   data     bundled data with no authored sentences (registry entries, thresholds, lists): not linted here;
  *            the registry has its own release checks (gate G3).
- * The partition test asserts that every JSON file under mobile/src/content/ (and each feature's
- * copy.extra.json) matches exactly one of the three. Who runs what is in contracts/README.md ("Same-wave seams").
+ * The partition test asserts that every JSON file under mobile/src/content/, under
+ * mobile/src/domain/pet/content/ (the vignette captions and label words, which domain-pet owns) and each
+ * feature's copy.extra.json matches exactly one of the three. Who runs what is in contracts/README.md
+ * ("The two content lints").
  */
 export const CONTENT_LINT_FILE_SETS = {
   general: [
@@ -724,12 +846,16 @@ export const CONTENT_LINT_FILE_SETS = {
     'content/found/**/*.json',
     'content/notifications/**/*.json',
     'content/milestones/**/*.json',
+    // includes content/copy/shell.json (the shell's tab labels and not-found screen)
     'content/copy/**/*.json',
+    // vignette captions shown on Home and the words of the generated pet label (4.1, 4.10)
+    'domain/pet/content/**/*.json',
     // strings a feature added because its copy file lacked them (see COPY_FILES in ./copy.ts)
     'features/**/copy.extra.json',
   ],
   safety: [
     'content/safety/templates/**/*.json',
+    // safety-check, stopping-choice, pathway, result-cards and placeholders
     'content/safety/copy/**/*.json',
     'content/safety/body-check.json',
     // the one-line text descriptions of a unit shown under the S2 stepper (10.2)
@@ -740,8 +866,47 @@ export const CONTENT_LINT_FILE_SETS = {
   ],
   data: [
     'content/safety/registry.json',
+    // the signed envelope of the bundled registry, should it be kept as JSON (it is a .ts module today)
+    'content/safety/registry.signed.json',
     'content/safety/triage.config.json',
     'content/safety/age-signal-required.json',
     'content/safety/lint-allow.json',
   ],
+} as const;
+
+/**
+ * How the cross-module content lint (./__integration__/content.lint.test.ts) runs the OUTPUT FILTER over the
+ * general set (11.5: "plus every output-filter class"). EVERY class runs on every text and none is ignored;
+ * what differs is the state a guardrail-conditional class judges the text in:
+ *   deck lines          `filterOutput(text, { moment: 'chat', guardrails: filterGuardrailsFor(line) })`: the
+ *                       strictest guardrails under which the engine can still select that line (exported
+ *                       with the decks from `@/content/lines`);
+ *   everything else     (interface copy, diary, found objects, milestones, notifications, pet captions and
+ *                       labels, copy.extra.json) `{ moment: 'chat', guardrails: NO_GUARDRAILS }`. A label
+ *                       such as "Cut back" or "Weekly budget" is not something said to a user in a guarded
+ *                       state: which user sees it is decided by the rules of sections 5 and 8 (R-OFFER-1,
+ *                       R-TRI-6, R-KEEP-2, R-REACT-1) and tested there.
+ * A text that trips a class is a defect unless `safetyRules.filterAllowedClasses(textId)` lists that class
+ * (`FilterAllowEntry`, ./ports/rules.ts). `kind` is what `lintLanguage` is told the text is.
+ */
+export const CONTENT_FILTER_RUNS = [
+  { files: 'content/lines/**/*.json', kind: 'pet_line', guardrails: 'per_line' },
+  { files: 'content/notifications/**/*.json', kind: 'notification', guardrails: 'none' },
+  { files: 'domain/pet/content/**/*.json', kind: 'caption', guardrails: 'none' },
+  { files: 'every other general file', kind: 'copy', guardrails: 'none' },
+] as const;
+
+/**
+ * The `fileId` that `lintSafetyText` and `lint-allow.json` use for the files of the safety set that hold
+ * more than one text. Templates, plain-voice lines and skill cards use their own id or slug; a result card is
+ * `result.<card id>`.
+ */
+export const SAFETY_LINT_FILE_IDS = {
+  'content/safety/body-check.json': 'body-check',
+  'content/safety/units.json': 'units',
+  'content/safety/copy/safety-check.json': 'safety-check',
+  'content/safety/copy/stopping-choice.json': 'stopping-choice',
+  'content/safety/copy/pathway.json': 'pathway',
+  'content/safety/copy/placeholders.json': 'placeholders',
+  'content/copy/disclosures.json': 'disclosures',
 } as const;
