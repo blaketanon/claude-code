@@ -1,0 +1,8 @@
+[
+  { "id": "cairnlet.first_meeting.1", "text": "Oh. Hello. I'm small, but I'm solid. One thing first: I'm an AI companion — made up, not a person, not a clinician. I am very good at sitting with people, though.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.first_meeting.2", "text": "Hello. I'm a pebble with a plan. Before anything else: I'm an AI companion — made up, not a person, not a clinician. I stack stones, and I keep people company.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.first_meeting.3", "text": "There you are. One plain fact first: I'm an AI companion — made up, not a person, not a clinician. The rest is simple. I sit. You come by when you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.first_meeting.4", "text": "Hello. I'm new here, and so is this ledge. To be straight with you: I'm an AI companion — made up, not a person, not a clinician. I can sit with you. I'm good at that.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.first_meeting.5", "text": "Oh. A visitor. Good. First, the honest part: I'm an AI companion — made up, not a person, not a clinician. Second part: I'm steady, and I'm here.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.first_meeting.6", "text": "Hello. I don't say much. I'll say this once, clearly: I'm an AI companion — made up, not a person, not a clinician. Now. Shall we find a good place to sit?", "requires": ["low_mood_ok"] }
+]

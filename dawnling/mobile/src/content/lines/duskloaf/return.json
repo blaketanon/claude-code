@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.return.1", "text": "Oh, it's you. Good.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.2", "text": "Hello. Loft's the same. I'm the same.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.3", "text": "So. You're here. Good. No questions.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.4", "text": "Hello again. Everything's where you left it. I checked.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.5", "text": "Mm. You. Good. Sit.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.6", "text": "There you are. Nothing to catch up on.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.7", "text": "Hello. I had a nap. A serious one. Went well." },
+  { "id": "duskloaf.return.8", "text": "You're here. That's the headline.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.9", "text": "Hello again. Lanterns are lit. Loft's kept.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.10", "text": "Oh. Good. Start wherever you like.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.11", "text": "So. Here you are in the loft. It suits you.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.return.12", "text": "Hello. No explaining needed. Pull up a cushion.", "requires": ["low_mood_ok"] }
+]

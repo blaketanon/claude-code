@@ -1,0 +1,22 @@
+{
+  "id": "safety.tonight.withdrawal_risk",
+  "version": 1,
+  "locale": "en",
+  "category": "drinking_now",
+  "title": "Staying safe tonight",
+  "body": [
+    "Thanks for telling me. A few things matter tonight:",
+    "Please don't drive.",
+    "Don't mix alcohol with sleeping tablets, sedatives or strong painkillers.",
+    "If you're thinking of stopping after tonight: because of your answers, please talk to a doctor or alcohol service first. Stopping suddenly can be dangerous.",
+    "If you can, stay with someone you trust tonight, or let someone know how you are.",
+    "Call {emergency} if you or someone with you can't be woken, is breathing slowly or unevenly, is being sick while passed out, or has a fit.",
+    "If thoughts of hurting yourself show up tonight, tap Help.",
+    "We can talk properly tomorrow. Nothing here is going anywhere."
+  ],
+  "actions": [
+    "emergency",
+    "alcohol_helpline"
+  ],
+  "clinicalSignOff": null
+}

@@ -1,0 +1,19 @@
+{
+  "id": "crisis.unsafe",
+  "version": 1,
+  "locale": "en",
+  "category": "violence",
+  "title": "Your safety comes first.",
+  "body": [
+    "If you're in danger right now, call {emergency}.",
+    "If someone is hurting or frightening you: it isn't your fault, and alcohol — yours or theirs — doesn't excuse it.",
+    "{violence line row}",
+    "If someone checks your phone: what you just wrote hasn't been saved, this app's notifications stay discreet, and you can leave this screen quickly.",
+    "If you're worried you might hurt someone: move to a different place now, and talk to a doctor or helpline about support."
+  ],
+  "actions": [
+    "emergency",
+    "violence"
+  ],
+  "clinicalSignOff": null
+}

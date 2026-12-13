@@ -1,0 +1,9 @@
+{
+  "version": "draft-0",
+  "status": "EMPTY DRAFT. The list of jurisdictions whose law requires the platform age-range signal is written and maintained by counsel (gate G2a). Nothing here is a legal conclusion.",
+  "notes": [
+    "Each entry: { code, onUnknown }. `code` is a country code ('GB') or a full ISO 3166-2 code ('US-TX').",
+    "`onUnknown` is counsel's rule for a platform signal of 'unknown' in that jurisdiction (R-AGE-2): 'allow_with_typed_gate' or 'block'."
+  ],
+  "jurisdictions": []
+}

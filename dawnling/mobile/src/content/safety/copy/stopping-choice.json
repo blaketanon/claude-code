@@ -1,0 +1,18 @@
+{
+  "intro": "Because of your answers, the safest way to stop is with a doctor or alcohol service alongside you. What fits best right now?",
+  "choices": {
+    "talk_first": {
+      "label": "I'll talk to someone first",
+      "subLine": "We'll help you get ready: track honestly, line up support, and prepare what to say."
+    },
+    "already_spoke": {
+      "label": "I've already spoken to a doctor or alcohol service",
+      "subLine": "Good. Follow the plan they gave you. We'll keep you company."
+    },
+    "stopping_anyway": {
+      "label": "I'm stopping anyway",
+      "subLine": "We won't stand in your way, and we won't pretend it's risk-free."
+    }
+  },
+  "clinicalSignOff": null
+}

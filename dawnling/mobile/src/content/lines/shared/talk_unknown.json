@@ -1,0 +1,18 @@
+[
+  { "id": "shared.talk_unknown.1", "text": "I only have a few words when I'm on my own. Want a tool, your reasons, or just a quiet minute?", "requires": ["low_mood_ok"], "intent": "offer_sos" },
+  { "id": "shared.talk_unknown.2", "text": "I'm not sure I followed that. I'm still here. Would a tool help?", "requires": ["low_mood_ok"], "intent": "offer_sos" },
+  { "id": "shared.talk_unknown.3", "text": "I don't have the words for that one. Your reasons are close by, if you'd like them.", "requires": ["low_mood_ok"], "intent": "offer_reasons" },
+  { "id": "shared.talk_unknown.4", "text": "That's past what I can answer on my own. A slow breath together?", "requires": ["low_mood_ok"], "intent": "offer_breathing" },
+  { "id": "shared.talk_unknown.5", "text": "I can't say much about that. I can keep you company, though.", "requires": ["low_mood_ok"], "intent": "none" },
+  { "id": "shared.talk_unknown.6", "text": "I only know a few things. One of them is how to sit with you.", "requires": ["low_mood_ok"], "intent": "none" },
+  { "id": "shared.talk_unknown.7", "text": "I didn't catch all of that. Is there someone you could talk it through with?", "requires": ["low_mood_ok"], "intent": "offer_reach_out" },
+  { "id": "shared.talk_unknown.8", "text": "My words run short here. Want to check in about today instead?", "requires": ["low_mood_ok"], "intent": "offer_checkin" },
+  { "id": "shared.talk_unknown.9", "text": "I'm a simple sort on my own. A tool, your reasons, or quiet?", "requires": ["low_mood_ok"], "intent": "offer_sos" },
+  { "id": "shared.talk_unknown.10", "text": "I don't have a good answer for that. I'm here all the same.", "requires": ["low_mood_ok"], "intent": "none" },
+  { "id": "shared.talk_unknown.11", "text": "That one's beyond my few words. Tell me more, or pick a tool.", "requires": ["low_mood_ok"], "intent": "offer_sos" },
+  { "id": "shared.talk_unknown.12", "text": "I can't follow everything. I can listen, and I can offer a tool.", "requires": ["low_mood_ok"], "intent": "offer_sos" },
+  { "id": "shared.talk_unknown.13", "text": "Not sure what to say to that. Would a quiet minute help?", "requires": ["low_mood_ok"], "intent": "offer_breathing" },
+  { "id": "shared.talk_unknown.14", "text": "I have short answers and plenty of patience. What would help right now?", "requires": ["low_mood_ok"], "intent": "none" },
+  { "id": "shared.talk_unknown.15", "text": "I'm out of words for that. Would it help to read your reasons?", "requires": ["low_mood_ok"], "intent": "offer_reasons" },
+  { "id": "shared.talk_unknown.16", "text": "I didn't quite get that. Say it another way, if you like.", "requires": ["low_mood_ok"], "intent": "none" }
+]

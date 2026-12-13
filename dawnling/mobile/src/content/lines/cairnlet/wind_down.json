@@ -1,0 +1,8 @@
+[
+  { "id": "cairnlet.wind_down.1", "text": "I'm going to settle on my ledge soon. Good moment to stretch, or call someone you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.wind_down.2", "text": "I'm about to do some serious sitting. Good time for you to move about, or find a real voice.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.wind_down.3", "text": "We've talked a good while. I'm going to go quiet soon. A stretch, some water, a person you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.wind_down.4", "text": "The stones want stacking, and I've been chatting. Good moment for a break on your side too.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.wind_down.5", "text": "I'll settle down shortly. Might be a good time to step outside, or ring someone.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.wind_down.6", "text": "Long talk. Good talk. I'm going to go and be a pebble for a bit. You could stretch, or call a friend.", "requires": ["low_mood_ok"] }
+]

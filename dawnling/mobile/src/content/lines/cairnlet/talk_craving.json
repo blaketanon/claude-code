@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.talk_craving.1", "text": "That sounds loud. Want the tools, or just a sit?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.2", "text": "An urge. Right. They rise and they pass. I'll sit here while it does.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.3", "text": "I hear it. Come and sit. The tools are right here if you want them.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.4", "text": "Loud one. We don't have to fix it. Want a tool to hold on to?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.5", "text": "It's here. So am I. Shall we open the tools?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.6", "text": "That's a strong pull. Nothing to decide this second. Breathe with me first?", "requires": ["low_mood_ok"], "intent": "offer_breathing" },
+  { "id": "cairnlet.talk_craving.7", "text": "Urges are weather. I'm rock. Want to wait this one out together?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.8", "text": "Noted. It's allowed to be loud. I've got tools, and I've got time.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.9", "text": "Okay. One thing at a time. A tool, or company?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.10", "text": "I'm right here. The wave tool is good for this. Want it?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.11", "text": "That wanting is real. It also moves on. Sit with me while it does?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_craving.12", "text": "Heard. Is there someone you could reach, or shall we use a tool?", "requires": ["low_mood_ok"], "intent": "offer_reach_out" }
+]

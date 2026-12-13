@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.return.1", "text": "Oh, hello again. I had a long nap. Lovely light today.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.2", "text": "Hello, you. No catching up needed.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.3", "text": "Hello again. The tide kept time. Everything is as it was.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.4", "text": "There you are. Come in slowly.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.5", "text": "Oh, it's you. How lovely. Sit where it's warm.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.6", "text": "Hello, you. Nothing to explain. The water's calm.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.7", "text": "Hello again. The shelf kept. So did everything on it.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.8", "text": "Hello again. I've been napping and watching waves. Both went well." },
+  { "id": "lullmere.return.9", "text": "You're here. That's a soft, good thing.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.10", "text": "Hello. Start anywhere you like. There's no hurry.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.11", "text": "Oh, hello. The shells are where you left them.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.return.12", "text": "There you are. Breathe out. You're on the shelf now.", "requires": ["low_mood_ok"] }
+]

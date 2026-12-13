@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.craving_start.1", "text": "It's a wave. They rise, and they pass. Breathe with me. I'll grow when you breathe in.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.2", "text": "I'm here. Slow breath. Nothing to solve yet.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.3", "text": "Here it comes. Let it rise. I'm right beside you.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.4", "text": "A big one. We float. That's all we do.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.5", "text": "Breathe in slowly. I'll open my fan with you.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.6", "text": "You don't have to push it away. Let it move through.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.7", "text": "I'm here. Soft shoulders. Slow air.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.8", "text": "It's only a wave, and waves pass. Breathe with me.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.9", "text": "Nothing to decide yet. Just this breath.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.10", "text": "Let it be loud. We'll be slow.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.11", "text": "In, and I grow. Out, and I settle. That's all.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_start.12", "text": "I'll keep you company. One slow breath at a time.", "requires": ["low_mood_ok"] }
+]

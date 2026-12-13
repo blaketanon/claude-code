@@ -1,0 +1,12 @@
+{
+  "id": "safety.tolerance",
+  "version": 1,
+  "locale": "en",
+  "category": "tolerance",
+  "title": "",
+  "body": [
+    "One thing worth knowing: after time away from alcohol, the same amount can hit much harder than it used to. Please go carefully."
+  ],
+  "actions": [],
+  "clinicalSignOff": null
+}

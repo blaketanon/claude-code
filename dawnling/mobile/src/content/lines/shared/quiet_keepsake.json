@@ -1,0 +1,3 @@
+[
+  { "id": "shared.quiet_keepsake.1", "text": "A keepsake for the shelf.", "requires": ["low_mood_ok"] }
+]

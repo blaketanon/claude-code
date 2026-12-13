@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.talk_win.1", "text": "You did a hard thing. I noticed. That's all. Carry on.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.2", "text": "That took effort. I saw it. Good.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.3", "text": "Noted, with a nod. A real one.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.4", "text": "Solid. I'll put a stone on the stack for that.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.5", "text": "You stuck with it. That's the work, done.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.6", "text": "Good. No speech. You know what it took.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.7", "text": "That's worth marking. I've marked it.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.8", "text": "Quietly done. Those are the ones that hold.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.9", "text": "Well. That's a stone I'd keep.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.10", "text": "You chose, and you followed through. I respect that.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.11", "text": "A good moment. I'm setting it on the ledge where I can see it.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.talk_win.12", "text": "That one was yours. Nicely carried.", "requires": ["low_mood_ok", "not_quiet_window"] }
+]

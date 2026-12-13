@@ -1,0 +1,93 @@
+{
+  "status": "DRAFT-CLIN: unsigned. Guidance sources and years are search-checked only and need the clinical owner's review. The US reference sentence holds only what the specification supplies (the 8-drink figure and the label of heavyWeeklyReference.US, R-TRI-7); its `year` is empty until the clinical owner has read the source, and `checkedOn` is the date of the web search, not the source's date.",
+  "clinicianFirstCard": {
+    "title": "Please talk to a doctor or alcohol service before you stop."
+  },
+  "gettingReady": {
+    "firstQuest": {
+      "title": "First step: talk to a doctor or alcohol service",
+      "whatToSay": "What to say",
+      "ifSeeingADoctorIsHard": "If seeing a doctor is hard",
+      "done": "I've done this"
+    },
+    "afterContact": "Follow the plan they gave you",
+    "followUp": {
+      "question": "Have you had a chance to talk to someone?",
+      "yes": "Yes, I have",
+      "notYet": "Not yet",
+      "hard": "It's hard to"
+    }
+  },
+  "cutBack": {
+    "guidanceLabel": "Lower-risk guidance",
+    "guidance": {
+      "GB": {
+        "text": "No more than 14 units a week, spread over 3 or more days.",
+        "source": "UK Chief Medical Officers' Low Risk Drinking Guidelines",
+        "year": "2016"
+      },
+      "AU": {
+        "text": "No more than 10 standard drinks a week and 4 on any day.",
+        "source": "NHMRC, Australian guidelines to reduce health risks from drinking alcohol",
+        "year": "2020"
+      },
+      "CA": {
+        "text": "2 or fewer a week is described as low risk.",
+        "source": "CCSA, Canada's Guidance on Alcohol and Health",
+        "year": "2023"
+      },
+      "US": {
+        "text": "Less is better.",
+        "reference": "For reference, 8 US standard drinks a week is the level NIAAA describes as heavy drinking.",
+        "source": "NIAAA, Understanding alcohol drinking patterns",
+        "year": "",
+        "checkedOn": "2026-12-13"
+      }
+    },
+    "abstinenceAdvised": "For answers like yours, not drinking is the usual advice. Your doctor or pharmacist can talk it through with you.",
+    "aboveBaseline": "That's more than you drink now. A cut-back plan needs to sit below your current level. Want to use tracking instead?",
+    "aboveHeavyReference": "This plan is still above {reference label}. Stepping down from here is worth doing with a doctor or alcohol service.",
+    "notMeasured": {
+      "first": "We don't measure you against these numbers.",
+      "second": "Cutting down when your body is used to alcohol is safest with a doctor or alcohol service — these are good numbers to bring to them.",
+      "secondAfterClinicianContact": "Follow the plan your doctor or alcohol service gave you. We'll keep the log."
+    }
+  },
+  "tonightPlan": {
+    "moderation": {
+      "prompt": "What's your plan for tonight?",
+      "example": "Slow start, water in between, home by ten"
+    },
+    "abstinence": {
+      "prompt": "What's your plan for tonight's tricky hour?",
+      "example": "Tea, the long way home, a call with someone I like"
+    }
+  },
+  "lapse": {
+    "withdrawalRiskFooter": "Nothing here has changed. Before you stop again, please talk to a doctor or alcohol service."
+  },
+  "returning": {
+    "startFreshWithdrawalRiskFirst": "safety.before_you_stop_again"
+  },
+  "offers": {
+    "start_break": "Try a short break",
+    "go_alcohol_free": "Go alcohol-free for now",
+    "set_cut_back": "Set a cut-back plan",
+    "adjust_plan": "Adjust the plan",
+    "step_plan_down": "Step the plan down",
+    "use_tracking": "Just keep tracking",
+    "talk_to_someone": "Talk to someone",
+    "talk_to_doctor_or_service": "Talk to a doctor or alcohol service",
+    "what_to_say_to_doctor": "What to say to a doctor",
+    "talk_to_doctor_or_pharmacist": "Talk to your doctor or pharmacist",
+    "wake_me": "Wake me for…",
+    "not_now": "Not now"
+  },
+  "offersAfterBreak": {
+    "go_alcohol_free": "Keep going alcohol-free",
+    "start_break": "Another break",
+    "set_cut_back": "Cut back from here",
+    "use_tracking": "Just keep tracking"
+  },
+  "clinicalSignOff": null
+}

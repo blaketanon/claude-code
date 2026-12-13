@@ -1,0 +1,18 @@
+{
+  "id": "learn.if_seeing_a_doctor_is_hard",
+  "version": 1,
+  "locale": "en",
+  "category": "medical_routing",
+  "title": "If seeing a doctor is hard",
+  "body": [
+    "No regular doctor, or worried about cost: {alcohol helpline} can point you to low-cost or free local services.",
+    "Worried about work, a licence or family finding out: you can call a helpline without giving your name, and it's okay to ask 'what stays confidential?' before you share anything.",
+    "Hard to find the time or the words: many services offer phone or video appointments, and you can read from the script.",
+    "Not ready to talk to anyone official: is there one person you trust who could know what you're planning?",
+    "Mutual-help groups are free, and many meet online."
+  ],
+  "actions": [
+    "alcohol_helpline"
+  ],
+  "clinicalSignOff": null
+}

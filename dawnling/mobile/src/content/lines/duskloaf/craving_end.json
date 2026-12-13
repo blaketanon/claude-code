@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.craving_end.1", "text": "You stayed. That's the trick, and you did it.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.2", "text": "You sat through it. That's the whole job.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.3", "text": "Still here. Both of us. Good.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.4", "text": "That took effort. Noted.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.5", "text": "You gave it time. That's the skill, done.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.6", "text": "Wherever it's at now, you stayed. That counts.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.7", "text": "Right. That was work. Real work.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.8", "text": "You out-waited something. I respect that.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.9", "text": "Done, for now. Decent effort.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.10", "text": "You did that with company. Good call.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.11", "text": "That's practice. It keeps.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end.12", "text": "You stayed with it. I saw. That's my whole speech.", "requires": ["low_mood_ok"] }
+]

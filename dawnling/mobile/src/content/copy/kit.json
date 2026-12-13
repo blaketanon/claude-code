@@ -1,0 +1,135 @@
+{
+  "title": "Kit",
+  "sections": {
+    "tools": "Coping tools",
+    "reasons": "My reasons",
+    "plans": "Plans",
+    "people": "People",
+    "safety-plan": "My safety plan",
+    "learn": "Learn"
+  },
+  "tools": {
+    "intro": "The same tools as 'I need a moment', for a calmer time."
+  },
+  "triggers": {
+    "stress": "stress",
+    "social": "social",
+    "celebration": "celebration",
+    "boredom": "boredom",
+    "time_of_day": "time of day",
+    "out_of_nowhere": "out of nowhere",
+    "other": "other"
+  },
+  "reasons": {
+    "title": "My reasons",
+    "intro": "Why this matters to you, in your own words. Up to five.",
+    "empty": "You haven't written any yet. Want to add one now?",
+    "add": "Add a reason",
+    "placeholder": "In your own words",
+    "counter": "{n} of {max}",
+    "full": "That's five. Edit or delete one to add another.",
+    "edit": "Edit",
+    "save": "Save",
+    "delete": "Delete",
+    "deleteConfirm": {
+      "title": "Delete this reason?",
+      "body": "It will be removed from this phone.",
+      "confirm": "Delete"
+    },
+    "readTitle": "In your words",
+    "readNext": "Next",
+    "readDone": "Done"
+  },
+  "plans": {
+    "title": "Plans",
+    "intro": "Your if-then plans.",
+    "empty": "No plans yet.",
+    "add": "Write a plan",
+    "newTitle": "A new plan",
+    "editTitle": "Your plan",
+    "ifLabel": "If…",
+    "ifPlaceholder": "this happens",
+    "thenLabel": "then I will…",
+    "thenPlaceholder": "do this",
+    "sentence": "If {if}, then I will {then}.",
+    "triggerLabel": "What kind of moment is it?",
+    "inUse": "In use",
+    "setAside": "Set aside",
+    "setAsideAction": "Set this plan aside",
+    "useAgain": "Use this plan again",
+    "save": "Save plan",
+    "saved": "Saved.",
+    "delete": "Delete plan",
+    "deleteConfirm": {
+      "title": "Delete this plan?",
+      "body": "It will be removed from this phone.",
+      "confirm": "Delete"
+    },
+    "tonight": {
+      "title": "Tonight's plan",
+      "save": "Save tonight's plan",
+      "saved": "Saved. Tomorrow's check-in will ask how it went.",
+      "current": "Tonight: '{plan}'"
+    }
+  },
+  "people": {
+    "title": "People",
+    "intro": "Up to three people you could call or text. Their details stay on this phone and are never sent anywhere.",
+    "empty": "No one here yet.",
+    "add": "Add a person",
+    "labelLabel": "Who are they to you?",
+    "labelPlaceholder": "For example: my sister",
+    "labelHelp": "A role is enough. There's no need for a name.",
+    "phoneLabel": "Phone number (optional)",
+    "prefersLabel": "Best way to reach them",
+    "prefers": {
+      "call": "Call",
+      "text": "Text"
+    },
+    "first": "The first person with a phone number is the one the Call button reaches.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "full": "That's three. Remove one to add another.",
+    "save": "Save",
+    "delete": "Remove this person",
+    "deleteConfirm": {
+      "title": "Remove this person?",
+      "body": "Their details will be removed from this phone.",
+      "confirm": "Remove"
+    },
+    "backToWhereIWas": "Back to where I was"
+  },
+  "safetyPlan": {
+    "title": "My safety plan",
+    "intro": "For hard moments, in your own words. Nothing here is ever sent anywhere.",
+    "helpAbove": "Help is one tap away.",
+    "fields": {
+      "warningSigns": "My warning signs",
+      "thingsThatHelp": "Things that help me get through",
+      "peopleToBeAround": "People and places that take my mind off it",
+      "peopleToAsk": "People I can ask for help",
+      "numbersToCall": "Numbers I can call",
+      "saferTonight": "One thing that makes tonight safer"
+    },
+    "placeholder": "In your own words",
+    "save": "Save my plan",
+    "saved": "Saved.",
+    "updated": "Last updated {date}"
+  },
+  "learn": {
+    "title": "Learn",
+    "topics": {
+      "before-you-stop": "Before you stop",
+      "talking-to-a-doctor": "What to say to a doctor",
+      "if-seeing-a-doctor-is-hard": "If seeing a doctor is hard",
+      "medicines-exist": "Medicines exist",
+      "find-support": "Find support"
+    },
+    "cardsTitle": "Weekly cards",
+    "cardWeek": "Week {n}",
+    "cardNotYet": "This card arrives with a weekly look-back.",
+    "fillFromLog": "Fill the blanks from my log",
+    "whereThisComesFrom": "Where this comes from",
+    "linkOut": "You're leaving the app. Nothing about you is sent."
+  }
+}

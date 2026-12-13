@@ -1,0 +1,12 @@
+{
+  "fallbackText": {
+    "emergency": "your local emergency number",
+    "crisis_line": "a crisis line",
+    "alcohol_helpline": "a local alcohol service",
+    "urgent_advice": "your doctor or local urgent care",
+    "violence": "a helpline",
+    "youth": "a crisis line",
+    "support_person": "someone you trust"
+  },
+  "clinicalSignOff": null
+}

@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.checkin_over_plan.1", "text": "Over plan. Thanks for saying it plainly. What would make tomorrow easier?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.2", "text": "Over plan. Noted. Nothing's moved up here.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.3", "text": "Past the plan today. Thanks for the straight answer.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.4", "text": "Right. Over. Noted. The plan's still yours.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.5", "text": "Noted. One day off plan. The plan's still there tomorrow.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.6", "text": "Thanks for not rounding it off. What would help tomorrow?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.7", "text": "Over plan. I'm here, same as before.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.8", "text": "Heard. Want to look at what made today harder, or leave it?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.9", "text": "Okay. Plans bend. We straighten them tomorrow.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.10", "text": "Not the plan. You said so anyway. Respect.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.11", "text": "Logged as it was. Tomorrow's a fresh page.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.checkin_over_plan.12", "text": "Over today. No drama from me. Go easy.", "requires": ["low_mood_ok"] }
+]

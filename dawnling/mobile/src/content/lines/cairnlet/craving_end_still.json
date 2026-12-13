@@ -1,0 +1,8 @@
+[
+  { "id": "cairnlet.craving_end_still.1", "text": "Still loud. That's allowed. Another round, or something different.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end_still.2", "text": "Still there. That happens. We can sit again, or try another tool.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end_still.3", "text": "It hasn't moved yet. Again, or something else?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end_still.4", "text": "Still heavy. You stayed anyway. One more round, maybe.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end_still.5", "text": "Not gone. Not a problem. We go again, or we change tack.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end_still.6", "text": "Loud still. I'm still here too. Your pick of what's next.", "requires": ["low_mood_ok"] }
+]

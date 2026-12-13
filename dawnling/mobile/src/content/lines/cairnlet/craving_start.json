@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.craving_start.1", "text": "Okay. It's loud right now. Sit with me. I'm very good at sitting.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.2", "text": "I'm here. We don't have to fix it. We just let it pass.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.3", "text": "It's here. So am I. We sit, and it moves through.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.4", "text": "Loud one. Stones don't move for weather.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.5", "text": "Sit down next to me. Nothing to decide yet.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.6", "text": "It rises. It also passes. I've watched a lot of weather.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.7", "text": "I'm right here. Breathe slow. I'll hold still for both of us.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.8", "text": "You don't have to push it away. Just sit here with me.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.9", "text": "This is weather. We're rock. Let it blow.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.10", "text": "One breath. Then the next one. That's the whole plan.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.11", "text": "I've got nowhere to be. Let's out-sit it.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_start.12", "text": "Heavy moment. Put it down here on the ledge for a bit.", "requires": ["low_mood_ok"] }
+]

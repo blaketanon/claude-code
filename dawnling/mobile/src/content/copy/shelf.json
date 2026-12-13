@@ -1,0 +1,88 @@
+{
+  "title": "Memory Shelf",
+  "sections": {
+    "keepsakes": "Keepsakes",
+    "postcards": "Postcards",
+    "found": "Found objects",
+    "wins": "Your wins"
+  },
+  "empty": {
+    "postcards": "Postcards arrive with each weekly look-back.",
+    "found": "From stage 3, small things turn up beside the trail, one a week.",
+    "wins": "Nothing here yet. You can add one whenever you like."
+  },
+  "item": {
+    "date": "{date}",
+    "a11y": "{title}, {date}"
+  },
+  "tally": {
+    "2": "second time",
+    "3": "third time",
+    "4": "fourth time",
+    "5": "fifth time",
+    "many": "{n} times"
+  },
+  "titles": {
+    "arrived_with_quiet": "Before We Met"
+  },
+  "captions": {
+    "day_we_met": "Where it started.",
+    "arrived_with": "You arrived with these. They count.",
+    "stretch": {
+      "one": "{n} day in a row.",
+      "other": "{n} days in a row."
+    },
+    "stretch_quiet": "A keepsake for the shelf.",
+    "trail": "{n} days of showing up.",
+    "full_turn": "{k} of {n} alcohol-free days",
+    "brave_telling": "You told me something hard. That took some saying.",
+    "way_back": {
+      "one": "{n} notch. One way back.",
+      "other": "{n} notches. Each one a way back."
+    },
+    "wave_jar": {
+      "one": "{n} wave stone",
+      "other": "{n} wave stones"
+    },
+    "postcard": "The week of {date}.",
+    "trail_friend": "{old name} is tending the far end of the trail"
+  },
+  "caption": {
+    "label": "Caption",
+    "edit": "Edit caption",
+    "placeholder": "A line about this",
+    "remove": "Remove caption",
+    "save": "Save"
+  },
+  "words": {
+    "label": "Your words",
+    "add": "Add your own words",
+    "edit": "Edit your words",
+    "placeholder": "In your own words",
+    "remove": "Delete your words",
+    "save": "Save"
+  },
+  "hide": {
+    "action": "Hide this keepsake",
+    "confirm": {
+      "title": "Hide this keepsake?",
+      "body": "It still counts as earned. Hiding it also deletes its caption and your words.",
+      "confirm": "Hide"
+    },
+    "hiddenTitle": "Hidden keepsakes",
+    "show": "Show on the shelf again"
+  },
+  "win": {
+    "add": "Log a win",
+    "prompt": "Something that went well, in your own words",
+    "placeholder": "First easy Friday",
+    "save": "Keep it"
+  },
+  "postcard": {
+    "summaryLabel": "The week in a line",
+    "helped": "What helped",
+    "hard": "What was hard",
+    "tryNext": "To try next"
+  },
+  "anniversary": "A year ago today: '{user words}'."
+}

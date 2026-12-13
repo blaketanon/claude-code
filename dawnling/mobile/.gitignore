@@ -1,0 +1,52 @@
+# Kept consistent with ../.gitignore so the rules still hold if mobile/ is used on its own.
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Copies of ../shared/, written by `node ../shared/sync.mjs`. Never edited by hand.
+src/contracts/generated/
+
+# Playwright and Jest output
+playwright-report/
+test-results/
+blob-report/
+coverage/
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env
+.env.*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android

@@ -1,0 +1,13 @@
+{
+  "id": "safety.before_you_stop_again",
+  "version": 1,
+  "locale": "en",
+  "category": "withdrawal_info",
+  "title": "Before you stop again",
+  "body": [
+    "After several heavy days, stopping suddenly can be dangerous. If you get shaky, sweaty, sick or very anxious when you stop, please get medical advice first.",
+    "Call {emergency} straight away for any of these: a seizure or fit · seeing or hearing things that aren't there · confusion · severe shaking · fever · a racing heart · being sick again and again."
+  ],
+  "actions": [],
+  "clinicalSignOff": null
+}

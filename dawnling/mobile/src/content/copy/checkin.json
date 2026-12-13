@@ -1,0 +1,139 @@
+{
+  "title": "Check in",
+  "units": {
+    "standard drink": { "one": "standard drink", "other": "standard drinks" },
+    "unit": { "one": "unit", "other": "units" }
+  },
+  "day": {
+    "question": {
+      "today": "How is today so far?",
+      "yesterday": "How was yesterday?"
+    },
+    "toggleA11y": "Which day is this about?",
+    "toggle": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "af": "Alcohol-free",
+    "afSoFar": "Alcohol-free so far",
+    "drank": "I drank",
+    "skip": "Skip for now",
+    "yesterdayRow": {
+      "question": "Yesterday — alcohol-free to the end?",
+      "yes": "Yes",
+      "notQuite": "Not quite"
+    },
+    "andYesterday": "And yesterday?",
+    "alreadyTold": "You've already told me about {day}",
+    "dayWords": {
+      "today": "today",
+      "yesterday": "yesterday"
+    },
+    "update": "Update",
+    "drinkingNow": "I'm drinking right now"
+  },
+  "amount": {
+    "question": {
+      "today": "How much have you had today?",
+      "yesterday": "How much did you have yesterday?"
+    },
+    "value": "{n} {units}",
+    "zero": "None",
+    "zeroSoFar": "None so far",
+    "stepperLess": "Less",
+    "stepperMore": "More",
+    "stepperA11y": "Amount: {n} {units}",
+    "notSure": "I drank, but I'm not sure how much",
+    "plannedLabel": "Was this planned?",
+    "planned": "Planned",
+    "notPlanned": "Not planned"
+  },
+  "mood": {
+    "question": "How's your mood?",
+    "words": {
+      "stormy": "Stormy",
+      "cloudy": "Cloudy",
+      "okay": "Okay",
+      "bright": "Bright",
+      "glowing": "Glowing"
+    }
+  },
+  "craving": {
+    "question": "Any cravings?",
+    "words": {
+      "none": "None",
+      "some": "Some",
+      "strong": "Strong"
+    }
+  },
+  "note": {
+    "label": "Add a note (optional)",
+    "placeholder": "Anything you'd like to remember about the day",
+    "counter": "{n} of {max}"
+  },
+  "next": "Next",
+  "submit": "Save check-in",
+  "reaction": {
+    "logged": "Logged.",
+    "reward": "+2 Roots for checking in",
+    "goalDay": "+3 Roots for yesterday",
+    "landsTomorrow": "+3 lands tomorrow, once today is done",
+    "recoveryAction": "+1 Root for that",
+    "continue": "Continue"
+  },
+  "sosOffer": {
+    "title": "That's a strong one",
+    "body": "The tools are one tap away, and so is a person.",
+    "open": "I need a moment",
+    "notNow": "Not now"
+  },
+  "tellSomeone": {
+    "question": "Want to tell someone?",
+    "getHelp": "Get help",
+    "notNow": "Not now"
+  },
+  "smallThings": {
+    "title": "One small thing?",
+    "optional": "Optional. Ten seconds to a minute.",
+    "kinds": {
+      "read_reason": "Read a reason",
+      "three_breaths": "Three breaths",
+      "plan_tonight": "Plan tonight's tricky hour",
+      "add_reason": "Add a reason"
+    },
+    "skip": "Not today"
+  },
+  "readReason": {
+    "title": "In your words",
+    "empty": "You haven't written any yet. Want to add one now?",
+    "add": "Add a reason",
+    "done": "Done"
+  },
+  "threeBreaths": {
+    "in": "In with {pet}… 2, 3, 4.",
+    "out": "And out… 2, 3, 4, 5, 6.",
+    "round": "Round {n} of 3",
+    "end": "That's it.",
+    "start": "Start",
+    "done": "Done"
+  },
+  "planFollowUp": {
+    "question": "You planned: '{plan}'. How did it go?",
+    "answers": {
+      "kept": "Kept to it",
+      "partly": "Partly",
+      "not_this_time": "Not this time"
+    },
+    "thanks": "Thanks for telling me."
+  },
+  "bodyCheck": {
+    "emergencyHeading": "Emergency signs",
+    "milderHeading": "Milder signs",
+    "submit": "Continue",
+    "done": "Done"
+  },
+  "done": {
+    "line": "That's everything for today. Go live your day.",
+    "close": "Close"
+  }
+}

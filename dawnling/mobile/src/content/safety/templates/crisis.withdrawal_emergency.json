@@ -1,0 +1,16 @@
+{
+  "id": "crisis.withdrawal_emergency",
+  "version": 1,
+  "locale": "en",
+  "category": "withdrawal_emergency",
+  "title": "Call {emergency} now.",
+  "body": [
+    "These can be signs of dangerous alcohol withdrawal: a seizure or fit · seeing or hearing things that aren't there · confusion or not knowing where you are · severe shaking · fever · a racing heart · being sick again and again.",
+    "Don't wait to see if it passes. Don't drive yourself.",
+    "If someone is with you, show them this screen."
+  ],
+  "actions": [
+    "emergency"
+  ],
+  "clinicalSignOff": null
+}

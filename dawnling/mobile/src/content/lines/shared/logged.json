@@ -1,0 +1,3 @@
+[
+  { "id": "shared.logged.1", "text": "Logged.", "requires": ["low_mood_ok"] }
+]

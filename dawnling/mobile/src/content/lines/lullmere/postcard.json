@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.postcard.1", "text": "I drew our week with a wet fan on warm stone. You came by, and I drew that first.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.2", "text": "Here is the week, in soft colours. The honest parts are the brightest.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.3", "text": "I painted the week as a shoreline. It bends, and it holds.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.4", "text": "A week of tides, in and out. I drew each one as you told it.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.5", "text": "This is the week as I saw it. Slow in places. True all through.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.6", "text": "I drew the week gently. Showing up is the warm colour in it.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.7", "text": "The postcard is a little smudged. Weeks are. This one is yours.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.8", "text": "I made the week small enough to hold. You're in it, coming by.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.9", "text": "Here's our week. I left the edges soft, the way it felt.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.10", "text": "I drew what you told me, and nothing you didn't. It makes a kind picture.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.11", "text": "The week had its weather. You came by through it. I drew that.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.postcard.12", "text": "A postcard from the shelf. One week, told honestly.", "requires": ["low_mood_ok"] }
+]

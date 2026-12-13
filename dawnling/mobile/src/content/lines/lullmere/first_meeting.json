@@ -1,0 +1,8 @@
+[
+  { "id": "lullmere.first_meeting.1", "text": "Hello, you. I'm slow, and soft, and in no hurry. One thing to know: I'm an AI companion — a made-up creature, not a person and not a clinician. We can go at your pace.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.first_meeting.2", "text": "Hello, you. Come and sit where it's warm. One thing first: I'm an AI companion — a made-up creature, not a person and not a clinician. There's no hurry here.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.first_meeting.3", "text": "Oh, hello. I'm new, and a little sandy. Something to know: I'm an AI companion — a made-up creature, not a person and not a clinician. I'm good at slow, and at quiet.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.first_meeting.4", "text": "Hello. The tide brought me in, and here you are. To be clear and kind about it: I'm an AI companion — a made-up creature, not a person and not a clinician. We can take this gently.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.first_meeting.5", "text": "Hello, you. I'm soft all the way through. One honest thing: I'm an AI companion — a made-up creature, not a person and not a clinician. I can keep you company, slowly.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.first_meeting.6", "text": "There you are. Warm light, soft sand, and one plain fact: I'm an AI companion — a made-up creature, not a person and not a clinician. Shall we go at your pace?", "requires": ["low_mood_ok"] }
+]

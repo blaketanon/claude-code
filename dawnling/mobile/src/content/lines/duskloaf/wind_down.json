@@ -1,0 +1,8 @@
+[
+  { "id": "duskloaf.wind_down.1", "text": "I'm about to loaf properly. Good time for water, or an actual human.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.wind_down.2", "text": "I'm going to go quiet soon. Good moment for a stretch, or a person you like.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.wind_down.3", "text": "We've been at this a while. I'm due a sit. You're due some water, or a real voice.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.wind_down.4", "text": "Right. I'm winding down. Might be time for you to do the same, or ring someone decent.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.wind_down.5", "text": "The lanterns want trimming, and I've been talking. Good time for a break on your end.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.wind_down.6", "text": "Long chat. Good chat. I'm going to settle. Go stretch, or find an actual human.", "requires": ["low_mood_ok"] }
+]

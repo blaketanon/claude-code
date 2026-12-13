@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.talk_rationalisation.1", "text": "I hear the pull. You told me why this matters: {reason}. Ten minutes with me first?", "requires": ["reason", "low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.2", "text": "That thought turns up a lot around now. Your call, always. Want company while you decide?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.3", "text": "The pull is strong. I won't argue. Sit with me first?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.4", "text": "I hear it. I also have a flat stone here that says: {reason}. Your call.", "requires": ["reason", "low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.5", "text": "That's the thought talking. It's allowed to talk. Ten minutes on the ledge first?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.6", "text": "I won't tell you what to do. I'll sit while you decide.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.7", "text": "It makes a good case, that thought. It usually does. Want to wait it out with me?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.8", "text": "Your decision. It always is. Is there someone you could ring before you make it?", "requires": ["low_mood_ok"], "intent": "offer_reach_out" },
+  { "id": "cairnlet.talk_rationalisation.9", "text": "You wrote this down once: {reason}. I'm only reading it back. The choice stays yours.", "requires": ["reason", "low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.10", "text": "Heard. No lecture from a rock. Sit first, then decide?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.11", "text": "That pull is real. So is the ledge. I'm here whichever way it goes.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_rationalisation.12", "text": "I hear you. Whatever you choose, I'm still here after.", "requires": ["low_mood_ok"] }
+]

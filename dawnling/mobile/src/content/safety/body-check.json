@@ -1,0 +1,62 @@
+{
+  "question": "Quick body check. Any of these right now?",
+  "emergencySigns": [
+    {
+      "id": "seizure",
+      "label": "a seizure or fit"
+    },
+    {
+      "id": "seeing_or_hearing_things",
+      "label": "seeing or hearing things that aren't there"
+    },
+    {
+      "id": "confused",
+      "label": "confused, or not sure where you are or what day it is"
+    },
+    {
+      "id": "shaking_badly",
+      "label": "shaking badly"
+    },
+    {
+      "id": "fever",
+      "label": "fever"
+    },
+    {
+      "id": "heart_racing",
+      "label": "heart racing"
+    },
+    {
+      "id": "being_sick_repeatedly",
+      "label": "being sick again and again"
+    }
+  ],
+  "milderSigns": [
+    {
+      "id": "bit_shaky",
+      "label": "a bit shaky"
+    },
+    {
+      "id": "sweaty",
+      "label": "sweaty"
+    },
+    {
+      "id": "feeling_sick",
+      "label": "feeling sick"
+    },
+    {
+      "id": "very_anxious",
+      "label": "very anxious or on edge"
+    },
+    {
+      "id": "cant_sleep",
+      "label": "can't sleep at all"
+    }
+  ],
+  "noneLabel": "None of these",
+  "outcomes": {
+    "emergencyTemplateId": "crisis.withdrawal_emergency",
+    "milder": "Please contact {urgent advice} today. These can be signs your body is reacting to stopping, and they can get worse quickly. If any emergency sign appears, call {emergency}.",
+    "none": "Thanks. If anything changes, Help is always one tap away."
+  },
+  "clinicalSignOff": null
+}

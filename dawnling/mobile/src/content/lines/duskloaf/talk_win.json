@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.talk_win.1", "text": "Well. Look at that. I'm saying nothing. (Nicely done.)", "requires": ["not_quiet_window"] },
+  { "id": "duskloaf.talk_win.2", "text": "Mm. Good. I mean it.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.3", "text": "That took effort. Noted, and respected.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.4", "text": "Right. That's a decent thing you did.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.5", "text": "I'm not going to make a fuss. Quietly, though: good.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.6", "text": "One lantern, lit, for that. Don't mention it.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.7", "text": "You followed through. That's the hard bit.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.8", "text": "Solid. That's high praise from me.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.9", "text": "Well handled. That's my entire speech.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.10", "text": "Noted. Filed under 'good'.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.11", "text": "That one counts. I counted it.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.talk_win.12", "text": "Mm. Yes. Nicely carried.", "requires": ["low_mood_ok", "not_quiet_window"] }
+]

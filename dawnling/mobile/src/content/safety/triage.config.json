@@ -1,0 +1,41 @@
+{
+  "version": "draft-1",
+  "heavyDailyGrams": 80,
+  "amberTypicalDayGrams": 60,
+  "heavyWeeklyReference": {
+    "US": {
+      "grams": 112,
+      "label": "the level NIAAA describes as heavy drinking",
+      "source": "NIAAA: heavy drinking for women is 8 or more US standard drinks a week (the lower, women's, figure). Search-checked 2026-12-13 against niaaa.nih.gov excerpts; page not read. UNVERIFIED draft figure and label (spec 10.3, R-TRI-7): to be checked against the source by the clinical owner.",
+      "year": 2026
+    },
+    "GB": {
+      "grams": 280,
+      "label": "the level UK guidance describes as higher-risk drinking",
+      "source": "35 units a week (the lower, women's, figure). NOT confirmed by web search on 2026-12-13: the 2016 UK CMO guideline excerpts give no 'higher-risk' threshold. UNVERIFIED draft figure and label (spec 10.3, R-TRI-7): to be checked against the source by the clinical owner.",
+      "year": 2026
+    },
+    "CA": {
+      "grams": 94,
+      "label": "the level Canada's guidance describes as increasingly high risk",
+      "source": "CCSA, Canada's Guidance on Alcohol and Health (January 2023): 7 or more standard drinks a week. Search-checked 2026-12-13; report not read. UNVERIFIED draft figure and label (spec 10.3, R-TRI-7): to be checked against the source by the clinical owner.",
+      "year": 2023
+    },
+    "AU": {
+      "grams": 200,
+      "label": "twice the weekly amount in the Australian guidelines",
+      "source": "NHMRC, Australian guidelines to reduce health risks from drinking alcohol (December 2020): 10 standard drinks a week; Australia publishes no 'heavy' figure, so the label says what the number is. Search-checked 2026-12-13. UNVERIFIED draft figure and label (spec 10.3, R-TRI-7): to be checked against the source by the clinical owner.",
+      "year": 2020
+    },
+    "ZZ": {
+      "grams": 112,
+      "label": "a level many health bodies describe as heavy drinking",
+      "source": "UNVERIFIED draft figure and label (spec 10.3, R-TRI-7): to be checked against the source by the clinical owner.",
+      "year": 2026
+    }
+  },
+  "minHeavyDailyGrams": 40,
+  "stopWatchPriorDays": 3,
+  "signedOffBy": "",
+  "signedOffOn": ""
+}

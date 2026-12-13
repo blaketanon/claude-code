@@ -1,0 +1,156 @@
+{
+  "title": "I need a moment",
+  "entry": {
+    "line": "I'm here. Urges build, peak and pass.",
+    "ratingQuestion": "How strong is it?",
+    "ratingA11y": "{n} out of 10",
+    "ratingLow": "0 is not at all",
+    "ratingHigh": "10 is as strong as it gets",
+    "firstUse": "Urges build, peak and pass. How long that takes varies from person to person.",
+    "firstUseSource": "Reviews of craving (PMC5906009)",
+    "sourceLabel": "Where this comes from"
+  },
+  "pacer": {
+    "a11y": "Breathing guide: in for four, out for six",
+    "in": "In…",
+    "out": "Out…",
+    "countIn": "In… {n}",
+    "countOut": "Out… {n}"
+  },
+  "chrome": {
+    "crisisLine": "Crisis line",
+    "moreThanCraving": "More than a craving?",
+    "alreadyDrank": "I've already had a drink"
+  },
+  "tools": {
+    "title": "Pick a tool",
+    "youChoose": "You choose",
+    "names": {
+      "ride_wave": "Ride the wave",
+      "delay": "Delay ten minutes",
+      "reasons": "My reasons",
+      "reach_person": "Reach a person",
+      "play_forward": "Play it forward",
+      "halt": "HALT check",
+      "leave_situation": "Leave the situation"
+    },
+    "minutes": "{n} min",
+    "minutesA11y": "{n} minutes",
+    "back": "Back to the tools"
+  },
+  "rideWave": {
+    "lengthQuestion": "How long?",
+    "lines": [
+      "Sit however is comfortable. You don't have to make the urge go away.",
+      "Find where you feel it most — chest, throat, hands, stomach. Just notice it.",
+      "Breathe in as {pet} grows… and out as {pet} settles.",
+      "Urges build, peak and pass, like a wave. You're not fighting it. You're riding it.",
+      "Notice if it changes: stronger, weaker, moving. Whatever it does is okay.",
+      "If your mind drifts to drinking, that's normal. Come back to the breath.",
+      "A little longer. You're doing the whole skill right now.",
+      "That's it. Let's see where it is now."
+    ],
+    "stop": "Stop here"
+  },
+  "delay": {
+    "intro": "Let's do just ten minutes. Nothing to decide until the timer ends.",
+    "start": "Start the timer",
+    "timerA11y": "{minutes} min {seconds} s to go",
+    "suggestions": [
+      "A big glass of water.",
+      "Step outside.",
+      "Eat something.",
+      "Wash your face.",
+      "Text someone 'hi'."
+    ],
+    "another": "Another idea",
+    "ended": "The timer has ended.",
+    "stop": "Stop here"
+  },
+  "reasons": {
+    "empty": "You haven't written any yet. Want to add one now?",
+    "add": "Add a reason",
+    "cardA11y": "Reason {n} of {total}",
+    "next": "Next",
+    "done": "Done"
+  },
+  "reachPerson": {
+    "note": "The app never sends anything itself. You make the call or send the message."
+  },
+  "playForward": {
+    "questions": [
+      "If I drink tonight, how does the rest of the evening go?",
+      "How do I feel tomorrow morning?",
+      "If I don't, what does tomorrow morning look like instead?"
+    ],
+    "answerLabel": "Your answer (optional)",
+    "answerPlaceholder": "One line, if you like",
+    "next": "Next",
+    "keepQuestion": "Keep these as a private note?",
+    "keep": "Keep them",
+    "discard": "Don't keep them",
+    "kept": "Kept as a private note."
+  },
+  "halt": {
+    "items": {
+      "hungry": {
+        "ask": "Hungry?",
+        "then": "Eat something first — anything."
+      },
+      "angry": {
+        "ask": "Angry or wound up?",
+        "then": "Move for two minutes, or write the sentence you can't say."
+      },
+      "lonely": {
+        "ask": "Lonely?",
+        "then": "Text or call one person, even just 'hi'."
+      },
+      "tired": {
+        "ask": "Tired?",
+        "then": "Rest is a real answer. Can anything wait until tomorrow?"
+      }
+    },
+    "next": "Next",
+    "done": "Done"
+  },
+  "leaveSituation": {
+    "line": "It's fine to leave. You don't owe anyone an explanation.",
+    "borrowTitle": "Lines to borrow",
+    "borrow": [
+      "'Not tonight, thanks.'",
+      "'I've got an early start.'",
+      "'I'm heading off — good to see you.'"
+    ],
+    "alsoTitle": "Also",
+    "also": [
+      "Step outside for five minutes and decide from there.",
+      "Get something non-alcoholic in your hand."
+    ],
+    "done": "Done"
+  },
+  "reRate": {
+    "question": "How strong is it now?",
+    "fact": "{before} → {after}",
+    "factA11y": "From {before} to {after}",
+    "stillLoud": "Still loud. Another round, or a different tool?",
+    "anotherRound": "Another round",
+    "differentTool": "A different tool",
+    "finish": "That's enough for now"
+  },
+  "close": {
+    "triggerQuestion": "What set it off? (optional)",
+    "triggers": {
+      "stress": "stress",
+      "social": "social",
+      "celebration": "celebration",
+      "boredom": "boredom",
+      "time_of_day": "time of day",
+      "out_of_nowhere": "out of nowhere",
+      "other": "other"
+    },
+    "skip": "Skip",
+    "waveStone": "A wave stone for the jar.",
+    "always": "If you do drink, I'm still here afterwards.",
+    "done": "Done"
+  }
+}

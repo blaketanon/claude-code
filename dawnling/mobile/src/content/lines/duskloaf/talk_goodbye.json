@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.talk_goodbye.1", "text": "Go on. I've got the loft.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.2", "text": "Off with you. Kindly meant.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.3", "text": "Bye for now. Go have a day.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.4", "text": "Go well. The lanterns will keep.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.5", "text": "See you when I see you.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.6", "text": "Right. Away you go. Good talk.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.7", "text": "Bye. Find an actual human while you're out.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.8", "text": "Go easy out there.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.9", "text": "Off you pop. I'll be here, loafing." },
+  { "id": "duskloaf.talk_goodbye.10", "text": "Goodbye for now. Take your time out there.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.11", "text": "Take care. Small steps.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_goodbye.12", "text": "Bye. That was all right, that.", "requires": ["low_mood_ok"] }
+]

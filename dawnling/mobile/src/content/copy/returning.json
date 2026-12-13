@@ -1,0 +1,44 @@
+{
+  "welcomeBack": {
+    "wake": "Tap to wake {name}",
+    "question": "Still going since {date}?",
+    "answers": {
+      "yes": "Yes, all alcohol-free",
+      "not-quite": "Not quite — let me update",
+      "start-fresh": "Start fresh from today"
+    },
+    "goalFits": {
+      "question": "Does your goal still fit?",
+      "yes": "Yes, it fits",
+      "look": "Let me look"
+    },
+    "wildflowers": "Wildflowers have come up in the Haven.",
+    "continue": "Continue"
+  },
+  "catchUp": {
+    "title": "Catch up",
+    "intro": "Tap a day to say how it went. Leave any day you'd rather not fill in.",
+    "allAf": "All alcohol-free",
+    "day": {
+      "af": "Alcohol-free",
+      "drank": "Drinking day",
+      "blank": "Not filled in"
+    },
+    "dayA11y": "{date}: {status}",
+    "done": "Done",
+    "thanks": "Thanks for filling that in."
+  },
+  "startFresh": {
+    "home": "This stretch starts today"
+  },
+  "breakComplete": {
+    "title": "Your break has reached its end date",
+    "caption": "{k} of {n} alcohol-free days",
+    "line": "Plan something kind for tomorrow",
+    "whatNext": "What next?",
+    "lengths": "{n} days",
+    "wakeMeDate": "Pick a date",
+    "wakeMeSet": "A nudge is set for {date}.",
+    "stays": "Your companion, the Haven and all your history stay, whichever you choose."
+  }
+}

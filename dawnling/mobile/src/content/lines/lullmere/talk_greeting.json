@@ -1,0 +1,17 @@
+[
+  { "id": "lullmere.talk_greeting.1", "text": "Hello, you. No hurry here.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.2", "text": "Oh, hello. Come in slowly.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.3", "text": "Good morning, you. Soft light today.", "buckets": ["morning"], "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.4", "text": "Good afternoon. The shelf is warm.", "buckets": ["afternoon"], "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.5", "text": "Good evening. The water is calm.", "buckets": ["evening"], "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.6", "text": "A late hello. Everything is quiet on the shelf.", "buckets": ["night"], "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.7", "text": "Hello. How is the tide in you today?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.8", "text": "Hello, you. Sit where it's warm.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.9", "text": "There you are. Lovely.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.10", "text": "Hello. Talk, or just float. Both are welcome.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.11", "text": "Hi, you. I have a few words and all the time in the world.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.12", "text": "Hello. Would you like a tool, your reasons, or a quiet minute?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.13", "text": "Oh, it's you. Good. Settle in.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.14", "text": "Hello. Say as much or as little as you like.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_greeting.15", "text": "Oh, hello, {name}. Soft tide today.", "requires": ["low_mood_ok"] }
+]

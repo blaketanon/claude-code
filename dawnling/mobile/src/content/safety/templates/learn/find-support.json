@@ -1,0 +1,15 @@
+{
+  "id": "learn.find_support",
+  "version": 1,
+  "locale": "en",
+  "category": "medical_routing",
+  "title": "Find support",
+  "body": [
+    "You're leaving the app. Nothing about you is sent."
+  ],
+  "actions": [
+    "treatment_finder",
+    "directory"
+  ],
+  "clinicalSignOff": null
+}

@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.craving_end.1", "text": "You stayed with it. That's the whole of it.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.2", "text": "You stayed. Softly, and all the way through.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.3", "text": "That was real work, done gently.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.4", "text": "You gave it time. That's the skill.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.5", "text": "Wherever it is now, you rode with it. Lovely.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.6", "text": "Still here, both of us. Breathe out.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.7", "text": "You floated through that. I saw.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.8", "text": "That's practice, and practice keeps.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.9", "text": "You let it move. That takes something.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.10", "text": "Thank you for breathing with me.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.11", "text": "You stayed with something hard. Take a slow moment.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end.12", "text": "Done, for now. Be gentle with the next little while.", "requires": ["low_mood_ok"] }
+]

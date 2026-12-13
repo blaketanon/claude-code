@@ -1,0 +1,172 @@
+{
+  "title": "Journey",
+  "units": {
+    "standard drink": {
+      "one": "standard drink",
+      "other": "standard drinks"
+    },
+    "unit": {
+      "one": "unit",
+      "other": "units"
+    }
+  },
+  "days": {
+    "one": "{n} day",
+    "other": "{n} days"
+  },
+  "counters": {
+    "thisStretch": "This stretch",
+    "thisStretchZero": "This stretch starts today",
+    "toConfirm": "· {p} to confirm",
+    "longest": "Longest stretch",
+    "allTogether": "All-together alcohol-free days",
+    "last30": "Last 30 days",
+    "last30Af": "{k} of {known} alcohol-free",
+    "last30OnPlan": "{k} of {known} on plan",
+    "showUpDays": "Days you've shown up",
+    "goalDays": "Goal days",
+    "onPlanRun": "On-plan days in a row",
+    "longestOnPlanRun": "Longest on-plan run",
+    "inARowFact": "Alcohol-free days in a row: {n}",
+    "allTogetherFact": "Alcohol-free days, all together: {n}",
+    "sinceLastDrink": {
+      "zero": "Since your last drink: about an hour or less",
+      "one": "Since your last drink: about {h} hour",
+      "other": "Since your last drink: about {h} hours"
+    },
+    "logFactLine": "From your log as it stands: {derived}"
+  },
+  "last30Strip": {
+    "title": "The last 30 days",
+    "legend": {
+      "af": "Alcohol-free",
+      "onPlan": "On plan",
+      "drank": "Drinking day",
+      "overPlan": "Over plan",
+      "presumed": "To confirm",
+      "unknown": "Not logged"
+    },
+    "a11y": "Last 30 days. Alcohol-free: {af}. Drinking days: {drank}. Not logged: {unknown}."
+  },
+  "trailMap": {
+    "title": "The trail so far",
+    "chapter": "Chapter {n}",
+    "chapterDays": {
+      "one": "{n} confirmed day",
+      "other": "{n} confirmed days"
+    },
+    "current": "The chapter you're in",
+    "bridge": "A small bridge between chapters",
+    "a11y": {
+      "one": "Your trail has {n} chapter",
+      "other": "Your trail has {n} chapters"
+    }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "previous": "Earlier month",
+    "next": "Later month",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "weekdayNames": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
+    ],
+    "monthTitle": "{month} {year}",
+    "dayDetail": {
+      "status": {
+        "af": "Alcohol-free",
+        "presumed": "To confirm",
+        "drank": "Drinking day",
+        "onPlan": "On plan",
+        "overPlan": "Over plan",
+        "unknown": "Not logged",
+        "paused": "Paused"
+      },
+      "amount": "{n} {units}",
+      "noAmount": "No amount logged",
+      "checkedIn": "Checked in",
+      "notCheckedIn": "No check-in",
+      "today": "Today",
+      "moodLabel": "Mood",
+      "moodWords": {
+        "stormy": "Stormy",
+        "cloudy": "Cloudy",
+        "okay": "Okay",
+        "bright": "Bright",
+        "glowing": "Glowing"
+      },
+      "cravingLabel": "Cravings",
+      "cravingWords": {
+        "none": "None",
+        "some": "Some",
+        "strong": "Strong"
+      },
+      "noteLabel": "Your note"
+    },
+    "correct": {
+      "title": "Change this day",
+      "af": "Mark as alcohol-free",
+      "drank": "Mark as a drinking day",
+      "note": "Changing a day never takes away anything you've earned.",
+      "futureDay": "A day that hasn't happened yet can't be logged."
+    },
+    "dateUnsure": {
+      "tag": "Date unsure",
+      "title": "Date unsure",
+      "help": "The phone's clock looked wrong when these were logged, so they aren't counted.",
+      "thatWasToday": "That was today"
+    }
+  },
+  "marks": {
+    "title": "Marks",
+    "count": "Marks: {m} of 9",
+    "next": {
+      "one": "Next mark at {n} goal day",
+      "other": "Next mark at {n} goal days"
+    },
+    "all": "All nine marks are filled."
+  },
+  "trailProgress": {
+    "title": "The Haven",
+    "next": {
+      "one": "Next: {structure}, at {n} show-up day",
+      "other": "Next: {structure}, at {n} show-up days"
+    }
+  },
+  "start": {
+    "title": "Where your count starts",
+    "change": "Change the start",
+    "note": "Nothing you've earned is taken away."
+  },
+  "links": {
+    "shelf": "Memory Shelf",
+    "postcards": "Postcards"
+  }
+}

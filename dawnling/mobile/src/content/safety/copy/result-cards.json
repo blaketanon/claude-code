@@ -1,0 +1,41 @@
+{
+  "green": {
+    "title": "Thanks — that helps.",
+    "body": "Nothing in your answers points to extra risk from changing your drinking. This isn't a medical all-clear: a few questions on a phone can't rule things out. If you ever feel shaky, sweaty, sick or very anxious after stopping, get medical advice."
+  },
+  "amber": {
+    "title": "Worth knowing before you change things.",
+    "lead": "You drink fairly often, or in larger amounts. Bodies that are used to alcohol can react when it stops.",
+    "leadUndisclosedOnly": "You chose not to say how much you usually drink, so we can't tell whether this applies to you: bodies that are used to alcohol can react when it stops.",
+    "rest": "If you feel shaky, sweaty, sick or very anxious after stopping, get medical advice, and it's a good idea to mention your plans to a doctor. This isn't a diagnosis or an all-clear."
+  },
+  "withdrawal": {
+    "title": "Please talk to a doctor or alcohol service before you stop.",
+    "firstSentence": {
+      "answers": "Your answers suggest it would be worth getting advice first.",
+      "seizures": "You told us you have epilepsy or have had seizures. Stopping alcohol suddenly can make a seizure more likely, so it's worth getting advice first.",
+      "sedatives": "You told us you regularly take sleeping tablets, sedatives or opioid painkillers. Alcohol and these medicines affect each other, and changing either suddenly can be risky, so it's worth getting advice first.",
+      "nonAnswers": "You chose not to answer some questions, so to be careful we're showing the fuller advice."
+    },
+    "common": "For anyone who drinks heavily and regularly, stopping suddenly can be dangerous, and occasionally life-threatening. A doctor or alcohol service can help you stop safely. The usual advice for answers like yours is to aim to stop completely — with their support, not on your own. This isn't a diagnosis. It's a reason to get advice first.",
+    "lastLine": "You can keep using everything here while you arrange that."
+  },
+  "abstinenceOnly": {
+    "title": "For answers like yours, not drinking is the usual advice.",
+    "body": "Because of what you told us, health guidance is to avoid alcohol and to talk it through with your doctor or pharmacist. This isn't a diagnosis.",
+    "noTargets": "We won't show drinking targets.",
+    "oneLine": "Because of your other answers too, not drinking is the usual advice — your doctor or pharmacist can talk it through."
+  },
+  "pregnancy": {
+    "body": "If you're pregnant or trying to conceive, the guidance is not to drink at all. Your doctor or midwife can support you with that. We won't show drinking targets."
+  },
+  "urgentSameDay": {
+    "title": "Please contact your doctor, midwife or maternity unit today.",
+    "body": "You've told us you're pregnant or trying, and your answers suggest your body may be used to alcohol. Carrying on drinking and stopping suddenly can both carry risks, and the people looking after your pregnancy can help you stop safely. Please don't stop suddenly on your own, and please make that call today. This isn't a diagnosis.",
+    "lastLine": "You can keep using everything here while you arrange that."
+  },
+  "undisclosedLine": {
+    "body": "You chose not to answer something. That's completely fine. To be careful, we've shown you the fuller safety information."
+  },
+  "clinicalSignOff": null
+}

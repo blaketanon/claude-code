@@ -1,0 +1,53 @@
+{
+  "title": "Talk",
+  "empty": "Say hello, or tell {name} how today is going.",
+  "turns": {
+    "userA11y": "You said",
+    "companionA11y": "{name} said"
+  },
+  "input": {
+    "placeholder": "Say anything",
+    "a11y": "Message to {name}",
+    "send": "Send",
+    "counter": "{n} of {max}",
+    "tooLong": "That's a bit long for one message. Try it in two."
+  },
+  "chips": {
+    "remember": "Remember this?",
+    "rememberYes": "Remember this",
+    "rememberNo": "No thanks",
+    "remembered": "Kept. You can change it in Memory.",
+    "helpIsHere": "Help is here",
+    "helpOneTap": "Help is one tap away",
+    "offlineVoice": "offline voice",
+    "thinking": "thinking it over…",
+    "notSaved": "Not saved · Keep this message?",
+    "kept": "Kept.",
+    "tonight": "Tonight card"
+  },
+  "offers": {
+    "offer_breathing": "Breathe together",
+    "offer_sos": "Open the tools",
+    "offer_reasons": "Read my reasons",
+    "offer_reach_out": "Reach a person",
+    "offer_plan": "Write a plan",
+    "offer_checkin": "Check in",
+    "offer_safety_plan": "Open my safety plan"
+  },
+  "crisis": {
+    "cardCollapsed": "Help card. Tap to open.",
+    "cardCollapse": "Tuck the card away",
+    "breakInline": "A quick reminder: I'm an AI, not a person, and I'm still here."
+  },
+  "scriptedNote": "AI replies are off right now, so {name} is using lines we wrote.",
+  "aiConsent": {
+    "emphasis": [
+      "Sent to our server and on to Anthropic",
+      "Sent to our server only, not to Anthropic:",
+      "Never sent anywhere:",
+      "Never sent to Anthropic:"
+    ],
+    "footnote": "AI replies: wherever they are offered, a free daily allowance of at least 10 replies will always exist, and we will never make the free allowance smaller in order to sell a bigger one.",
+    "unavailable": "AI replies can't be turned on right now. You → AI replies says why."
+  }
+}

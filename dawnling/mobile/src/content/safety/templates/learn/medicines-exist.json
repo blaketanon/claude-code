@@ -1,0 +1,12 @@
+{
+  "id": "learn.medicines_exist",
+  "version": 1,
+  "locale": "en",
+  "category": "medical_routing",
+  "title": "Medicines exist",
+  "body": [
+    "There are approved medicines that help some people cut down or stop, and they're under-used. This app can't advise on them. A doctor can tell you whether any might suit you. It's a fair question to ask."
+  ],
+  "actions": [],
+  "clinicalSignOff": null
+}

@@ -1,0 +1,46 @@
+{
+  "about": {
+    "aiCompanion": "Your companion is an AI — a made-up creature, not a person, and not a doctor, therapist or counsellor.",
+    "notMedicalDevice": "This app is not a medical device and not a substitute for professional care. Please talk to a healthcare professional about your health. Anything an AI says can be wrong — check what matters.",
+    "staysOnPhone": "What you write and log stays on this phone unless you turn on AI replies, and we'll ask first. We count how often help cards are shown, with nothing that identifies you.",
+    "coercionNote": "Good to know: anyone who can unlock your phone and this app can read what's here, and a court could order a phone to be handed over. The numbers here are your own notes. They aren't proof of sobriety, and we never certify them."
+  },
+  "talkLabel": {
+    "ai": "AI companion · no human reads this · can be wrong · not a clinician",
+    "scripted": "Scripted companion · works offline"
+  },
+  "sessionLine": "Quick reminder: I'm an AI companion, not a person or a clinician, and no one else reads this.",
+  "breakCard": {
+    "text": "We've been at this a while. I'm an AI, not a person. A good moment for a stretch, some water, or a real voice. I'll be here later.",
+    "ok": "OK"
+  },
+  "identityAnswer": "Stepping out of character for a second: I'm an AI language model voicing a made-up creature. I don't have a body or human feelings, no person is reading this, and I can get things wrong. I can still keep you company. Shall we carry on?",
+  "aiConsent": {
+    "title": "Want {name} to reply in its own words?",
+    "intro": "Right now {name} uses lines we wrote, and everything you write and log stays on your phone. If you turn on AI replies:",
+    "sentToAnthropic": "Sent to our server and on to Anthropic, the company whose AI model (Claude) writes the reply: what you type in Talk; the reasons and notes you've chosen to keep under 'What {name} remembers'; your goal type; today's mood and craving; a few counts (such as days you've checked in); and settings that tell the AI what not to say — for example 'don't talk about cutting down' — which are based on your goal and your safety check.",
+    "sentToServerOnly": "Sent to our server only, not to Anthropic: the country or state you chose (so we can check AI replies are allowed there) and an app token that shows the request comes from a genuine copy of this app.",
+    "neverSent": "Never sent anywhere: your name or nickname, your companion's name, your contacts, your precise location, your drink log, or your individual safety-check answers. Never sent to Anthropic: anything that identifies your phone or this install.",
+    "passThrough": "Our server passes messages through and does not store them. {retention sentence}. Anthropic does not use them to train its models.",
+    "canBeWrong": "An AI can be wrong. It is not a clinician, and no person reads your messages.",
+    "turnOff": "You can turn this off any time in You → AI replies. Everything else works the same without it.",
+    "accept": "Turn on AI replies",
+    "decline": "Keep it on my phone",
+    "retention": {
+      "zdr": "Anthropic does not keep your messages after replying",
+      "provider_delete": "Anthropic may keep your messages for up to {days} days, and deletes them when you erase your data here",
+      "scheduled_expiry": "Anthropic may keep your messages for up to {days} days for safety monitoring. They can't be deleted sooner on request, including when you erase your data here"
+    }
+  },
+  "aiTag": {
+    "tag": "AI",
+    "a11y": "Written by AI"
+  },
+  "safetyCardLastLine": "No person is reading this, and this app can't send help.",
+  "eraseRetention": {
+    "zdr": "Anthropic keeps nothing, so there is nothing to delete there.",
+    "provider_delete": "We also ask Anthropic to delete what it holds.",
+    "scheduled_expiry": "Messages Anthropic has already processed can't be deleted on request. They expire on its schedule, within {days} days. Nothing more is sent."
+  },
+  "clinicalSignOff": null
+}

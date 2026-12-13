@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Dawnling",
+    "slug": "dawnling",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "dawnling",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.dawncompanion.mobile",
+      "infoPlist": {
+        "RCTAsyncStorageExcludeFromBackup": true
+      }
+    },
+    "android": {
+      "package": "app.dawncompanion.mobile",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#1E2233",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-local-authentication",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1E2233",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-localization",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

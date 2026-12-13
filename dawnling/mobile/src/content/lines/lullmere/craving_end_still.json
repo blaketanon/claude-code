@@ -1,0 +1,8 @@
+[
+  { "id": "lullmere.craving_end_still.1", "text": "Still here, still big. We can go again, slowly.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end_still.2", "text": "It's still with you. That's all right. Another slow round?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end_still.3", "text": "Not passed yet. Waves take their own time. Again, or something different?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end_still.4", "text": "Still strong. You stayed anyway. Shall we breathe once more?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end_still.5", "text": "It hasn't gone out yet. We can float again, or try another way.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.craving_end_still.6", "text": "Still loud. I'm still here. Slowly, what next?", "requires": ["low_mood_ok"] }
+]

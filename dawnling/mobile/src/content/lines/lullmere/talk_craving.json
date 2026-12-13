@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.talk_craving.1", "text": "That's a wave. Would the tools help, or shall we just breathe?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.2", "text": "I hear it. They rise, and they pass. I'm here while it does.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.3", "text": "A strong one. Come and float with me. The tools are close by.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.4", "text": "It's loud right now. Shall we open the tools together?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.5", "text": "Slow breath first. Then a tool, if you'd like one.", "requires": ["low_mood_ok"], "intent": "offer_breathing" },
+  { "id": "lullmere.talk_craving.6", "text": "I'm here. Nothing to fix. Would you like something to help ride it?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.7", "text": "Urges come in like tides. This one will turn. Breathe with me?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.8", "text": "That wanting is real. Let's give it somewhere soft to pass through.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.9", "text": "I have time, and tools. Which would help most?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.10", "text": "Breathe with me. I'll grow when you breathe in.", "requires": ["low_mood_ok"], "intent": "offer_breathing" },
+  { "id": "lullmere.talk_craving.11", "text": "You noticed it and you said it. That's a good first move. A tool next?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_craving.12", "text": "Is there a kind voice you could reach, or shall we ride it here?", "requires": ["low_mood_ok"], "intent": "offer_reach_out" }
+]

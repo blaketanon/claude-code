@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.return.1", "text": "There you are. Good. No questions unless you want them.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.2", "text": "Hello again. The ledge is the same. So am I.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.3", "text": "Oh. You. Good. Sit anywhere.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.4", "text": "Hello again. I kept stacking. Nothing fell.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.5", "text": "There you are. Everything here kept.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.6", "text": "Back on the ledge. It fits you.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.7", "text": "Hello. No catching up needed. Rocks don't keep score." },
+  { "id": "cairnlet.return.8", "text": "You're here. That's good news.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.9", "text": "Hello again. Same moss. Same me. New weather.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.10", "text": "There you are. I had a long sit. Very restful." },
+  { "id": "cairnlet.return.11", "text": "Good to see you. Start wherever you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.return.12", "text": "Hello. Nothing to explain. Pull up a stone.", "requires": ["low_mood_ok"] }
+]

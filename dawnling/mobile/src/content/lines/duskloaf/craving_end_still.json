@@ -1,0 +1,8 @@
+[
+  { "id": "duskloaf.craving_end_still.1", "text": "Still loud. Fine. Round two, or a different tool.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end_still.2", "text": "Still there. That happens. Again, or something else?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end_still.3", "text": "Not gone yet. No problem. Another round, maybe.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end_still.4", "text": "Still loud. You stayed anyway. Your pick of what's next.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end_still.5", "text": "It's lingering. That's allowed. We go again, or we switch.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_end_still.6", "text": "Still at it. So are we. Round two?", "requires": ["low_mood_ok"] }
+]

@@ -1,0 +1,9 @@
+[
+  { "id": "cairnlet.milestone.1", "text": "{n} days in a row. I counted every one. Plan something kind for tomorrow.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_plural"] },
+  { "id": "cairnlet.milestone.2", "text": "One day. I counted it. Plan something kind for tomorrow.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_singular"] },
+  { "id": "cairnlet.milestone.3", "text": "A new stone. It suits the stack.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.milestone.4", "text": "{n} days, one after another. Each one is a stone I can point to.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_plural"] },
+  { "id": "cairnlet.milestone.5", "text": "One day, set down. That's where every stack starts.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_singular"] },
+  { "id": "cairnlet.milestone.6", "text": "I made you something. It sits well on the ledge.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] },
+  { "id": "cairnlet.milestone.7", "text": "The stack has a new stone. I chose it carefully.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] }
+]

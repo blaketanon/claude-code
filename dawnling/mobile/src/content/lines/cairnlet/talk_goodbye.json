@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.talk_goodbye.1", "text": "Off you go. The ledge will keep.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.2", "text": "Go well. I'll be here doing rock things." },
+  { "id": "cairnlet.talk_goodbye.3", "text": "Bye for now. Take your time out there.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.4", "text": "Go on. Live your day.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.5", "text": "See you when you see me.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.6", "text": "Go easy. The stones will hold.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.7", "text": "Off with you. Find some good weather.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.8", "text": "Goodbye for now. Say hello to someone you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.9", "text": "Go gently. I've got the ledge.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.10", "text": "Right. Away you go. I'll sit.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.11", "text": "Take care out there. One stone at a time.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_goodbye.12", "text": "Bye. That was a good sit.", "requires": ["low_mood_ok"] }
+]

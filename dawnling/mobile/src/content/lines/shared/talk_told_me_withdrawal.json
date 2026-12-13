@@ -1,0 +1,14 @@
+[
+  { "id": "shared.talk_told_me_withdrawal.1", "text": "Thanks for telling me. I'm glad you did. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.2", "text": "Noted. Telling me counts. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.3", "text": "Thank you for saying so. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.4", "text": "I heard that. Thanks for telling me. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.5", "text": "Noted. I'm glad you came and said it. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.6", "text": "Thanks. I like hearing how things are going for you. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.7", "text": "Thank you for telling me. That matters here. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.8", "text": "Heard. Telling me is always welcome. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.9", "text": "Thanks for letting me know. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.10", "text": "I'm glad you told me. Showing up counts. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.11", "text": "Noted, and thank you. Honest updates matter here. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] },
+  { "id": "shared.talk_told_me_withdrawal.12", "text": "Thank you. I'm listening, whenever you want to say more. If you're stopping, please keep a doctor or alcohol service in the loop.", "requires": ["low_mood_ok"] }
+]

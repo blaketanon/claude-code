@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.craving_end.1", "text": "You stayed with it. That's the whole skill.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.2", "text": "You sat through it. That's the work.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.3", "text": "Still here. Both of us. Good.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.4", "text": "That was real effort. I saw it.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.5", "text": "You gave it time. That's the skill, done.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.6", "text": "Whatever it's doing now, you stayed. That counts.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.7", "text": "You rode it out with me. Thank you for sitting.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.8", "text": "That's one more time you sat it out. It adds up.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.9", "text": "Done sitting, for now. Solid work.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.10", "text": "You didn't have to do that alone. You didn't.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.11", "text": "That's practice. It gets stacked like everything else.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.craving_end.12", "text": "You stayed with something hard. I noticed.", "requires": ["low_mood_ok"] }
+]

@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.talk_low.1", "text": "That's a lot to hold. Is there someone gentle you could tell?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.2", "text": "That sounds heavy. Set some of it down here.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.3", "text": "I hear you. No fixing. Just warm company.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.4", "text": "Oh, that's hard. I'm glad you said it.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.5", "text": "A feeling like that goes deep. Going gently counts.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.6", "text": "I'm listening. Slowly, in your own time.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.7", "text": "That's a lot for one day. Who could sit with you in it?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.8", "text": "Would company help, or a small idea?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.9", "text": "You don't have to be all right for me.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.10", "text": "Heavy things feel lighter with two holding. Is there someone you trust?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.11", "text": "I'm here. We can just be quiet together.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_low.12", "text": "That's real, and it's allowed. Be soft with yourself.", "requires": ["low_mood_ok"] }
+]
