@@ -1,0 +1,9 @@
+[
+  { "id": "lullmere.trail_unlock.1", "text": "Look — something new on the shelf. {n} days of showing up made that.", "requires": ["not_soft_landing", "low_mood_ok", "n_plural"] },
+  { "id": "lullmere.trail_unlock.2", "text": "Look — something new on the shelf. Showing up made that.", "requires": ["low_mood_ok", "n_singular"] },
+  { "id": "lullmere.trail_unlock.3", "text": "{n} days of coming by, and the shelf has grown something new.", "requires": ["not_soft_landing", "low_mood_ok", "n_plural"] },
+  { "id": "lullmere.trail_unlock.4", "text": "You came by, and look. The shelf has something new on it.", "requires": ["low_mood_ok", "n_singular"] },
+  { "id": "lullmere.trail_unlock.5", "text": "Something new has washed up on the shelf. Come and see when you like.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.trail_unlock.6", "text": "The shelf has a new thing on it. Showing up brought it in.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.trail_unlock.7", "text": "There's something new by the water. No hurry to look.", "requires": ["low_mood_ok"] }
+]

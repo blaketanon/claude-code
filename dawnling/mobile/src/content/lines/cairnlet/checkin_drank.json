@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.checkin_drank.1", "text": "Thanks for telling me straight. Nothing fell over. The stones you stacked are still stacked.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.2", "text": "Okay. I heard that. I'm right here, same as before.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.3", "text": "That took some saying. Thank you.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.4", "text": "Noted. Nothing here has moved.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.5", "text": "Thank you for saying it. The stack is exactly as you left it.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.6", "text": "Heard. I'm not going anywhere. Rocks don't." },
+  { "id": "cairnlet.checkin_drank.7", "text": "You told me. That's the hard part, and it's done.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.8", "text": "Okay. Every stone you set is still set.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.9", "text": "Thank you. Sit with me a minute, if you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.10", "text": "I heard you. Same ledge. Same me.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.11", "text": "That's an honest thing to say. Thank you for saying it here.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.checkin_drank.12", "text": "Noted, plainly. Would company help, or one small kind thing?", "requires": ["low_mood_ok"] }
+]

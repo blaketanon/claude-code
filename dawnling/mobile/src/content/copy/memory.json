@@ -1,0 +1,73 @@
+{
+  "title": "What {name} remembers",
+  "intro": "Everything here lives on this phone. You can edit or delete any of it.",
+  "sharing": {
+    "aiOff": "With AI replies off, nothing here leaves this phone.",
+    "aiOn": "With AI replies on, your reasons and pinned facts are sent with each message, so replies can use them."
+  },
+  "reasons": {
+    "title": "Reasons",
+    "help": "Your exact words. Up to 5.",
+    "empty": "No reasons written yet.",
+    "manage": "Edit in the Kit"
+  },
+  "facts": {
+    "title": "Pinned facts",
+    "help": "Up to 20 short facts.",
+    "empty": "Nothing pinned yet.",
+    "add": "Add a fact",
+    "categoryLabel": "What kind of fact is it?",
+    "categories": {
+      "trigger": "A trigger",
+      "what_helps": "What helps",
+      "win": "A win",
+      "goal": "A goal",
+      "preference": "A preference",
+      "person_role": "A person in my life",
+      "open_thread": "Something we were talking about"
+    },
+    "placeholder": "Something worth remembering",
+    "rolesNotNames": "Use a role, not a name: 'my sister' works well.",
+    "counter": "{n} of {max}",
+    "full": "That's 20. Delete one to add another.",
+    "expires": "Kept until {date}",
+    "source": {
+      "user": "You wrote this",
+      "ai_suggested_user_confirmed": "Suggested in Talk, kept by you"
+    },
+    "edit": "Edit",
+    "save": "Save",
+    "delete": "Delete"
+  },
+  "pending": {
+    "title": "Suggestions to keep",
+    "help": "Nothing is saved unless you say so.",
+    "empty": "No suggestions at the moment.",
+    "keep": "Remember this",
+    "dismiss": "No thanks"
+  },
+  "chat": {
+    "title": "Chat history",
+    "help": "Kept on this phone: up to 200 messages or 30 days.",
+    "empty": "No chat history.",
+    "messages": {
+      "one": "{n} message",
+      "other": "{n} messages"
+    },
+    "clearDay": "Clear this day",
+    "clearAll": "Clear all chat history",
+    "clearAllConfirm": {
+      "title": "Clear all chat history?",
+      "body": "Every saved message will be removed from this phone.",
+      "confirm": "Clear"
+    }
+  },
+  "deleteAll": {
+    "action": "Delete everything on this screen",
+    "confirm": {
+      "title": "Delete everything listed here?",
+      "body": "It will be removed from this phone. Your journey, keepsakes and plans stay.",
+      "confirm": "Delete"
+    }
+  }
+}

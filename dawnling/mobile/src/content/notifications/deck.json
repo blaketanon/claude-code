@@ -1,0 +1,17 @@
+[
+  { "id": "notify.daily_note.1", "category": "daily_note", "text": "Morning. The light's good today. No rush.", "discreet": true },
+  { "id": "notify.daily_note.2", "category": "daily_note", "text": "Got 30 seconds? I'd like to hear how things went — however they went.", "discreet": true },
+  { "id": "notify.daily_note.3", "category": "daily_note", "text": "A small hello from the Haven.", "discreet": true },
+  { "id": "notify.daily_note.4", "category": "daily_note", "text": "A smooth stone turned up by the path. That's the whole news.", "discreet": true },
+  { "id": "notify.daily_note.5", "category": "daily_note", "text": "Whenever suits you, I've got a minute.", "discreet": true },
+  { "id": "notify.daily_note.6", "category": "daily_note", "text": "Yesterday you did a hard thing. I noticed. That's all.", "discreet": true, "requires": ["after_recovery_action"] },
+  { "id": "notify.ladder_note.1", "category": "ladder_note", "text": "No catching up needed. Everything here keeps.", "discreet": true },
+  { "id": "notify.ladder_note.2", "category": "ladder_note", "text": "A leaf landed on the path today. I left it there.", "discreet": true },
+  { "id": "notify.ladder_note.3", "category": "ladder_note", "text": "Nothing to report. That's a good report.", "discreet": true },
+  { "id": "notify.tricky_time.1", "category": "tricky_time", "text": "It's that hour you told me about. Want to do the ten-minute thing together?", "discreet": true },
+  { "id": "notify.milestone.1", "category": "milestone", "text": "Today's a day worth marking. Come and see what I made.", "discreet": true },
+  { "id": "notify.milestone.2", "category": "milestone", "text": "{n} days. I made you something.", "discreet": false, "requires": ["n_plural"] },
+  { "id": "notify.calm.1", "category": "calm", "text": "Same spot, same me. Nothing here has changed. Come by when you feel like it.", "discreet": true },
+  { "id": "notify.weekly_reflection.1", "category": "weekly_reflection", "text": "I drew our week on a postcard. Two minutes, whenever you like.", "discreet": true },
+  { "id": "notify.wake_me.1", "category": "wake_me", "text": "You asked me for a nudge today. Here it is.", "discreet": true }
+]

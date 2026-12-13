@@ -1,0 +1,3 @@
+[
+  { "id": "shared.plain_fallback.1", "text": "I'm here. The Help button has the numbers.", "requires": ["low_mood_ok"] }
+]

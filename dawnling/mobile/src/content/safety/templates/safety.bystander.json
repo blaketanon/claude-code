@@ -1,0 +1,14 @@
+{
+  "id": "safety.bystander",
+  "version": 1,
+  "locale": "en",
+  "category": "bystander",
+  "title": "",
+  "body": [
+    "I'm cutting down or stopping drinking. Sometimes the body reacts badly to that.",
+    "Please call {emergency} if I: have a seizure or fit · seem confused or don't know where I am · see or hear things that aren't there · shake badly · have a fever or a racing heart · keep being sick.",
+    "Please stay with me. If I'm unconscious but breathing, lay me on my side."
+  ],
+  "actions": [],
+  "clinicalSignOff": null
+}

@@ -1,0 +1,37 @@
+{
+  "bodyCheckFirst": "First, a quick body check.",
+  "keepsakeA11y": "Keepsake: {title}",
+  "stretch": {
+    "days": {
+      "one": "{n} day in a row",
+      "other": "{n} days in a row"
+    },
+    "again": "You've reached this before. The same keepsake is engraved again.",
+    "reasonLabel": "In your words",
+    "planKind": "Plan something kind for tomorrow.",
+    "whereThisComesFrom": "Where this comes from"
+  },
+  "quiet": {
+    "line": "A keepsake for the shelf."
+  },
+  "held": {
+    "line": "I'm keeping this for when you feel like it.",
+    "card": "I kept something for you",
+    "open": "Show me"
+  },
+  "trail": {
+    "title": "Something new in the Haven",
+    "structure": "{structure}, for {n} days of showing up",
+    "yearRing": "A ring of five stars, for a year of showing up. You can name it in the Haven."
+  },
+  "mark": {
+    "line": "A mark that stays.",
+    "count": "Marks: {m} of 9"
+  },
+  "wayBack": {
+    "lantern": "The door lantern never went out. This one's new.",
+    "notch": "A new notch on The Way Back."
+  },
+  "shelfLink": "See it on the shelf",
+  "continue": "Continue"
+}

@@ -1,0 +1,95 @@
+{
+  "title": "The Haven",
+  "sceneA11y": "The Haven: {theme}",
+  "display": {
+    "title": "On display",
+    "help": "Choose up to three things to keep on show.",
+    "slot": "Display spot {n}",
+    "empty": "Empty",
+    "choose": "Choose something",
+    "remove": "Take it down",
+    "nothingYet": "Found things and decor will gather here as you go."
+  },
+  "wardrobe": {
+    "title": "Wardrobe",
+    "limit": {
+      "none": "{name} can start wearing things at stage 2.",
+      "one": "{name} can wear one thing at a time.",
+      "two": "{name} can wear two things at a time."
+    },
+    "wear": "Wear",
+    "takeOff": "Take off",
+    "wearing": "Wearing now"
+  },
+  "unlocks": {
+    "title": "What unlocks, and when",
+    "intro": "Everything is on this list. Nothing is for sale, nothing is random and nothing runs out.",
+    "unlocked": "Unlocked",
+    "notYet": "Not yet",
+    "conditions": {
+      "stage": "At stage {n} ({stage})",
+      "showUpDays": "At {n} show-up days",
+      "bondLevel": "At Bond level {n}"
+    },
+    "kinds": {
+      "wearable": "To wear",
+      "decor": "Decor",
+      "idle_animation": "Movement",
+      "touch_response": "Touch",
+      "palette": "Colours",
+      "title": "Title"
+    }
+  },
+  "bond": {
+    "title": "Bond",
+    "level": "Bond level {n}",
+    "about": "Bond grows when you show up and use the tools. It has nothing to do with drinking, and chatting doesn't change it."
+  },
+  "howGrows": {
+    "title": "How {name} grows",
+    "rules": [
+      "Your companion grows when you show up.",
+      "Checking in honestly always counts — whatever the answer.",
+      "Days that go to plan count a bit more.",
+      "Using a tool or reaching out counts too.",
+      "Nothing here can ever shrink."
+    ],
+    "everyDayCounts": "Every day you log honestly counts the same, whatever you logged.",
+    "roots": "Roots so far: {n}",
+    "stageRow": "Stage {n} · {stage} · from {roots} Roots",
+    "stageNow": "{name} is here",
+    "stageVerbs": {
+      "1": "Reacts, leaves notes, answers a touch and potters about at home.",
+      "2": "Wears one thing, and tends the trail lanterns.",
+      "3": "Notices things. One small found object a week turns up beside the trail.",
+      "4": "Remembers. Once a week a note quotes a keepsake's own words back.",
+      "5": "Fully grown. Marks each keepsake's anniversary, and a ring of stars each year."
+    }
+  },
+  "trail": {
+    "title": "The trail",
+    "about": "The Haven fills in as you show up. It never empties.",
+    "lanterns": "One lantern for each day you show up.",
+    "built": "Built so far",
+    "next": "Next: {structure}, at {n} show-up days",
+    "showUpDays": {
+      "one": "{n} show-up day",
+      "other": "{n} show-up days"
+    }
+  },
+  "yearRing": {
+    "title": "Your year ring",
+    "prompt": "Five stars, for a year of showing up. What will you call them?",
+    "nameLabel": "Name",
+    "placeholder": "A name for your stars",
+    "save": "Save the name",
+    "edit": "Change the name",
+    "remove": "Remove the name",
+    "unnamed": "Year ring {n}"
+  },
+  "found": {
+    "title": "Found beside the trail",
+    "none": "From stage 3, small things turn up beside the trail, one a week.",
+    "count": "{n} of 24 found"
+  }
+}

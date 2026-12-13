@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.craving_start.1", "text": "Mm. That thing again. Come sit. We'll out-wait it. I can out-wait anything.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.2", "text": "I'm here. No speeches. Just breathing.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.3", "text": "Right. It's loud. Sit down. We're not doing anything about it yet.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.4", "text": "That thing. Yes. It shows up, and it moves on. We sit tight.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.5", "text": "Come here. Nothing to decide. Breathe.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.6", "text": "I've got more patience than it has. Come and sit.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.7", "text": "We don't fight it. We just out-last it. Slowly.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.8", "text": "Loud one. I'm not going anywhere.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.9", "text": "Sit. Breathe. I'll keep watch.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.10", "text": "It's a wave. I'm a loaf. Loaves don't tip over." },
+  { "id": "duskloaf.craving_start.11", "text": "One breath. Then another. That's the entire plan.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.craving_start.12", "text": "I'm right here. Let it do its thing. We'll do ours.", "requires": ["low_mood_ok"] }
+]

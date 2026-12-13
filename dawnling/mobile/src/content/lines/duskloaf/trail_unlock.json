@@ -1,0 +1,9 @@
+[
+  { "id": "duskloaf.trail_unlock.1", "text": "New thing in the loft. {n} days of turning up. Cause and effect.", "requires": ["not_soft_landing", "low_mood_ok", "n_plural"] },
+  { "id": "duskloaf.trail_unlock.2", "text": "New thing in the loft. You turned up. Cause and effect.", "requires": ["low_mood_ok", "n_singular"] },
+  { "id": "duskloaf.trail_unlock.3", "text": "{n} days of turning up, and the loft's got something new. Funny how that works.", "requires": ["not_soft_landing", "low_mood_ok", "n_plural"] },
+  { "id": "duskloaf.trail_unlock.4", "text": "You turned up. The loft noticed. There's a new thing.", "requires": ["low_mood_ok", "n_singular"] },
+  { "id": "duskloaf.trail_unlock.5", "text": "There's a new thing in the loft. Have a look when you like.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.trail_unlock.6", "text": "Something new up here. Turning up built it. I only carried it in.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.trail_unlock.7", "text": "The loft's gained a thing. No rush to see it.", "requires": ["low_mood_ok"] }
+]

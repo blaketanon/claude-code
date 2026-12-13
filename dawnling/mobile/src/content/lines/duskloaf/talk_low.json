@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.talk_low.1", "text": "That sounds rough. Anyone you'd actually want to tell?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.2", "text": "Mm. That's heavy. Put it down here for a bit.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.3", "text": "Rough one. I'm here. No fixing.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.4", "text": "I hear you. Idea, or just company? Either's fine.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.5", "text": "That's a lot. You don't have to be all right about it.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.6", "text": "Right. We can just sit. I'm good at that.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.7", "text": "Tired like that is real. Rest is allowed.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.8", "text": "Heard. Is there a decent human you could tell as well?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.9", "text": "That's hard. Thanks for saying it rather than carrying it.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.10", "text": "Mm. No pep talk coming. Just company.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.11", "text": "I'm listening. Take your time.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_low.12", "text": "Heavy things go better shared. Who's on your side today?", "requires": ["low_mood_ok"] }
+]

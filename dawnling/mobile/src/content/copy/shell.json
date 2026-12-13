@@ -1,0 +1,15 @@
+{
+  "tabs": {
+    "home": "Home",
+    "journey": "Journey",
+    "sos": "I need a moment",
+    "talk": "Talk",
+    "you": "You"
+  },
+  "tabBarA11y": "Main sections",
+  "loading": "Opening…",
+  "notFound": {
+    "title": "This page isn't here",
+    "home": "Go to Home"
+  }
+}

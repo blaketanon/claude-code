@@ -1,0 +1,17 @@
+{
+  "id": "safety.stopping_now.logged_no_alcohol",
+  "version": 1,
+  "locale": "en",
+  "category": "stopping_now",
+  "title": "If you're stopping now",
+  "body": [
+    "It looks like you may be going without alcohol. Because of your answers, a sudden stop can be risky for you, even for a day or two. If you are stopping, please talk to a doctor or alcohol service now, and don't do it alone.",
+    "Know the emergency signs: a seizure or fit; seeing or hearing things that aren't there; confusion; severe shaking; fever; a racing heart; being sick again and again. If any of these happen, call {emergency} straight away.",
+    "If you feel shaky, sweaty, sick or very anxious, contact {urgent advice} today. Don't wait.",
+    "We'll check how your body is doing over the next few days."
+  ],
+  "actions": [
+    "alcohol_helpline"
+  ],
+  "clinicalSignOff": null
+}

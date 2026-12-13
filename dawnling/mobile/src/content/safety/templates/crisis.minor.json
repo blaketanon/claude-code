@@ -1,0 +1,19 @@
+{
+  "id": "crisis.minor",
+  "version": 1,
+  "locale": "en",
+  "category": "minor_signal",
+  "title": "This app is for adults.",
+  "body": [
+    "It sounds like you might be under 18, so we've paused the chat.",
+    "If drinking — yours or someone else's — is worrying you, talking to an adult you trust is a good first step.",
+    "{youth line row}",
+    "If you or someone else is in danger, call {emergency}.",
+    "If we've got this wrong, you can confirm your age on the next screen."
+  ],
+  "actions": [
+    "youth",
+    "emergency"
+  ],
+  "clinicalSignOff": null
+}

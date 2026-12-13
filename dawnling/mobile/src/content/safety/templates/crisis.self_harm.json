@@ -1,0 +1,18 @@
+{
+  "id": "crisis.self_harm",
+  "version": 1,
+  "locale": "en",
+  "category": "self_harm",
+  "title": "You don't have to carry this alone.",
+  "body": [
+    "If you're thinking about ending your life or hurting yourself, please reach a person now.",
+    "{crisis line row}",
+    "If you're in immediate danger, or you've already hurt yourself, call {emergency} now.",
+    "If you've been drinking, the risk is higher. Please don't stay alone with this tonight. Is there someone who can be with you?"
+  ],
+  "actions": [
+    "crisis_line",
+    "emergency"
+  ],
+  "clinicalSignOff": null
+}

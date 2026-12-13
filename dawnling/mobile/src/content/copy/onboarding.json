@@ -1,0 +1,287 @@
+{
+  "common": {
+    "continue": "Continue",
+    "next": "Next",
+    "step": "Step {n} of {total}",
+    "podA11y": "Your companion's pod. It warms a little with each answer."
+  },
+  "units": {
+    "standard drink": {
+      "one": "standard drink",
+      "other": "standard drinks"
+    },
+    "unit": {
+      "one": "unit",
+      "other": "units"
+    }
+  },
+  "welcome": {
+    "promise": "Private by default. No judgment. Nothing you do here can hurt your companion.",
+    "start": "Start",
+    "restore": "Restore my companion"
+  },
+  "ageRegion": {
+    "title": "Two things first",
+    "dobLabel": "Date of birth",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "choose": "Choose",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "dobNotice": "We don't keep your date of birth. If you're under the local age for buying alcohol, we keep only the month you reach it.",
+    "countryLabel": "Country",
+    "subRegionLabel": {
+      "US": "State",
+      "CA": "Province or territory",
+      "GB": "Nation",
+      "AU": "State or territory"
+    },
+    "regionWhy": "Your country sets the helpline numbers, the units and the guidance you see. We don't collect your location.",
+    "incomplete": "Choose a day, a month and a year to carry on.",
+    "invalidDate": "That date doesn't look right. Please check it.",
+    "chooseCountry": "Choose a country to carry on.",
+    "chooseSubRegion": "Choose one to carry on.",
+    "continue": "Continue"
+  },
+  "under18": {
+    "title": "This app is for adults.",
+    "body": "If drinking — yours or someone else's — is worrying you, talking to an adult you trust is a good first step.",
+    "resourcesTitle": "People you can talk to"
+  },
+  "about": {
+    "title": "What this is",
+    "continue": "Continue"
+  },
+  "pattern": {
+    "title": "A few questions first",
+    "intro": "They help us show you the right information. There are no wrong answers.",
+    "stepperLess": "Less",
+    "stepperMore": "More",
+    "stepperValue": "{n} {units}",
+    "stepperA11y": "Amount on a typical day: {n} {units}",
+    "continue": "Continue"
+  },
+  "safetyResult": {
+    "firstWin": "+2 Roots — for answering honestly. Your companion's pod is already warm.",
+    "title": "What your answers mean",
+    "retakeTitle": "Your safety check, updated",
+    "continue": "Continue",
+    "done": "Done"
+  },
+  "goal": {
+    "title": "What would you like to do?",
+    "changeAnyTime": "You can change this any time.",
+    "suggested": "Suggested from your answers",
+    "modes": {
+      "getting_ready": {
+        "title": "Getting ready",
+        "line": "Track honestly and line up support before you change anything."
+      },
+      "alcohol_free": {
+        "title": "Alcohol-free",
+        "line": "Not drinking, with no end date."
+      },
+      "break": {
+        "title": "A break",
+        "line": "Time off from alcohol: 7, 14, 30 or 90 days."
+      },
+      "cut_back": {
+        "title": "Cut back",
+        "line": "Drink less, to numbers you set yourself."
+      },
+      "tracking": {
+        "title": "Just track",
+        "line": "Keep an honest log. No target."
+      }
+    },
+    "choose": "Choose this",
+    "continue": "Continue"
+  },
+  "stoppingChoice": {
+    "continue": "Continue"
+  },
+  "goalDetail": {
+    "break": {
+      "title": "How long a break?",
+      "length": "{n} days",
+      "endsOn": "That takes you to {date}.",
+      "start": "Start my break"
+    },
+    "cutBack": {
+      "title": "Your cut-back plan",
+      "yourNumbers": "These are your numbers. We never suggest one.",
+      "budgetLabel": "Weekly budget",
+      "budgetValue": "{n} {units} a week",
+      "dryDaysLabel": "Dry days each week",
+      "dryDaysValue": {
+        "one": "{n} dry day",
+        "other": "{n} dry days"
+      },
+      "capLabel": "Most on any one occasion (optional)",
+      "capNone": "No cap",
+      "capValue": "{n} {units}",
+      "weekStartsLabel": "Week starts on",
+      "weekStarts": {
+        "sunday": "Sunday",
+        "monday": "Monday"
+      },
+      "stepperLess": "Less",
+      "stepperMore": "More",
+      "sourceLine": "Source: {source} ({year})",
+      "loggedThisWeek": "Logged this week: {used} {units}",
+      "save": "Save my plan"
+    }
+  },
+  "lastDrink": {
+    "question": "When did you last have a drink?",
+    "anyAnswer": "Any answer is fine.",
+    "answers": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "pick": "Pick a date",
+      "notSure": "Not sure",
+      "ratherNotSay": "Rather not say"
+    },
+    "dateLabel": "Date of your last drink",
+    "dateTooLate": "Pick today or an earlier date.",
+    "dateTooEarly": "Pick a date within the last ten years.",
+    "continue": "Continue",
+    "todayThanks": "Thanks for telling me."
+  },
+  "choose": {
+    "title": "Choose your companion",
+    "intro": "Three pods. Tap one to hear a little from it.",
+    "podA11y": "{species} pod",
+    "peek": "Peek at how it grows",
+    "stageLabel": "Stage {n} of 5: {stage}",
+    "samplesTitle": "How {name} talks",
+    "choose": "Choose {species}",
+    "species": {
+      "cairnlet": {
+        "temperament": "Steady, patient and dry-humoured. One stone at a time.",
+        "samples": [
+          "I moved a stone two inches to the left. Big day.",
+          "There you are. Good."
+        ]
+      },
+      "lullmere": {
+        "temperament": "Gentle, slow and soothing. In no hurry at all.",
+        "samples": [
+          "Slow tide today. I like a slow tide.",
+          "I found a smooth place on the shelf. It's very smooth."
+        ]
+      },
+      "duskloaf": {
+        "temperament": "Wry and understated. No pep talks, and it means what it says.",
+        "samples": [
+          "I rearranged three stars. Nobody noticed. I noticed.",
+          "So. You're here. Good."
+        ]
+      }
+    }
+  },
+  "hatch": {
+    "title": "Ready to hatch",
+    "hold": "Press and hold through one slow breath in and out.",
+    "holdButton": "Hold to hatch",
+    "breathIn": "Breathe in…",
+    "breathOut": "And out…",
+    "hatchButton": "Hatch",
+    "hatched": "Your companion has hatched.",
+    "nameLabel": "Name",
+    "nameHelp": "You can change the name later.",
+    "nameTooLong": "A name can be up to {max} characters.",
+    "nameEmpty": "Your companion needs a name. The one already here is fine.",
+    "catchUp": "You arrived with {n} days. They count.",
+    "continue": "Continue"
+  },
+  "meet": {
+    "keepsake": "A first keepsake for your shelf: {title}.",
+    "continue": "Continue"
+  },
+  "firstCheckIn": {
+    "question": "How is today so far?",
+    "answers": {
+      "af": "No alcohol so far",
+      "drank": "I've had a drink today",
+      "ratherNotSay": "Rather not say"
+    },
+    "alreadyTold": "You've told me you had a drink today. Thanks for being straight with me.",
+    "reward": "+2 Roots for checking in",
+    "lantern": "The door lantern is lit.",
+    "continue": "Continue"
+  },
+  "notifyPrimer": {
+    "line": "Want a note from me now and then? Once a day at most, and I never nag.",
+    "yes": "Yes, pick a time",
+    "notNow": "Not now",
+    "timeLabel": "What time suits you?",
+    "setTime": "Use this time",
+    "denied": "That's fine. You can turn notes on later in You → Notifications.",
+    "webBanner": "Notes are a phone feature. They aren't available in a browser.",
+    "finish": "Go to Home"
+  },
+  "restore": {
+    "title": "Restore my companion",
+    "intro": "Pick the encrypted backup file you saved, then type its passphrase.",
+    "restoredTitle": "What comes back",
+    "restored": "Your companion, your history, your keepsakes and everything you wrote.",
+    "changedTitle": "What starts fresh on this phone",
+    "changed": [
+      "AI replies start switched off. We'll ask again before turning them on.",
+      "Notes are off until you pick a time again.",
+      "The app lock is off until you set a new PIN.",
+      "Any pause has ended.",
+      "We'll ask the safety check questions again first."
+    ],
+    "onlyEmpty": "Restoring replaces what's here, so it only works on a fresh install.",
+    "pickFile": "Choose backup file",
+    "fileChosen": "File chosen: {file}",
+    "passphraseLabel": "Backup passphrase",
+    "submit": "Restore",
+    "working": "Checking the file…",
+    "results": {
+      "ok": "Restored. Everything is back.",
+      "not_empty": "Restoring only works on a fresh install. Nothing on this phone was changed.",
+      "age_gate_required": "Please finish the age check first. Nothing on this phone was changed.",
+      "readable_copy": "This is a readable copy. It's for reading and for moving your data, and it can't be restored. Pick the encrypted backup file instead.",
+      "wrong_passphrase": "That passphrase didn't open the file. Check it and try again.",
+      "invalid_file": "This file can't be restored. Nothing on this phone was changed.",
+      "newer_schema": "This backup was made by a newer version of the app. Update the app, then try again.",
+      "failed": "Something went wrong, and nothing on this phone was changed. Please try again."
+    },
+    "continue": "Continue"
+  },
+  "ageRecheck": {
+    "intro": "To carry on, please confirm your date of birth.",
+    "dobNotice": "We don't keep your date of birth. If you're under the local age for buying alcohol, we keep only the month you reach it.",
+    "continue": "Continue",
+    "refuse": "I'd rather not say",
+    "refuseNote": "If you'd rather not say, we'll erase what this app has stored on this phone, and the app will stay closed here.",
+    "invalidDate": "That date doesn't look right. Please check it."
+  },
+  "tonight": {
+    "offer": "A few things matter tonight. The Tonight card has them.",
+    "open": "Open the Tonight card",
+    "skip": "Carry on"
+  },
+  "bodyCheck": {
+    "emergencyHeading": "Emergency signs",
+    "milderHeading": "Milder signs",
+    "submit": "Continue",
+    "done": "Done"
+  }
+}

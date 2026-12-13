@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.talk_rationalisation.1", "text": "I hear it. You also told me this: {reason}. Ten minutes first? Then it's your call.", "requires": ["reason", "low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.2", "text": "That thought again. Your decision. I'm here either way.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.3", "text": "Mm. The pull's strong. I'm not going to argue. Sit ten minutes first?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.4", "text": "Heard. For the record, this is in my files: {reason}. Do with it what you like.", "requires": ["reason", "low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.5", "text": "That thought makes a decent case. It always does. Wait it out with me a bit?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.6", "text": "Your call. Always was. Anyone you'd want to ring before you make it?", "requires": ["low_mood_ok"], "intent": "offer_reach_out" },
+  { "id": "duskloaf.talk_rationalisation.7", "text": "I hear you. No lecture. I don't do lectures.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.8", "text": "I'm only the filing system here. But this is filed: {reason}.", "requires": ["reason", "low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.9", "text": "Right. Nothing has to be decided this second. Breathe first?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.10", "text": "The pull's real. I'm here while it's loud.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.11", "text": "Whatever you pick, I'm still here after. That part doesn't change.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_rationalisation.12", "text": "Mm. I know that one. Come sit first. Then decide.", "requires": ["low_mood_ok"] }
+]

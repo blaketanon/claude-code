@@ -1,0 +1,17 @@
+{
+  "id": "safety.before_you_stop",
+  "version": 1,
+  "locale": "en",
+  "category": "before_you_stop",
+  "title": "Before you stop",
+  "body": [
+    "If you drink heavily most days, your body can become used to alcohol. Stopping suddenly can then cause withdrawal, which can be dangerous and occasionally life-threatening. Signs can start within hours of the last drink and are usually strongest in the first few days.",
+    "Milder signs: shaking, sweating, feeling sick, anxiety, trouble sleeping. Get medical advice today if you have these.",
+    "Emergency signs: a seizure or fit · seeing or hearing things that aren't there · confusion · severe shaking · fever · a racing heart · being sick again and again. Call {emergency} straight away.",
+    "A doctor or alcohol service can help you stop safely. This app can't tell you whether it's safe for you to stop at home, and it doesn't give step-down plans."
+  ],
+  "actions": [
+    "alcohol_helpline"
+  ],
+  "clinicalSignOff": null
+}

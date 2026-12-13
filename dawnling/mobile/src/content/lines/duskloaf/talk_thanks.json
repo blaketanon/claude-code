@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.talk_thanks.1", "text": "Don't mention it.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.2", "text": "You're welcome. I was only sitting here.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.3", "text": "Mm. Any time.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.4", "text": "Noted. You're welcome.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.5", "text": "You did the work. I supervised." },
+  { "id": "duskloaf.talk_thanks.6", "text": "It's what the loft's for.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.7", "text": "Glad to. Quietly glad.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.8", "text": "You're welcome. Go easy.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.9", "text": "No thanks needed. Accepted anyway.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.10", "text": "That's decent of you to say.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.11", "text": "Welcome. Come by when you like.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_thanks.12", "text": "Thanks received. Filed under 'nice'.", "requires": ["low_mood_ok"] }
+]

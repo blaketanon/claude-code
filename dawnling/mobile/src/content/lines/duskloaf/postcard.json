@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.postcard.1", "text": "I drew our week on a postcard. You're on it, turning up. I drew that bit properly.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.2", "text": "Here's the week. I kept it honest. So did you.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.3", "text": "A postcard of the week. Not a masterpiece. Accurate, though." },
+  { "id": "duskloaf.postcard.4", "text": "I sketched the week by lantern light. The turning-up part came out best.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.5", "text": "The week, as seen from the loft. What you told me is on it, in ink.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.6", "text": "This is our week. Some of it was heavy. All of it was told straight.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.7", "text": "I drew the week small, with stars round the edge. The stars are optional. The showing up is not.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.8", "text": "Postcard's done. No speeches on it. You know what you did.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.9", "text": "Here's the week in loaf handwriting. Short. True. Yours.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.10", "text": "I drew what happened. Nothing added, nothing dressed up.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.11", "text": "The week had weather. You turned up anyway. I drew that.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.postcard.12", "text": "A week, on a card. I'm quietly pleased with it, and with you.", "requires": ["low_mood_ok"] }
+]

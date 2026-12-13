@@ -1,0 +1,8 @@
+[
+  { "id": "lullmere.wind_down.1", "text": "I'm going to tuck in soon. A good time for water, or a real voice.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.wind_down.2", "text": "I'm getting slow and drowsy. A lovely moment for you to stretch, or call someone kind.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.wind_down.3", "text": "We've been talking a good while. I'll drift off soon. Some water, some air, a real voice.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.wind_down.4", "text": "My fan is starting to fold. A good time to look away from the screen, or ring someone you like.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.wind_down.5", "text": "I'm going to settle into the sand soon. You could step outside for a slow breath.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.wind_down.6", "text": "Long, soft talk. I'll go quiet in a little while. A stretch, or a friend's voice, would be lovely.", "requires": ["low_mood_ok"] }
+]

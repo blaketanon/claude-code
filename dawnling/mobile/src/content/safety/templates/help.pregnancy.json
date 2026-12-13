@@ -1,0 +1,18 @@
+{
+  "id": "help.pregnancy",
+  "version": 1,
+  "locale": "en",
+  "category": "pregnancy",
+  "title": "Pregnancy and alcohol",
+  "body": [
+    "If you're pregnant or trying to conceive, the guidance is not to drink at all.",
+    "If you drink most days, or you get shaky, sweaty, sick or very anxious when you go without, please don't stop suddenly on your own. Contact your doctor, midwife or maternity unit today. They can help you stop safely.",
+    "If you drank before you knew you were pregnant, tell your midwife or doctor. They are there to help, not to judge.",
+    "This app doesn't show drinking targets to anyone who is pregnant or trying to conceive.",
+    "For any emergency sign, call {emergency}."
+  ],
+  "actions": [
+    "urgent_advice"
+  ],
+  "clinicalSignOff": null
+}

@@ -1,0 +1,31 @@
+{
+  "status": "UNVERIFIED draft: written from memory of each country's published definition, not read from source. To be reviewed with the triage config.",
+  "units": {
+    "US": {
+      "label": "standard drink",
+      "gramsPerUnit": 14,
+      "description": "One US standard drink is about a 12 oz regular beer, a 5 oz glass of wine or a 1.5 oz shot of spirits."
+    },
+    "GB": {
+      "label": "unit",
+      "gramsPerUnit": 8,
+      "description": "One UK unit is about half a pint of regular-strength beer or a single small measure of spirits."
+    },
+    "CA": {
+      "label": "standard drink",
+      "gramsPerUnit": 13.45,
+      "description": "One Canadian standard drink is about a 341 ml bottle of regular beer, a 142 ml glass of wine or a 43 ml shot of spirits."
+    },
+    "AU": {
+      "label": "standard drink",
+      "gramsPerUnit": 10,
+      "description": "One Australian standard drink is about a 285 ml glass of full-strength beer, 100 ml of wine or a 30 ml nip of spirits."
+    },
+    "ZZ": {
+      "label": "standard drink",
+      "gramsPerUnit": 10,
+      "description": "One standard drink here means 10 g of pure alcohol: about 100 ml of wine or a small glass of regular beer."
+    }
+  },
+  "clinicalSignOff": null
+}

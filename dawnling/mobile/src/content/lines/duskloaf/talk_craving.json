@@ -1,0 +1,14 @@
+[
+  { "id": "duskloaf.talk_craving.1", "text": "Mm. That thing. Want the tools, or just company?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.2", "text": "It's loud. It shows up, it moves on. I'm here meanwhile.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.3", "text": "Right. Come sit. The tools are right there if you want them.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.4", "text": "A strong one. Nothing to decide yet. Shall we open the tools?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.5", "text": "I hear it. Breathe first. Tool second, if you like.", "requires": ["low_mood_ok"], "intent": "offer_breathing" },
+  { "id": "duskloaf.talk_craving.6", "text": "That wanting's real. It also passes. We out-wait it.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.7", "text": "Okay. One thing at a time. Tool, or company?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.8", "text": "I've got patience and a toolbox. Pick either.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.9", "text": "Loud. Noted. Want to do the wave thing together?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.10", "text": "You said it out loud. Good move. Tools next?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_craving.11", "text": "Anyone you'd actually want to call, or shall we handle it here?", "requires": ["low_mood_ok"], "intent": "offer_reach_out" },
+  { "id": "duskloaf.talk_craving.12", "text": "I'm here. No speeches. Want something to hold on to?", "requires": ["low_mood_ok"] }
+]

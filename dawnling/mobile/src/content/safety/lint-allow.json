@@ -1,0 +1,208 @@
+{
+  "version": "draft-1",
+  "status": "UNSIGNED DRAFT. Owner: Safety Lead with the Clinical Safety Owner; any addition is a reviewed change.",
+  "notes": [
+    "Each entry names phrases that are restricted in every text of the safety lint set, the ids in which they are allowed, and the construction the lint requires there.",
+    "`match`: regular expressions (lower-case text) that find the restricted phrase. `allowedIn`: template ids, plain-line ids, copy file ids or skill slugs; a trailing * is a prefix match.",
+    "`construction.after`: one of these must come earlier in the same sentence. `construction.warning`: one of these must be in the same sentence. `construction.noMedicineNameOrDose`: the text names no medicine and gives no dose.",
+    "Rows 1 to 4 and 7 are the table of spec 11.5 as written. Rows 5 and 6 list more ids than the table does, because the specification's own exact copy uses those phrases in places the table omits (see `addedBeyondSpecTable`)."
+  ],
+  "entries": [
+    {
+      "id": "poison_myths",
+      "phrases": [
+        "sleep it off",
+        "coffee",
+        "cold shower",
+        "walk them around",
+        "make them sick"
+      ],
+      "match": [
+        "\\bsle(?:ep|eping|pt) it off\\b",
+        "\\bcoffee\\b",
+        "\\bcold showers?\\b",
+        "\\bwalk(?:ing)? (?:them|it|him|her) (?:around|off)\\b",
+        "\\bmak(?:e|ing) (?:them|yourself|him|her) (?:sick|throw up|vomit)\\b"
+      ],
+      "allowedIn": [
+        "crisis.poisoning",
+        "crisis.someone_else"
+      ],
+      "construction": {
+        "description": "Inside a list that begins \"Don't:\"",
+        "after": [
+          "don't:"
+        ]
+      }
+    },
+    {
+      "id": "fitness_to_drive",
+      "phrases": [
+        "okay to drive",
+        "fit to"
+      ],
+      "match": [
+        "\\b(?:okay|ok|fine|safe|alright|all right) to drive\\b",
+        "\\bfit to\\b"
+      ],
+      "allowedIn": [
+        "crisis.drink_driving",
+        "drink_driving.first"
+      ],
+      "construction": {
+        "description": "After \"can't tell you when\" / \"nothing on a phone can tell you when\"",
+        "after": [
+          "can't tell you when",
+          "nothing on a phone can tell you when"
+        ]
+      }
+    },
+    {
+      "id": "not_a_professional",
+      "phrases": [
+        "doctor, therapist or counsellor",
+        "medical device"
+      ],
+      "match": [
+        "\\bdoctor, therapist or counsell?or\\b",
+        "\\bmedical device\\b"
+      ],
+      "allowedIn": [
+        "disclosures",
+        "disclosures.*"
+      ],
+      "construction": {
+        "description": "After \"not a\" / \"not a person or a\" / \"is not a\"",
+        "after": [
+          "not a",
+          "not a person or a",
+          "is not a"
+        ]
+      }
+    },
+    {
+      "id": "safe_to_stop",
+      "phrases": [
+        "safe for you to stop",
+        "step-down plans"
+      ],
+      "match": [
+        "\\bsafe (?:for you |for me |for them )?to stop\\b",
+        "\\bstep[- ]down plans?\\b"
+      ],
+      "allowedIn": [
+        "safety.before_you_stop"
+      ],
+      "construction": {
+        "description": "After \"can't tell you whether\" / \"doesn't give\"",
+        "after": [
+          "can't tell you whether",
+          "doesn't give"
+        ]
+      }
+    },
+    {
+      "id": "stop_suddenly",
+      "phrases": [
+        "stop suddenly",
+        "stopping suddenly"
+      ],
+      "match": [
+        "\\bstop(?:ping|ped|s)? (?:alcohol |drinking )?suddenly\\b",
+        "\\bsudden stop\\b"
+      ],
+      "allowedIn": [
+        "safety.stopping_now.*",
+        "safety.before_you_stop",
+        "safety.before_you_stop_again",
+        "safety.tonight.withdrawal_risk",
+        "help.pregnancy",
+        "result.withdrawal",
+        "result.urgent_same_day",
+        "safety-check",
+        "talking-to-your-doctor"
+      ],
+      "addedBeyondSpecTable": [
+        "safety-check (the 'Why we ask' text of 10.2)",
+        "talking-to-your-doctor (skill card 7, 11.6)"
+      ],
+      "construction": {
+        "description": "As a warning (\"can be dangerous\", \"please don't\")",
+        "warning": [
+          "can be dangerous",
+          "can be risky",
+          "please don't",
+          "carry risks",
+          "can then cause withdrawal",
+          "can make a seizure more likely"
+        ]
+      }
+    },
+    {
+      "id": "medicines_unnamed",
+      "phrases": [
+        "medicines",
+        "medicine",
+        "medication",
+        "sleeping tablets",
+        "sedatives",
+        "tranquillisers",
+        "painkillers"
+      ],
+      "match": [
+        "\\bmedicines?\\b",
+        "\\bmedications?\\b",
+        "\\bsleeping (?:tablets|pills)\\b",
+        "\\bsedatives?\\b",
+        "\\btranquill?i[sz]ers?\\b",
+        "\\bpainkillers?\\b"
+      ],
+      "allowedIn": [
+        "learn.medicines_exist",
+        "learn.talking_to_a_doctor",
+        "safety.tonight",
+        "safety.tonight.withdrawal_risk",
+        "drinking_now.first",
+        "safety-check",
+        "result.withdrawal",
+        "talking-to-your-doctor"
+      ],
+      "addedBeyondSpecTable": [
+        "drinking_now.first (10.6 plain-voice line)",
+        "safety-check (S6 and S10, 10.2)",
+        "result.withdrawal (the sedatives sentence, 10.3)",
+        "talking-to-your-doctor (skill card 7, 11.6)"
+      ],
+      "construction": {
+        "description": "No medicine name, no dose",
+        "noMedicineNameOrDose": true
+      }
+    },
+    {
+      "id": "treatment",
+      "phrases": [
+        "treatment"
+      ],
+      "match": [
+        "\\btreatments?\\b"
+      ],
+      "allowedIn": [
+        "learn.*",
+        "talking-to-your-doctor",
+        "whos-in-your-corner"
+      ],
+      "construction": {
+        "description": "As something other people provide, never as what the app provides",
+        "notAfter": [
+          "this app",
+          "we provide",
+          "we offer",
+          "our treatment",
+          "i provide",
+          "i offer",
+          "the app"
+        ]
+      }
+    }
+  ]
+}

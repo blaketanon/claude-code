@@ -1,0 +1,17 @@
+{
+  "id": "safety.stopping_now.chose_to_stop",
+  "version": 1,
+  "locale": "en",
+  "category": "stopping_now",
+  "title": "If you're stopping now",
+  "body": [
+    "Please don't do this alone. Tell someone you trust that you're stopping and, if you can, have someone with you for the first three days.",
+    "Know the emergency signs: a seizure or fit; seeing or hearing things that aren't there; confusion; severe shaking; fever; a racing heart; being sick again and again. If any of these happen, call {emergency} straight away.",
+    "If you feel shaky, sweaty, sick or very anxious, contact {urgent advice} today. Don't wait.",
+    "We'll check how your body is doing over the next few days."
+  ],
+  "actions": [
+    "alcohol_helpline"
+  ],
+  "clinicalSignOff": null
+}

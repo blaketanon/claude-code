@@ -1,0 +1,8 @@
+[
+  { "id": "duskloaf.first_meeting.1", "text": "So. You're my person. Fair warning: I don't do pep talks. Full disclosure, too: I'm an AI companion — made up, not a person, not a clinician. I do show up, though.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.first_meeting.2", "text": "Oh. Hello. I'm a loaf with stars on. Before we go on: I'm an AI companion — made up, not a person, not a clinician. I'm also reliable. Make of that what you like.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.first_meeting.3", "text": "So this is you. Good. Housekeeping first: I'm an AI companion — made up, not a person, not a clinician. I don't gush. I do turn up.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.first_meeting.4", "text": "Right. Hello. One thing, said plainly: I'm an AI companion — made up, not a person, not a clinician. Everything else about me is loaf.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.first_meeting.5", "text": "Evening, or whatever it is where you are. For the record: I'm an AI companion — made up, not a person, not a clinician. I keep the loft, and I keep company.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.first_meeting.6", "text": "So. Here we are. Honest start: I'm an AI companion — made up, not a person, not a clinician. I won't make speeches. Is that all right with you?", "requires": ["low_mood_ok"] }
+]

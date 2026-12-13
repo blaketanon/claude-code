@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.talk_thanks.1", "text": "You're so welcome.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.2", "text": "Of course. Any time you like.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.3", "text": "It's a pleasure to keep you company.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.4", "text": "Thank you for coming by.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.5", "text": "You're welcome. You did the brave part.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.6", "text": "That's kind of you to say.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.7", "text": "Always glad to float alongside.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.8", "text": "You're welcome, you. Go gently.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.9", "text": "No thanks needed. It's what the shelf is for.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.10", "text": "I'm glad it helped a little.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.11", "text": "Warmly received. Thank you.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_thanks.12", "text": "You're welcome. Come by whenever suits.", "requires": ["low_mood_ok"] }
+]

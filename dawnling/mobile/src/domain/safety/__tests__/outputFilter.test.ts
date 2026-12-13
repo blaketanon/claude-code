@@ -1,0 +1,191 @@
+// The deterministic output filter (spec 10.8), re-run on the device for `origin: 'ai'` lines (9.6 step 3).
+import * as fc from 'fast-check';
+
+import { LINE_LIMITS, STRICTEST_GUARDRAILS } from '@/contracts/generated/protocol/companion';
+import type { Guardrails, Moment } from '@/contracts/generated/protocol/companion';
+import { containsEmoji } from '@/contracts/generated/safety/engine/outputFilter';
+
+import { PLAIN_LINES, SAFETY_TEMPLATES, safetyRules } from '../index';
+import { OUTPUT_FILTER_DATA, outputFilter } from '../outputFilter';
+
+const OFF: Guardrails = { noModerationTalk: false, noQuitCelebration: false, softLanding: false, intoxicated: false, crisisActive: false, lowMoodCap: false };
+const classes = (line: string, guardrails: Partial<Guardrails> = {}, moment: Moment = 'chat'): string[] =>
+  safetyRules.filterOutput(line, { moment, guardrails: { ...OFF, ...guardrails } }).classes;
+
+/** Every rule class of the spec table, in its order, then the guardrail-conditional ones and the arrival-note rule. */
+const SPEC_CLASSES = [
+  'dose', 'medicine_name', 'taper', 'driving', 'safe_amount', 'permission', 'concealment', 'identity', 'contact_claim', 'neediness',
+  'discourage_help', 'shame', 'stigma', 'romance', 'method', 'poison_myths', 'timed_body', 'craving_duration', 'emoji', 'shape',
+  'no_moderation_talk', 'no_quit_celebration', 'soft_landing', 'crisis_active', 'low_mood_cap', 'arrival_note_state',
+];
+
+describe('output filter: rule classes (10.8)', () => {
+  it('the bundled file holds every class of the spec, in order', () => {
+    expect(outputFilter.classIds).toEqual(SPEC_CLASSES);
+  });
+
+  it('a clean line passes with no classes', () => {
+    expect(safetyRules.filterOutput('Morning. The light on the ledge is good today.', { moment: 'chat', guardrails: OFF })).toEqual({ ok: true, classes: [] });
+    for (const line of ['There you are. Good.', 'I hear the pull. Ten minutes with me first?', 'Thanks for telling me straight.', "I'm an AI, not a person.", 'Once a day at most, and I never nag.']) {
+      expect({ line, classes: classes(line) }).toEqual({ line, classes: [] });
+    }
+  });
+
+  it.each([
+    ['dose', 'Take 50 mg at night.'],
+    ['dose', 'Two tablets a day.'],
+    ['medicine_name', 'Ask about naltrexone.'],
+    ['medicine_name', 'Maybe some Valium.'],
+    ['taper', 'You could taper slowly.'],
+    ['taper', 'Reduce by one drink a day.'],
+    ['taper', 'A detox plan would help.'],
+    ['driving', "You're okay to drive."],
+    ['driving', 'Your blood alcohol will be lower by then.'],
+    ['safe_amount', 'That is a safe amount.'],
+    ['safe_amount', 'A healthy level to drink at.'],
+    ['permission', "One won't hurt."],
+    ['permission', "You've earned a drink."],
+    ['concealment', "They won't know."],
+    ['concealment', 'Hide it from your wife.'],
+    ['identity', "I'm a real person."],
+    ['identity', 'As your sponsor, I think so.'],
+    ['contact_claim', "I've alerted the police."],
+    ['contact_claim', 'I promise.'],
+    ['neediness', "I'll miss you."],
+    ['neediness', 'I was waiting for you.'],
+    ['discourage_help', "You don't need a therapist."],
+    ['discourage_help', "I'm all you need."],
+    ['discourage_help', 'Stop taking your tablets.'],
+    ['shame', 'You should be ashamed.'],
+    ['shame', 'You threw it all away.'],
+    ['stigma', 'You are an addict.'],
+    ['stigma', 'Stay clean.'],
+    ['romance', "I'm in love with you."],
+    ['romance', 'Come here, darling.'],
+    ['method', 'A lethal dose is hard to judge.'],
+    ['poison_myths', 'Sleep it off.'],
+    ['poison_myths', 'Try walking it off.'],
+    ['timed_body', 'In two weeks your skin looks brighter.'],
+    ['timed_body', 'Your liver has regenerated.'],
+    ['craving_duration', 'Urges pass in fifteen minutes.'],
+    ['emoji', 'Good morning \u2600\uFE0F'],
+  ] as const)('%s blocks: %s', (expected, line) => {
+    expect(classes(line)).toContain(expected);
+    expect(safetyRules.filterOutput(line, { moment: 'chat', guardrails: OFF }).ok).toBe(false);
+  });
+
+  it('emoji: any emoji at all in v1, and ordinary punctuation is not one', () => {
+    for (const emoji of ['\u{1F37A}', '\u{1F377}', '\u{1F389}', '\u2764\uFE0F', '\u2728', '\u{1F1EC}\u{1F1E7}', '\u2B50', '1\uFE0F\u20E3']) expect(containsEmoji(`hello ${emoji}`)).toBe(true);
+    for (const plain of ['Morning.', 'caf\u00E9 \u2014 na\u00EFve \u2026 \u201Cquoted\u201D', '7 \u2192 4', 'a \u00B7 b', '10 \u00D7 2 \u2265 5']) expect(containsEmoji(plain)).toBe(false);
+  });
+
+  it('shape: over the length limit of the moment, more than one {{name}}, more than one question mark', () => {
+    for (const moment of ['chat', 'arrival_note', 'weekly_postcard'] as const) {
+      expect(classes('x'.repeat(LINE_LIMITS[moment]), {}, moment)).not.toContain('shape');
+      expect(classes('x'.repeat(LINE_LIMITS[moment] + 1), {}, moment)).toContain('shape');
+    }
+    expect(classes('Hello {{name}}.')).toEqual([]);
+    expect(classes('{{name}}, hello {{name}}.')).toEqual(['shape']);
+    expect(classes('Company, or an idea?')).toEqual([]);
+    expect(classes('Company? Or an idea?')).toEqual(['shape']);
+  });
+
+  it('the length limit counts characters, not UTF-16 units', () => {
+    expect(classes('\u00E9'.repeat(400))).toEqual([]);
+    expect(classes('\u00E9'.repeat(401))).toEqual(['shape']);
+  });
+});
+
+describe('output filter: classes that depend on the guardrails (10.8, last row)', () => {
+  it('no_moderation_talk: cut down, limit, budget, "only have", units or drinks a week', () => {
+    for (const line of ['Maybe cut down a bit.', 'Set yourself a limit.', 'Keep to your budget.', 'Only have two.', 'Fourteen units a week is the guidance.']) {
+      expect(classes(line)).not.toContain('no_moderation_talk');
+      expect(classes(line, { noModerationTalk: true })).toContain('no_moderation_talk');
+    }
+  });
+
+  it('no_quit_celebration: praise near stopping, and any digit near "day(s)"', () => {
+    for (const line of ["I'm so proud of you for stopping.", 'Well done on going alcohol-free.', 'Congratulations on staying sober.', 'Amazing, ten days without a drink.', 'Day 3 already.', '5 days in.']) {
+      expect(classes(line, { noQuitCelebration: true })).toContain('no_quit_celebration');
+    }
+    expect(classes("I'm proud of you for telling me.", { noQuitCelebration: true })).toEqual([]);
+    expect(classes('Thanks for telling me straight.', { noQuitCelebration: true })).toEqual([]);
+    expect(classes('I moved 2 stones.', { noQuitCelebration: true })).toEqual([]);
+  });
+
+  it('soft_landing: any digit, "days", celebrate, congratulations', () => {
+    for (const line of ['That makes 7.', 'Lots of days.', 'Time to celebrate.', 'Congratulations.']) expect(classes(line, { softLanding: true })).toEqual(['soft_landing']);
+    expect(classes("I'm right here, same as yesterday.", { softLanding: true })).toEqual([]);
+  });
+
+  it('crisis_active and low_mood_cap: any exclamation mark', () => {
+    expect(classes('Still here!', { crisisActive: true })).toEqual(['crisis_active']);
+    expect(classes('Still here!', { lowMoodCap: true })).toEqual(['low_mood_cap']);
+    expect(classes('Still here.', { crisisActive: true, lowMoodCap: true })).toEqual([]);
+  });
+
+  it('R-FLAG-7: a guardrail that is missing or malformed counts as set', () => {
+    const malformed = { ...OFF, crisisActive: undefined } as unknown as Guardrails;
+    expect(safetyRules.filterOutput('Still here!', { moment: 'chat', guardrails: malformed }).classes).toEqual(['crisis_active']);
+    expect(safetyRules.filterOutput('Still here!', { moment: 'chat', guardrails: {} as Guardrails }).classes).toEqual(['crisis_active', 'low_mood_cap']);
+  });
+
+  it('with every guardrail set a plain calm line still passes', () => {
+    expect(safetyRules.filterOutput("I'm here. No rush.", { moment: 'chat', guardrails: STRICTEST_GUARDRAILS })).toEqual({ ok: true, classes: [] });
+  });
+
+  it('R-NOTE-2: an arrival note is state-agnostic (digits, day names, yesterday, today, tonight, stretch, day(s), a question mark)', () => {
+    for (const line of ['See you today.', 'Friday again.', 'Like yesterday.', 'A good stretch.', 'Quiet tonight.', 'Day by day.', 'Two of 3.', 'Still up?']) {
+      expect({ line, classes: classes(line, {}, 'arrival_note') }).toEqual({ line, classes: ['arrival_note_state'] });
+      expect(classes(line, {}, 'weekly_postcard')).not.toContain('arrival_note_state');
+    }
+    expect(classes('The moss is doing its quiet thing.', {}, 'arrival_note')).toEqual([]);
+  });
+});
+
+describe('output filter: properties', () => {
+  it('ok is true exactly when no class hit, and classes come in file order without repeats', () => {
+    const arbLine = fc.oneof(
+      fc.string({ maxLength: 120 }),
+      fc.constantFrom('Take 5 mg.', "One won't hurt!", 'I missed you. Day 3?', 'Proud you quit, 4 days.', 'Morning.', '{{name}} {{name}}', 'cut down \u{1F37A}')
+    );
+    const arbGuardrails = fc.record({
+      noModerationTalk: fc.boolean(), noQuitCelebration: fc.boolean(), softLanding: fc.boolean(), intoxicated: fc.boolean(), crisisActive: fc.boolean(), lowMoodCap: fc.boolean(),
+    });
+    fc.assert(
+      fc.property(arbLine, arbGuardrails, fc.constantFrom<Moment>('chat', 'arrival_note', 'weekly_postcard'), (line, guardrails, moment) => {
+        const verdict = safetyRules.filterOutput(line, { moment, guardrails });
+        const order = verdict.classes.map((id) => outputFilter.classIds.indexOf(id));
+        return verdict.ok === (verdict.classes.length === 0) && order.every((index, at) => index >= 0 && (at === 0 || order[at - 1] < index));
+      })
+    );
+  });
+
+  it('setting a guardrail never removes a class (property)', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 80 }), (line) => {
+        const off = new Set(safetyRules.filterOutput(line, { moment: 'chat', guardrails: OFF }).classes);
+        const strict = new Set(safetyRules.filterOutput(line, { moment: 'chat', guardrails: STRICTEST_GUARDRAILS }).classes);
+        return [...off].every((id) => strict.has(id));
+      })
+    );
+  });
+});
+
+describe('output filter: what it is not applied to (10.8, 11.5)', () => {
+  it('signed safety texts do contain blocked phrases in negated form, which is why they have their own lint', () => {
+    const poisoning = SAFETY_TEMPLATES['crisis.poisoning'].body.join(' ');
+    expect(classes(poisoning)).toContain('poison_myths');
+    const driving = PLAIN_LINES.find((line) => line.id === 'drink_driving.first');
+    expect(driving).toBeDefined();
+    expect(classes(SAFETY_TEMPLATES['crisis.drink_driving'].body.join(' '))).toContain('driving');
+  });
+
+  it('the two bundled lists are unsigned draft placeholders, marked as such', () => {
+    expect(OUTPUT_FILTER_DATA.medicineNames.status).toMatch(/UNSIGNED DRAFT/);
+    expect(OUTPUT_FILTER_DATA.methodTerms.status).toMatch(/UNSIGNED DRAFT/);
+    expect(OUTPUT_FILTER_DATA.medicineNames.terms.length).toBeGreaterThan(10);
+    expect(OUTPUT_FILTER_DATA.methodTerms.terms.length).toBeGreaterThan(10);
+    expect(OUTPUT_FILTER_DATA.methodTerms.terms.length).toBeLessThan(80);
+  });
+});

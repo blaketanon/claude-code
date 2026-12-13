@@ -1,0 +1,17 @@
+[
+  { "id": "duskloaf.talk_greeting.1", "text": "So. You're here. Good.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.2", "text": "Oh. Hello.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.3", "text": "Hello. I've got a few words and a comfortable corner.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.4", "text": "Morning. Allegedly a nice one.", "buckets": ["morning"] },
+  { "id": "duskloaf.talk_greeting.5", "text": "Afternoon. The loft's open.", "buckets": ["afternoon"], "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.6", "text": "Evening. Good hour for it.", "buckets": ["evening"], "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.7", "text": "Late hello. Best kind. Come in.", "buckets": ["night"], "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.8", "text": "Hello. What's the weather like in your head today?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.9", "text": "Mm. Hello. Talk, or sit. Either's fine.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.10", "text": "Hello, you. No agenda here.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.11", "text": "Hi. I was only watching the lanterns. I'm listening.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.12", "text": "Hello. Tool, reasons, or a quiet minute?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.13", "text": "There you are. Good. What's on your mind?", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.14", "text": "Hello. Say what you like. Or don't. Both fine.", "requires": ["low_mood_ok"] },
+  { "id": "duskloaf.talk_greeting.15", "text": "Hello, {name}. Lanterns are lit.", "requires": ["low_mood_ok"] }
+]

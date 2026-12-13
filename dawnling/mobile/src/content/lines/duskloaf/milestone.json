@@ -1,0 +1,9 @@
+[
+  { "id": "duskloaf.milestone.1", "text": "{n} days in a row. Fine — one sparkle. Plan something decent for tomorrow.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_plural"] },
+  { "id": "duskloaf.milestone.2", "text": "One day. Fine — one sparkle. Plan something decent for tomorrow.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_singular"] },
+  { "id": "duskloaf.milestone.3", "text": "{n} days running. I lit a lantern for each. It's quite bright in here now.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_plural"] },
+  { "id": "duskloaf.milestone.4", "text": "One day. I lit one lantern. It's a good lantern.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_singular"] },
+  { "id": "duskloaf.milestone.5", "text": "I made you something. Don't make it weird. It's on the shelf.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.milestone.6", "text": "New keepsake. I picked it myself. That's all I'll say.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] },
+  { "id": "duskloaf.milestone.7", "text": "Something for the shelf. It's rather good, if I say so.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] }
+]

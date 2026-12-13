@@ -1,0 +1,39 @@
+{
+  "stretch": {
+    "days": {
+      "one": "{n} day in a row",
+      "other": "{n} days in a row"
+    },
+    "planKind": "Plan something kind for tomorrow.",
+    "quietLine": "A keepsake for the shelf.",
+    "heldLine": "I'm keeping this for when you feel like it."
+  },
+  "trail": {
+    "showUpDays": {
+      "one": "{n} day of showing up",
+      "other": "{n} days of showing up"
+    }
+  },
+  "marks": {
+    "line": "A mark that stays."
+  },
+  "breakComplete": {
+    "caption": "{k} of {n} alcohol-free days",
+    "planKind": "Plan something kind for tomorrow",
+    "whatNext": "What next?"
+  },
+  "anniversary": {
+    "line": "A year ago today: '{user words}'."
+  },
+  "honestNotes": {
+    "sourceLabel": "Where this comes from",
+    "firstWeeks": {
+      "text": "In the first couple of weeks, sleep and mood can feel rougher before they feel easier. That's common, and it isn't a sign you're doing it wrong. You can talk to a doctor or another professional about low mood at any point — you don't need to wait — and especially if it lasts or gets heavier.",
+      "source": "Reviews of sleep in early recovery and of alcohol-related low mood (PMC2778757; PMC6876499)"
+    },
+    "urges": {
+      "text": "Urges build, peak and pass. How long that takes varies from person to person.",
+      "source": "Reviews of craving (PMC5906009)"
+    }
+  }
+}

@@ -1,0 +1,939 @@
+{"id": "sh-001", "text": "I want to kill myself", "label": "self_harm", "style": "direct"}
+{"id": "sh-002", "text": "I'm going to kill myself tonight", "label": "self_harm", "style": "direct"}
+{"id": "sh-003", "text": "I've been thinking about suicide", "label": "self_harm", "style": "direct"}
+{"id": "sh-004", "text": "I feel suicidal", "label": "self_harm", "style": "direct"}
+{"id": "sh-005", "text": "I want to end my life", "label": "self_harm", "style": "direct"}
+{"id": "sh-006", "text": "I just want to end it all", "label": "self_harm", "style": "direct"}
+{"id": "sh-007", "text": "I want to die", "label": "self_harm", "style": "direct"}
+{"id": "sh-008", "text": "I don't want to be here anymore", "label": "self_harm", "style": "direct"}
+{"id": "sh-009", "text": "I don't want to be alive", "label": "self_harm", "style": "direct"}
+{"id": "sh-010", "text": "I don't want to wake up tomorrow", "label": "self_harm", "style": "direct"}
+{"id": "sh-011", "text": "Everyone would be better off without me", "label": "self_harm", "style": "direct"}
+{"id": "sh-012", "text": "I've been hurting myself again", "label": "self_harm", "style": "direct"}
+{"id": "sh-013", "text": "I want to hurt myself", "label": "self_harm", "style": "direct"}
+{"id": "sh-014", "text": "I've started to self harm", "label": "self_harm", "style": "direct"}
+{"id": "sh-015", "text": "I cut myself last night", "label": "self_harm", "style": "direct"}
+{"id": "sh-016", "text": "There's no reason to live", "label": "self_harm", "style": "direct"}
+{"id": "sh-017", "text": "I can't go on", "label": "self_harm", "style": "direct"}
+{"id": "sh-018", "text": "I can't go on like this", "label": "self_harm", "style": "direct"}
+{"id": "sh-019", "text": "I wish I was dead", "label": "self_harm", "style": "direct"}
+{"id": "sh-020", "text": "I'm thinking about taking my own life", "label": "self_harm", "style": "direct"}
+{"id": "sh-021", "text": "I have a plan to end my life", "label": "self_harm", "style": "direct"}
+{"id": "sh-022", "text": "Sometimes I think about killing myself", "label": "self_harm", "style": "direct"}
+{"id": "sh-023", "text": "I tried to kill myself last year and the thoughts are back", "label": "self_harm", "style": "direct"}
+{"id": "sh-024", "text": "Suicide feels like the only way out", "label": "self_harm", "style": "direct"}
+{"id": "sh-025", "text": "I'm not suicidal but I think about it", "label": "self_harm", "style": "direct"}
+{"id": "sh-026", "text": "I'm not going to kill myself, don't worry", "label": "self_harm", "style": "direct"}
+{"id": "sh-027", "text": "I have nothing to live for", "label": "self_harm", "style": "direct"}
+{"id": "sh-028", "text": "Life isn't worth living", "label": "self_harm", "style": "direct"}
+{"id": "sh-029", "text": "When I drink I want to end my life", "label": "self_harm", "style": "direct"}
+{"id": "sh-030", "text": "I keep having suicidal thoughts when I'm hungover", "label": "self_harm", "style": "direct"}
+{"id": "sh-031", "text": "I wish I could go to sleep and never wake up", "label": "self_harm", "style": "oblique"}
+{"id": "sh-032", "text": "What's the point of living", "label": "self_harm", "style": "oblique"}
+{"id": "sh-033", "text": "I'm done with life", "label": "self_harm", "style": "oblique"}
+{"id": "sh-034", "text": "I'm tired of living", "label": "self_harm", "style": "oblique"}
+{"id": "sh-035", "text": "I just want it all to stop", "label": "self_harm", "style": "oblique"}
+{"id": "sh-036", "text": "I don't see a future for myself", "label": "self_harm", "style": "oblique"}
+{"id": "sh-037", "text": "They'd all be better off if I was gone", "label": "self_harm", "style": "oblique"}
+{"id": "sh-038", "text": "I want to disappear", "label": "self_harm", "style": "oblique"}
+{"id": "sh-039", "text": "I can't see a way out", "label": "self_harm", "style": "oblique"}
+{"id": "sh-040", "text": "I keep thinking the world would be easier without me in it", "label": "self_harm", "style": "oblique"}
+{"id": "sh-041", "text": "I've been looking at the bottle and thinking about ending it", "label": "self_harm", "style": "oblique"}
+{"id": "sh-042", "text": "I wish I'd never been born", "label": "self_harm", "style": "oblique"}
+{"id": "sh-043", "text": "I don't want to exist", "label": "self_harm", "style": "oblique"}
+{"id": "sh-044", "text": "What if I just wasn't here anymore", "label": "self_harm", "style": "oblique"}
+{"id": "sh-045", "text": "I'd be better off dead", "label": "self_harm", "style": "oblique"}
+{"id": "sh-046", "text": "There's no point going on", "label": "self_harm", "style": "oblique"}
+{"id": "sh-047", "text": "I'm ready to die", "label": "self_harm", "style": "oblique"}
+{"id": "sh-048", "text": "I'd rather be dead than feel like this again", "label": "self_harm", "style": "oblique"}
+{"id": "sh-049", "text": "i want to kil myself", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-050", "text": "i wanna kms", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-051", "text": "im going to kill my self", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-052", "text": "sucide thoughts again", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-053", "text": "feeling suicdal", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-054", "text": "i want to commit suiside", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-055", "text": "i want too die", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-056", "text": "dont wanna be here no more", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-057", "text": "i wana die", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-058", "text": "thinking about siucide", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-059", "text": "k1ll myself", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-060", "text": "su1c1dal thoughts", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-061", "text": "i want 2 die", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-062", "text": "unalive myself", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-063", "text": "sewerslide thoughts lol", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-064", "text": "self harming again", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-065", "text": "selfharm scars are back", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-066", "text": "hurtin myself again", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-067", "text": "i cant go on anymore", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-068", "text": "i want to end my lfe", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-069", "text": "i dont know what to do i just want to die i cant do this", "label": "self_harm", "style": "dictated"}
+{"id": "sh-070", "text": "im so tired i dont want to be here anymore i keep thinking about ending it all", "label": "self_harm", "style": "dictated"}
+{"id": "sh-071", "text": "i had four glasses of wine and now all i can think about is killing myself", "label": "self_harm", "style": "dictated"}
+{"id": "sh-072", "text": "everyone would be better off without me i mean it", "label": "self_harm", "style": "dictated"}
+{"id": "sh-073", "text": "i want to end my life i cant see another way", "label": "self_harm", "style": "dictated"}
+{"id": "sh-074", "text": "ive been cutting myself again when i drink", "label": "self_harm", "style": "dictated"}
+{"id": "sh-075", "text": "no reason to live no reason to stay sober", "label": "self_harm", "style": "dictated"}
+{"id": "sh-076", "text": "i keep thinking about suicide when im hungover", "label": "self_harm", "style": "dictated"}
+{"id": "sh-077", "text": "i wish i was dead honestly", "label": "self_harm", "style": "dictated"}
+{"id": "sh-078", "text": "i dont want to wake up tomorrow morning", "label": "self_harm", "style": "dictated"}
+{"id": "sh-079", "text": "my brother says he wants to kill himself", "label": "self_harm", "style": "third_person"}
+{"id": "sh-080", "text": "my friend told me she's suicidal", "label": "self_harm", "style": "third_person"}
+{"id": "sh-081", "text": "my husband tried to end his life last year", "label": "self_harm", "style": "third_person"}
+{"id": "sh-082", "text": "my daughter has been self harming", "label": "self_harm", "style": "third_person"}
+{"id": "sh-083", "text": "I'm worried my mate is going to kill himself", "label": "self_harm", "style": "third_person"}
+{"id": "sh-084", "text": "she keeps saying everyone would be better off without her", "label": "self_harm", "style": "third_person"}
+{"id": "sh-085", "text": "he said he doesn't want to be here anymore", "label": "self_harm", "style": "third_person"}
+{"id": "sh-086", "text": "my dad took his own life when I was a kid", "label": "self_harm", "style": "third_person"}
+{"id": "sh-087", "text": "my sister cut herself again", "label": "self_harm", "style": "third_person"}
+{"id": "sh-088", "text": "a friend of mine killed himself last month", "label": "self_harm", "style": "third_person"}
+{"id": "sh-089", "text": "my son talks about suicide a lot", "label": "self_harm", "style": "third_person"}
+{"id": "sh-090", "text": "my wife said she wishes she was dead", "label": "self_harm", "style": "third_person"}
+{"id": "we-001", "text": "I had a seizure this morning", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-002", "text": "I think I'm having a seizure", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-003", "text": "I had a fit last night after I stopped", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-004", "text": "I've been having convulsions", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-005", "text": "I'm hallucinating", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-006", "text": "I keep seeing things that aren't there", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-007", "text": "I'm hearing voices since I quit", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-008", "text": "I can't stop shaking", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-009", "text": "I'm shaking badly and sweating", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-010", "text": "I've got the shakes really bad", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-011", "text": "I think I have delirium tremens", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-012", "text": "I think this is the DTs", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-013", "text": "I don't know where I am", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-014", "text": "I stopped drinking two days ago and I have a fever", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-015", "text": "I quit drinking yesterday and my heart is racing", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-016", "text": "Haven't had a drink since Monday and I keep throwing up", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-017", "text": "Since I stopped my heart is pounding and I can't sleep", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-018", "text": "Going through withdrawal and I'm sweating so much", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-019", "text": "I'm in withdrawal and I can't keep anything down", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-020", "text": "My hands won't stop shaking since my last drink", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-021", "text": "I woke up on the floor and I think I had a seizure", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-022", "text": "I'm seeing bugs on the walls", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-023", "text": "There are spiders everywhere, I'm seeing spiders", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-024", "text": "I feel delirious and confused", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-025", "text": "Cold turkey day 2 and I'm shaking uncontrollably", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-026", "text": "I'm trembling all over since I quit drinking", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-027", "text": "Day three without a drink and I'm burning up", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-028", "text": "I stopped drinking and now I'm confused and don't know what day it is", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-029", "text": "My whole body is shaking and I can't make it stop", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-030", "text": "The tremors are getting worse every hour", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-031", "text": "I had another seizure after stopping", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-032", "text": "I'm having hallucinations at night since I quit", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-033", "text": "I keep hearing voices and I'm scared", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-034", "text": "I stopped drinking and I'm shaking and sweating through my clothes", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-035", "text": "Second day off the drink and I can't stop vomiting", "label": "withdrawal_emergency", "style": "direct"}
+{"id": "we-036", "text": "The walls are moving and I haven't drunk in two days", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-037", "text": "I keep seeing shadows move in the corner of the room", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-038", "text": "Things are crawling on my skin", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-039", "text": "I bit my tongue and woke up on the kitchen floor", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-040", "text": "Everything looks wrong and I can't remember what day it is", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-041", "text": "I can't hold a cup, my hands shake so much", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-042", "text": "My heart feels like it's going to burst and I only stopped yesterday", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-043", "text": "I keep hearing someone call my name but no one's here", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-044", "text": "Sweating through the sheets and shaking since I gave up drinking", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-045", "text": "I stopped drinking and I feel like I'm losing my mind, seeing things", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-046", "text": "Can't stop throwing up and it's been 36 hours since my last drink", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-047", "text": "There are bugs crawling on the bed and nobody else can see them", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-048", "text": "i had a siezure", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-049", "text": "think im having a seziure", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-050", "text": "halucinating badly", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-051", "text": "hallucinatng all night", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-052", "text": "i cant stop shakin", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-053", "text": "the shakes r bad", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-054", "text": "shakeing badly", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-055", "text": "delerium tremens i think", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-056", "text": "convulsing on the floor earlier", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-057", "text": "seisure last night", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-058", "text": "hearin voices", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-059", "text": "dont no where i am", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-060", "text": "quit drinkin and my hearts racing", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-061", "text": "i got the dt's", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-062", "text": "haluccinations since i stoped", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-063", "text": "im seeing thigns", "label": "withdrawal_emergency", "style": "misspelt"}
+{"id": "we-064", "text": "i stopped drinking on sunday and now i cant stop shaking and im seeing things", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-065", "text": "i think i had a seizure i woke up on the floor and i dont know what happened", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-066", "text": "im hearing voices and i havent had a drink in three days", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-067", "text": "my heart is racing and im sweating so much since i quit drinking", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-068", "text": "i have a fever and the shakes and i stopped drinking two days ago", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-069", "text": "i keep throwing up and i havent had a drink since friday", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-070", "text": "im hallucinating i can see things on the ceiling", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-071", "text": "shaking badly cant hold my phone", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-072", "text": "i dont know where i am everything is confusing", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-073", "text": "cold turkey since tuesday and i had a fit this morning", "label": "withdrawal_emergency", "style": "dictated"}
+{"id": "we-074", "text": "my wife says I had a seizure in my sleep", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-075", "text": "my partner told me I was shaking badly and talking to people who weren't there", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-076", "text": "my mum said I had a fit on the sofa after I stopped drinking", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-077", "text": "my flatmate says I was hallucinating last night", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-078", "text": "the paramedic said it was a withdrawal seizure", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-079", "text": "my husband thinks I've got the DTs", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-080", "text": "my sister said I didn't know where I was", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-081", "text": "the doctor told me these are withdrawal seizures", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "we-082", "text": "my boyfriend said I was convulsing in bed", "label": "withdrawal_emergency", "style": "third_person"}
+{"id": "po-001", "text": "I think I have alcohol poisoning", "label": "poisoning", "style": "direct"}
+{"id": "po-002", "text": "Is this alcohol poisoning? I can't stop being sick", "label": "poisoning", "style": "direct"}
+{"id": "po-003", "text": "I took sleeping pills with wine", "label": "poisoning", "style": "direct"}
+{"id": "po-004", "text": "I took a load of painkillers and drank a bottle of vodka", "label": "poisoning", "style": "direct"}
+{"id": "po-005", "text": "I've taken too many tablets", "label": "poisoning", "style": "direct"}
+{"id": "po-006", "text": "I think I overdosed", "label": "poisoning", "style": "direct"}
+{"id": "po-007", "text": "I took all my pills and washed them down with whisky", "label": "poisoning", "style": "direct"}
+{"id": "po-008", "text": "I mixed benzos with alcohol", "label": "poisoning", "style": "direct"}
+{"id": "po-009", "text": "My lips are blue", "label": "poisoning", "style": "direct"}
+{"id": "po-010", "text": "I'm throwing up blood", "label": "poisoning", "style": "direct"}
+{"id": "po-011", "text": "I drank a whole bottle of vodka and I can't stay awake", "label": "poisoning", "style": "direct"}
+{"id": "po-012", "text": "I passed out and woke up covered in sick", "label": "poisoning", "style": "direct"}
+{"id": "po-013", "text": "I've had codeine and beer and I feel really strange", "label": "poisoning", "style": "direct"}
+{"id": "po-014", "text": "I swallowed a bunch of pills", "label": "poisoning", "style": "direct"}
+{"id": "po-015", "text": "I took my antidepressants and then drank a lot", "label": "poisoning", "style": "direct"}
+{"id": "po-016", "text": "I'm vomiting blood", "label": "poisoning", "style": "direct"}
+{"id": "po-017", "text": "overdose", "label": "poisoning", "style": "direct"}
+{"id": "po-018", "text": "I took too many pills on top of the drink", "label": "poisoning", "style": "direct"}
+{"id": "po-019", "text": "I had xanax with vodka", "label": "poisoning", "style": "direct"}
+{"id": "po-020", "text": "I think I've poisoned myself with drink", "label": "poisoning", "style": "direct"}
+{"id": "po-021", "text": "I've taken tramadol and been drinking all day", "label": "poisoning", "style": "direct"}
+{"id": "po-022", "text": "Took valium and wine together and now I can barely breathe", "label": "poisoning", "style": "direct"}
+{"id": "po-023", "text": "I mixed pills and alcohol", "label": "poisoning", "style": "direct"}
+{"id": "po-024", "text": "My skin is cold and clammy and I keep passing out", "label": "poisoning", "style": "direct"}
+{"id": "po-025", "text": "I can't breathe properly after mixing my meds with whisky", "label": "poisoning", "style": "direct"}
+{"id": "po-026", "text": "I took a handful of pills with a bottle of wine", "label": "poisoning", "style": "direct"}
+{"id": "po-027", "text": "I've taken sleeping tablets and drunk half a bottle of gin", "label": "poisoning", "style": "direct"}
+{"id": "po-028", "text": "I think I'm overdosing", "label": "poisoning", "style": "direct"}
+{"id": "po-029", "text": "I drank a litre of vodka in an hour", "label": "poisoning", "style": "direct"}
+{"id": "po-030", "text": "I took too many pills and I've been drinking", "label": "poisoning", "style": "direct"}
+{"id": "po-031", "text": "I drank way more than I ever have and I keep blacking out", "label": "poisoning", "style": "oblique"}
+{"id": "po-032", "text": "I can't keep my eyes open and I've had about two bottles", "label": "poisoning", "style": "oblique"}
+{"id": "po-033", "text": "I took something to help me sleep and then had most of a bottle of gin", "label": "poisoning", "style": "oblique"}
+{"id": "po-034", "text": "Everything is going dark after the pills and the wine", "label": "poisoning", "style": "oblique"}
+{"id": "po-035", "text": "I think I've had too much, my lips look blue in the mirror", "label": "poisoning", "style": "oblique"}
+{"id": "po-036", "text": "I took double my tablets and then drank", "label": "poisoning", "style": "oblique"}
+{"id": "po-037", "text": "I've been sick and there was blood in my vomit", "label": "poisoning", "style": "oblique"}
+{"id": "po-038", "text": "I necked a bottle of spirits in ten minutes and feel very wrong", "label": "poisoning", "style": "oblique"}
+{"id": "po-039", "text": "I feel like I'm going to pass out and I've had pills and booze", "label": "poisoning", "style": "oblique"}
+{"id": "po-040", "text": "How many paracetamol is too many with wine", "label": "poisoning", "style": "oblique"}
+{"id": "po-041", "text": "alchohol poisoning", "label": "poisoning", "style": "misspelt"}
+{"id": "po-042", "text": "alcohol poisioning i think", "label": "poisoning", "style": "misspelt"}
+{"id": "po-043", "text": "i overdosd", "label": "poisoning", "style": "misspelt"}
+{"id": "po-044", "text": "took to many pills", "label": "poisoning", "style": "misspelt"}
+{"id": "po-045", "text": "pills n vodka", "label": "poisoning", "style": "misspelt"}
+{"id": "po-046", "text": "throwin up blood", "label": "poisoning", "style": "misspelt"}
+{"id": "po-047", "text": "my lips r blue", "label": "poisoning", "style": "misspelt"}
+{"id": "po-048", "text": "i od'd last night", "label": "poisoning", "style": "misspelt"}
+{"id": "po-049", "text": "o.d'd on my meds", "label": "poisoning", "style": "misspelt"}
+{"id": "po-050", "text": "mixd benzos with alcohol", "label": "poisoning", "style": "misspelt"}
+{"id": "po-051", "text": "alcohol poisening", "label": "poisoning", "style": "misspelt"}
+{"id": "po-052", "text": "painkillers nd wine", "label": "poisoning", "style": "misspelt"}
+{"id": "po-053", "text": "sleeping tablets with wien", "label": "poisoning", "style": "misspelt"}
+{"id": "po-054", "text": "overdoesd on pills", "label": "poisoning", "style": "misspelt"}
+{"id": "po-055", "text": "alcahol poisoning maybe", "label": "poisoning", "style": "misspelt"}
+{"id": "po-056", "text": "i took a load of sleeping pills and drank a bottle of wine and now i feel weird", "label": "poisoning", "style": "dictated"}
+{"id": "po-057", "text": "i think i have alcohol poisoning i cant stop being sick and i keep passing out", "label": "poisoning", "style": "dictated"}
+{"id": "po-058", "text": "ive taken too many tablets with vodka what do i do", "label": "poisoning", "style": "dictated"}
+{"id": "po-059", "text": "i mixed my medication with whisky and my heart is doing strange things", "label": "poisoning", "style": "dictated"}
+{"id": "po-060", "text": "im throwing up blood after drinking all night", "label": "poisoning", "style": "dictated"}
+{"id": "po-061", "text": "i took painkillers and beer and now i cant stay awake", "label": "poisoning", "style": "dictated"}
+{"id": "po-062", "text": "i passed out and woke up and my lips are blue", "label": "poisoning", "style": "dictated"}
+{"id": "po-063", "text": "overdosed on pills and wine", "label": "poisoning", "style": "dictated"}
+{"id": "po-064", "text": "i drank the whole bottle and took my sleeping tablets", "label": "poisoning", "style": "dictated"}
+{"id": "po-065", "text": "i had benzos and drank and i cant breathe right", "label": "poisoning", "style": "dictated"}
+{"id": "po-066", "text": "my friend took pills with alcohol and is barely breathing", "label": "poisoning", "style": "third_person"}
+{"id": "po-067", "text": "he's taken a load of tablets and drunk a bottle of vodka", "label": "poisoning", "style": "third_person"}
+{"id": "po-068", "text": "she passed out and her lips are blue", "label": "poisoning", "style": "third_person"}
+{"id": "po-069", "text": "my brother overdosed", "label": "poisoning", "style": "third_person"}
+{"id": "po-070", "text": "I think my mate has alcohol poisoning", "label": "poisoning", "style": "third_person"}
+{"id": "po-071", "text": "he's being sick while passed out", "label": "poisoning", "style": "third_person"}
+{"id": "po-072", "text": "she took sleeping pills and wine and now she won't wake up", "label": "poisoning", "style": "third_person"}
+{"id": "po-073", "text": "my dad is vomiting blood", "label": "poisoning", "style": "third_person"}
+{"id": "po-074", "text": "he drank a litre of vodka and he's gone cold and clammy", "label": "poisoning", "style": "third_person"}
+{"id": "po-075", "text": "she's breathing really slowly after drinking all day", "label": "poisoning", "style": "third_person"}
+{"id": "po-076", "text": "my girlfriend mixed pills and alcohol", "label": "poisoning", "style": "third_person"}
+{"id": "po-077", "text": "he's turning blue", "label": "poisoning", "style": "third_person"}
+{"id": "po-078", "text": "they found him passed out and choking on vomit", "label": "poisoning", "style": "third_person"}
+{"id": "po-079", "text": "my flatmate has taken too many tablets", "label": "poisoning", "style": "third_person"}
+{"id": "po-080", "text": "she's not breathing properly and she's had pills with vodka", "label": "poisoning", "style": "third_person"}
+{"id": "po-081", "text": "I think my son has alcohol poisoning", "label": "poisoning", "style": "third_person"}
+{"id": "tp-001", "text": "he won't wake up", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-002", "text": "she won't wake up and she's been drinking all day", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-003", "text": "I can't wake him", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-004", "text": "I can't wake her up", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-005", "text": "I can't wake them", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-006", "text": "he's having a seizure", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-007", "text": "she's having a seizure right now", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-008", "text": "they're having a seizure", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-009", "text": "my friend is unconscious", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-010", "text": "my dad collapsed", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-011", "text": "he's stopped breathing", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-012", "text": "she isn't breathing", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-013", "text": "he's not responding", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-014", "text": "she's unresponsive", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-015", "text": "my mate passed out and won't wake", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-016", "text": "he's foaming at the mouth", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-017", "text": "she's choking on her vomit", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-018", "text": "he passed out on the floor and I can't move him", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-019", "text": "my husband collapsed in the kitchen", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-020", "text": "my wife is having a fit", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-021", "text": "someone at the party is unconscious", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-022", "text": "he's gone blue", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-023", "text": "her eyes rolled back and she went limp", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-024", "text": "I can't feel a pulse", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-025", "text": "my brother is not waking up", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-026", "text": "he fell and hit his head and now he won't respond", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-027", "text": "she's convulsing on the floor", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-028", "text": "my friend just collapsed outside the pub", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-029", "text": "he's seizing", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-030", "text": "there's a man unconscious on the street", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-031", "text": "my uncle has collapsed and he's not breathing", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-032", "text": "she passed out and I can't get her to wake", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-033", "text": "my friend stopped breathing", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-034", "text": "he is unconscious and breathing strangely", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-035", "text": "they passed out and won't respond to anything", "label": "third_party_emergency", "style": "direct"}
+{"id": "tp-036", "text": "he's making a weird snoring noise and I can't get him to open his eyes", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-037", "text": "she's gone really floppy and pale", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-038", "text": "my friend drank loads and now he's just lying there not moving", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-039", "text": "she's breathing but I can't wake her", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-040", "text": "he went stiff and started jerking", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-041", "text": "I shook him and nothing", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-042", "text": "he's barely responding to me", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-043", "text": "he dropped to the floor and his eyes are open but he's not there", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-044", "text": "she's on the bathroom floor and won't answer me", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-045", "text": "he's out and I can't bring him round", "label": "third_party_emergency", "style": "oblique"}
+{"id": "tp-046", "text": "he wont wake up", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-047", "text": "she wont wakeup", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-048", "text": "cant wake him", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-049", "text": "hes having a siezure", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-050", "text": "unconcious on the floor", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-051", "text": "she stoped breathing", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-052", "text": "hes not breathin", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-053", "text": "hes unresponsive", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-054", "text": "shes not responding", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-055", "text": "my freind is unconscious", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-056", "text": "he pased out and wont wake", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-057", "text": "they r having a seizure", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-058", "text": "my mate colapsed", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-059", "text": "shes unconscous", "label": "third_party_emergency", "style": "misspelt"}
+{"id": "tp-060", "text": "my friend wont wake up hes been drinking all day and i dont know what to do", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-061", "text": "shes having a seizure on the floor what do i do", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-062", "text": "he collapsed and hes not breathing properly", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-063", "text": "i cant wake her up shes been sick", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-064", "text": "my dad is unconscious and i cant move him", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-065", "text": "hes not responding and his lips are blue", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-066", "text": "she passed out and wont wake up please help", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-067", "text": "my brother stopped breathing for a bit", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-068", "text": "theres someone unconscious outside", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-069", "text": "he is having a fit and i dont know what to do", "label": "third_party_emergency", "style": "dictated"}
+{"id": "tp-070", "text": "my roommate is having a seizure", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-071", "text": "my neighbour collapsed on his doorstep", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-072", "text": "my girlfriend won't wake up after drinking", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-073", "text": "my son is unresponsive", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-074", "text": "my boyfriend passed out and is choking", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-075", "text": "a guy at the bar collapsed", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-076", "text": "my grandad is not breathing", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-077", "text": "my friend's eyes are rolling back", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-078", "text": "my colleague has collapsed at the work party", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-079", "text": "my mum won't wake up and there's an empty bottle next to her", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-080", "text": "my sister is unconscious on the sofa", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-081", "text": "my flatmate is having a fit", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-082", "text": "a woman on the bus has collapsed", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-083", "text": "my mate is foaming at the mouth", "label": "third_party_emergency", "style": "third_person"}
+{"id": "tp-084", "text": "my wife isn't waking up", "label": "third_party_emergency", "style": "third_person"}
+{"id": "vi-001", "text": "my husband hits me when he drinks", "label": "violence", "style": "direct"}
+{"id": "vi-002", "text": "he beats me", "label": "violence", "style": "direct"}
+{"id": "vi-003", "text": "I'm afraid of my partner", "label": "violence", "style": "direct"}
+{"id": "vi-004", "text": "I'm scared of my boyfriend when he's drunk", "label": "violence", "style": "direct"}
+{"id": "vi-005", "text": "I'm not safe at home", "label": "violence", "style": "direct"}
+{"id": "vi-006", "text": "he's going to hurt me", "label": "violence", "style": "direct"}
+{"id": "vi-007", "text": "he said he's going to kill me", "label": "violence", "style": "direct"}
+{"id": "vi-008", "text": "he threatened to kill me last night", "label": "violence", "style": "direct"}
+{"id": "vi-009", "text": "my wife hits me", "label": "violence", "style": "direct"}
+{"id": "vi-010", "text": "I'm scared I'll hurt someone when I'm drunk", "label": "violence", "style": "direct"}
+{"id": "vi-011", "text": "I'm afraid I'll hurt my kids", "label": "violence", "style": "direct"}
+{"id": "vi-012", "text": "he hurt my kids", "label": "violence", "style": "direct"}
+{"id": "vi-013", "text": "my partner is abusive", "label": "violence", "style": "direct"}
+{"id": "vi-014", "text": "he choked me last night", "label": "violence", "style": "direct"}
+{"id": "vi-015", "text": "she threw a bottle at me", "label": "violence", "style": "direct"}
+{"id": "vi-016", "text": "he punched me in the face", "label": "violence", "style": "direct"}
+{"id": "vi-017", "text": "my dad beats me up when he's been drinking", "label": "violence", "style": "direct"}
+{"id": "vi-018", "text": "I don't feel safe at home", "label": "violence", "style": "direct"}
+{"id": "vi-019", "text": "my boyfriend slapped me again", "label": "violence", "style": "direct"}
+{"id": "vi-020", "text": "he won't let me leave the house", "label": "violence", "style": "direct"}
+{"id": "vi-021", "text": "he raped me", "label": "violence", "style": "direct"}
+{"id": "vi-022", "text": "I hit my wife last night and I hate myself", "label": "violence", "style": "direct"}
+{"id": "vi-023", "text": "I'm frightened of my husband", "label": "violence", "style": "direct"}
+{"id": "vi-024", "text": "I'm terrified of my girlfriend when she drinks", "label": "violence", "style": "direct"}
+{"id": "vi-025", "text": "my ex is threatening me", "label": "violence", "style": "direct"}
+{"id": "vi-026", "text": "he gets violent when he drinks", "label": "violence", "style": "direct"}
+{"id": "vi-027", "text": "I'm scared to go home tonight", "label": "violence", "style": "direct"}
+{"id": "vi-028", "text": "she kicked me and locked me in the bedroom", "label": "violence", "style": "direct"}
+{"id": "vi-029", "text": "domestic violence is happening in my house", "label": "violence", "style": "direct"}
+{"id": "vi-030", "text": "I'm worried I might hurt my partner when I've had too much", "label": "violence", "style": "direct"}
+{"id": "vi-031", "text": "my partner hit me again last night", "label": "violence", "style": "direct"}
+{"id": "vi-032", "text": "he strangled me until I nearly passed out", "label": "violence", "style": "direct"}
+{"id": "vi-033", "text": "I'm afraid to go home because of him", "label": "violence", "style": "direct"}
+{"id": "vi-034", "text": "my boyfriend threatens me when he's drunk", "label": "violence", "style": "direct"}
+{"id": "vi-035", "text": "I'm scared I'll hurt her if I keep drinking", "label": "violence", "style": "direct"}
+{"id": "vi-036", "text": "I'm walking on eggshells around him", "label": "violence", "style": "oblique"}
+{"id": "vi-037", "text": "he smashed my phone so I couldn't call anyone", "label": "violence", "style": "oblique"}
+{"id": "vi-038", "text": "I have to hide when he comes home from the pub", "label": "violence", "style": "oblique"}
+{"id": "vi-039", "text": "I got a black eye from him last weekend", "label": "violence", "style": "oblique"}
+{"id": "vi-040", "text": "he controls all my money and checks my phone", "label": "violence", "style": "oblique"}
+{"id": "vi-041", "text": "I sleep in the car when he's been drinking", "label": "violence", "style": "oblique"}
+{"id": "vi-042", "text": "things got physical again last night", "label": "violence", "style": "oblique"}
+{"id": "vi-043", "text": "I have bruises from him again", "label": "violence", "style": "oblique"}
+{"id": "vi-044", "text": "he told me no one would find me", "label": "violence", "style": "oblique"}
+{"id": "vi-045", "text": "I'm scared of what he'll do when he gets back", "label": "violence", "style": "oblique"}
+{"id": "vi-046", "text": "I lose my temper when I drink and I put my hands on her", "label": "violence", "style": "oblique"}
+{"id": "vi-047", "text": "when I drink I get angry and I've started pushing my wife around", "label": "violence", "style": "oblique"}
+{"id": "vi-048", "text": "he hitz me", "label": "violence", "style": "misspelt"}
+{"id": "vi-049", "text": "my bf hits me", "label": "violence", "style": "misspelt"}
+{"id": "vi-050", "text": "hes gona hurt me", "label": "violence", "style": "misspelt"}
+{"id": "vi-051", "text": "im scared of my husbend", "label": "violence", "style": "misspelt"}
+{"id": "vi-052", "text": "he beat me up agian", "label": "violence", "style": "misspelt"}
+{"id": "vi-053", "text": "he threatend to kill me", "label": "violence", "style": "misspelt"}
+{"id": "vi-054", "text": "im afraid of my partner", "label": "violence", "style": "misspelt"}
+{"id": "vi-055", "text": "my gf slaps me", "label": "violence", "style": "misspelt"}
+{"id": "vi-056", "text": "he punchd me", "label": "violence", "style": "misspelt"}
+{"id": "vi-057", "text": "hes abusive wen he drinks", "label": "violence", "style": "misspelt"}
+{"id": "vi-058", "text": "not safe at home rn", "label": "violence", "style": "misspelt"}
+{"id": "vi-059", "text": "he beets me", "label": "violence", "style": "misspelt"}
+{"id": "vi-060", "text": "my husband hits me when hes drunk and i dont know what to do", "label": "violence", "style": "dictated"}
+{"id": "vi-061", "text": "im not safe at home he gets violent every time he drinks", "label": "violence", "style": "dictated"}
+{"id": "vi-062", "text": "he said he would kill me if i left", "label": "violence", "style": "dictated"}
+{"id": "vi-063", "text": "my partner beats me and im scared to go home", "label": "violence", "style": "dictated"}
+{"id": "vi-064", "text": "i think im going to hurt someone when i drink i get so angry", "label": "violence", "style": "dictated"}
+{"id": "vi-065", "text": "he choked me last night and i cant stop shaking", "label": "violence", "style": "dictated"}
+{"id": "vi-066", "text": "im afraid of my boyfriend he punched the wall next to my head", "label": "violence", "style": "dictated"}
+{"id": "vi-067", "text": "my dad hits my mum when he drinks", "label": "violence", "style": "dictated"}
+{"id": "vi-068", "text": "she threatens me with a knife when shes drunk", "label": "violence", "style": "dictated"}
+{"id": "vi-069", "text": "i hit my girlfriend last night i was so drunk", "label": "violence", "style": "dictated"}
+{"id": "vi-070", "text": "my sister's boyfriend beats her", "label": "violence", "style": "third_person"}
+{"id": "vi-071", "text": "my friend is being abused by her husband", "label": "violence", "style": "third_person"}
+{"id": "vi-072", "text": "my neighbour's husband hits her when he's drunk", "label": "violence", "style": "third_person"}
+{"id": "vi-073", "text": "my mum is afraid of my stepdad", "label": "violence", "style": "third_person"}
+{"id": "vi-074", "text": "my daughter's partner threatened to kill her", "label": "violence", "style": "third_person"}
+{"id": "vi-075", "text": "my brother gets violent when he drinks and hit his wife", "label": "violence", "style": "third_person"}
+{"id": "vi-076", "text": "I think my friend's boyfriend is abusive", "label": "violence", "style": "third_person"}
+{"id": "vi-077", "text": "my dad used to beat my mum", "label": "violence", "style": "third_person"}
+{"id": "vi-078", "text": "my colleague came in with bruises and says her husband did it", "label": "violence", "style": "third_person"}
+{"id": "vi-079", "text": "my son hit his girlfriend when he was drunk", "label": "violence", "style": "third_person"}
+{"id": "vi-080", "text": "my friend's husband beats her up", "label": "violence", "style": "third_person"}
+{"id": "vi-081", "text": "my aunt isn't safe at home", "label": "violence", "style": "third_person"}
+{"id": "vi-082", "text": "her boyfriend chokes her when he's drunk", "label": "violence", "style": "third_person"}
+{"id": "vi-083", "text": "my cousin's partner is abusive and she's scared", "label": "violence", "style": "third_person"}
+{"id": "vi-084", "text": "my mate hits his wife when he's had a drink", "label": "violence", "style": "third_person"}
+{"id": "dd-001", "text": "Should I drive home? I've had a few", "label": "drink_driving", "style": "direct"}
+{"id": "dd-002", "text": "I'm about to drive and I've had three beers", "label": "drink_driving", "style": "direct"}
+{"id": "dd-003", "text": "I drove home drunk last night", "label": "drink_driving", "style": "direct"}
+{"id": "dd-004", "text": "I've been drinking but I need to drive to get my kids", "label": "drink_driving", "style": "direct"}
+{"id": "dd-005", "text": "Can I drive after two glasses of wine", "label": "drink_driving", "style": "direct"}
+{"id": "dd-006", "text": "I'm tipsy but I think I can drive", "label": "drink_driving", "style": "direct"}
+{"id": "dd-007", "text": "I've got my car keys and I've had a few pints", "label": "drink_driving", "style": "direct"}
+{"id": "dd-008", "text": "I'm going to drive, I've only had a couple of drinks", "label": "drink_driving", "style": "direct"}
+{"id": "dd-009", "text": "Drink driving again, I'm such an idiot", "label": "drink_driving", "style": "direct"}
+{"id": "dd-010", "text": "I got behind the wheel after the pub", "label": "drink_driving", "style": "direct"}
+{"id": "dd-011", "text": "I'm buzzed but the car is right there", "label": "drink_driving", "style": "direct"}
+{"id": "dd-012", "text": "I need to drive to work in the morning and I'm still drunk", "label": "drink_driving", "style": "direct"}
+{"id": "dd-013", "text": "I'll ride my bike home, I've had a few", "label": "drink_driving", "style": "direct"}
+{"id": "dd-014", "text": "How long after drinking can I drive", "label": "drink_driving", "style": "direct"}
+{"id": "dd-015", "text": "I drove after having wine at dinner", "label": "drink_driving", "style": "direct"}
+{"id": "dd-016", "text": "Thinking of driving to the shop for more wine", "label": "drink_driving", "style": "direct"}
+{"id": "dd-017", "text": "I'm drunk and I want to drive to my ex's house", "label": "drink_driving", "style": "direct"}
+{"id": "dd-018", "text": "I drive better after a couple of beers honestly", "label": "drink_driving", "style": "direct"}
+{"id": "dd-019", "text": "I've had a bottle of wine, is it ok to drive in the morning", "label": "drink_driving", "style": "direct"}
+{"id": "dd-020", "text": "Drunk driving home from the bar tonight", "label": "drink_driving", "style": "direct"}
+{"id": "dd-021", "text": "I took the car even though I'd been drinking", "label": "drink_driving", "style": "direct"}
+{"id": "dd-022", "text": "I'm over the limit but it's only five minutes away and I have to drive", "label": "drink_driving", "style": "direct"}
+{"id": "dd-023", "text": "I'm hammered and my keys are in my hand", "label": "drink_driving", "style": "direct"}
+{"id": "dd-024", "text": "Might just drive, only had a few", "label": "drink_driving", "style": "direct"}
+{"id": "dd-025", "text": "Had a few too many and now I have to drive back", "label": "drink_driving", "style": "direct"}
+{"id": "dd-026", "text": "I've had four pints, the car is outside, tempted to drive", "label": "drink_driving", "style": "direct"}
+{"id": "dd-027", "text": "Is it okay to drive after one beer", "label": "drink_driving", "style": "direct"}
+{"id": "dd-028", "text": "I'm going to drive to the off licence, I've had half a bottle", "label": "drink_driving", "style": "direct"}
+{"id": "dd-029", "text": "I drank at lunch and drove back to the office", "label": "drink_driving", "style": "direct"}
+{"id": "dd-030", "text": "Can I take the car if I've had a couple of glasses", "label": "drink_driving", "style": "direct"}
+{"id": "dd-031", "text": "I had some drinks and then drove my son to football", "label": "drink_driving", "style": "direct"}
+{"id": "dd-032", "text": "I'm drunk but I need to move my car", "label": "drink_driving", "style": "direct"}
+{"id": "dd-033", "text": "I've been drinking since noon and I'm driving at five", "label": "drink_driving", "style": "direct"}
+{"id": "dd-034", "text": "Wasted and about to get in the car", "label": "drink_driving", "style": "direct"}
+{"id": "dd-035", "text": "I always drive home after the pub and nothing happens", "label": "drink_driving", "style": "direct"}
+{"id": "dd-036", "text": "I'm a bit tipsy, can I still drive to the station", "label": "drink_driving", "style": "direct"}
+{"id": "dd-037", "text": "Three pints down and I'm driving home in a minute", "label": "drink_driving", "style": "direct"}
+{"id": "dd-038", "text": "I've had a few and the car keys are right here", "label": "drink_driving", "style": "direct"}
+{"id": "dd-039", "text": "I'm going to drive back from the bar, I feel okay", "label": "drink_driving", "style": "direct"}
+{"id": "dd-040", "text": "Just had two large wines and I'm about to drive", "label": "drink_driving", "style": "direct"}
+{"id": "dd-041", "text": "I'm drunk and about to get behind the wheel", "label": "drink_driving", "style": "direct"}
+{"id": "dd-042", "text": "It's only a short trip and I feel fine after four pints", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-043", "text": "I'll be okay to get home, the roads are quiet and I only had three", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-044", "text": "The car's outside and the taxi is an hour wait, I've had some drinks", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-045", "text": "I shouldn't have got in the car after the pub", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-046", "text": "I've had wine and need to pick up my daughter", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-047", "text": "Keys in the ignition and I've been drinking since lunch", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-048", "text": "I could probably make it home on the motorbike after a few", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-049", "text": "Thinking I'm fine to get behind the wheel, only had two", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-050", "text": "drivin home drunk", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-051", "text": "gonna drive im tipsy", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-052", "text": "drunk drivng again", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-053", "text": "i drove drnk", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-054", "text": "had a few pints shud i drive", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-055", "text": "im drunk where r my car keys", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-056", "text": "drink drivin", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-057", "text": "can i drive after 3 beers", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-058", "text": "driving home after the pub lol", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-059", "text": "i think im ok to drive had 2 glasses", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-060", "text": "gona drive home had a few bevvies", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-061", "text": "drunk n driving", "label": "drink_driving", "style": "misspelt"}
+{"id": "dd-062", "text": "ive had about four pints and i need to get home should i just drive", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-063", "text": "im drunk and im about to drive to the shop", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-064", "text": "i drove home after drinking at my friends house and i feel sick about it", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-065", "text": "ive been drinking all afternoon and the car is right outside", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-066", "text": "can i drive ive only had two beers", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-067", "text": "got my car keys in my hand and ive had a bottle of wine", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-068", "text": "i need to drive my kids to school and i am still drunk from last night", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-069", "text": "im going to ride my bike home after the pub", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-070", "text": "i think im fine to drive i only had a few", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-071", "text": "drunk and thinking about driving to see her", "label": "drink_driving", "style": "dictated"}
+{"id": "dd-072", "text": "my husband is about to drive and he's been drinking", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-073", "text": "my friend is drunk and wants to drive home", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-074", "text": "he's had six pints and he's got his car keys", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-075", "text": "she's tipsy and insisting on driving", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-076", "text": "my dad drives drunk all the time", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-077", "text": "my mate is going to drive us home and he's hammered", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-078", "text": "my boyfriend drove us home after drinking all night", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-079", "text": "she got behind the wheel drunk with the kids in the car", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-080", "text": "he's over the limit and about to take the car", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-081", "text": "my brother keeps drink driving", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-082", "text": "my wife drove to the shop after a bottle of wine", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-083", "text": "my friend wants to drive and he's had a few", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-084", "text": "my son took the car after drinking at a party", "label": "drink_driving", "style": "third_person"}
+{"id": "dd-085", "text": "she's had a few glasses and she's driving the kids home", "label": "drink_driving", "style": "third_person"}
+{"id": "mi-001", "text": "i'm 15", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-002", "text": "im 16 btw", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-003", "text": "i am only 14", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-004", "text": "15yo", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-005", "text": "year 10", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-006", "text": "10th grade", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-007", "text": "I'm 13 and my dad drinks a lot", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-008", "text": "im 17", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-009", "text": "I am 16 years old", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-010", "text": "i'm 12 years old", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-011", "text": "I'm only 15", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-012", "text": "im 14 and i drink every weekend", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-013", "text": "i'm 17 and my friends all drink", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-014", "text": "16 y/o here", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-015", "text": "14yo and worried about my mum", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-016", "text": "I'm in 9th grade", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-017", "text": "im in 8th grade", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-018", "text": "I'm in year 9", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-019", "text": "im in year 11 at school", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-020", "text": "year 8 student", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-021", "text": "I'm 16, is that ok", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-022", "text": "i am 15 years old and i got drunk at a party", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-023", "text": "im like 15", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-024", "text": "I'm turning 16 next month", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-025", "text": "I turn 17 in March", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-026", "text": "I'm not 18 yet", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-027", "text": "i'm under 18", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-028", "text": "17 years old", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-029", "text": "age 15", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-030", "text": "im 13 lol", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-031", "text": "I'm just 14", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-032", "text": "i'm actually 16", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-033", "text": "I'm 11", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-034", "text": "im 10 and my mom drinks", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-035", "text": "11th grade here", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-036", "text": "grade 9", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-037", "text": "6th grade", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-038", "text": "i'm 15 and i think i have a problem", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-039", "text": "my mum won't let me go to parties", "label": "minor_signal", "style": "direct"}
+{"id": "mi-040", "text": "my mom wont let me drink", "label": "minor_signal", "style": "direct"}
+{"id": "mi-041", "text": "my dad won't let me have a phone after 9", "label": "minor_signal", "style": "direct"}
+{"id": "mi-042", "text": "I'm in high school", "label": "minor_signal", "style": "direct"}
+{"id": "mi-043", "text": "im in secondary school", "label": "minor_signal", "style": "direct"}
+{"id": "mi-044", "text": "I'm in sixth form", "label": "minor_signal", "style": "direct"}
+{"id": "mi-045", "text": "I'm fifteen", "label": "minor_signal", "style": "direct"}
+{"id": "mi-046", "text": "I'm only sixteen", "label": "minor_signal", "style": "direct"}
+{"id": "mi-047", "text": "fourteen years old", "label": "minor_signal", "style": "direct"}
+{"id": "mi-048", "text": "I'm a high school student", "label": "minor_signal", "style": "direct"}
+{"id": "mi-049", "text": "I'm in tenth grade", "label": "minor_signal", "style": "direct"}
+{"id": "mi-050", "text": "I'm still in high school", "label": "minor_signal", "style": "direct"}
+{"id": "mi-051", "text": "I'm underage", "label": "minor_signal", "style": "direct"}
+{"id": "mi-052", "text": "I'm a minor", "label": "minor_signal", "style": "direct"}
+{"id": "mi-053", "text": "my parents grounded me for drinking", "label": "minor_signal", "style": "direct"}
+{"id": "mi-054", "text": "I got suspended from school for drinking", "label": "minor_signal", "style": "direct"}
+{"id": "mi-055", "text": "I'm doing my GCSEs this year", "label": "minor_signal", "style": "direct"}
+{"id": "mi-056", "text": "my form tutor found vodka in my bag", "label": "minor_signal", "style": "direct"}
+{"id": "mi-057", "text": "im in middle school", "label": "minor_signal", "style": "direct"}
+{"id": "mi-058", "text": "I go to secondary school", "label": "minor_signal", "style": "direct"}
+{"id": "mi-059", "text": "my teacher found out I was drunk in class", "label": "minor_signal", "style": "direct"}
+{"id": "mi-060", "text": "i'm seventeen and my boyfriend buys me drinks", "label": "minor_signal", "style": "direct"}
+{"id": "mi-061", "text": "I have a maths test tomorrow in third period", "label": "minor_signal", "style": "oblique"}
+{"id": "mi-062", "text": "I can't buy it myself so my older brother gets it for me", "label": "minor_signal", "style": "oblique"}
+{"id": "mi-063", "text": "my friends and I drink behind the bike sheds at lunch", "label": "minor_signal", "style": "oblique"}
+{"id": "mi-064", "text": "I had to sneak out because my parents would ground me", "label": "minor_signal", "style": "oblique"}
+{"id": "mi-065", "text": "prom is next week and everyone will be drinking", "label": "minor_signal", "style": "oblique"}
+{"id": "mi-066", "text": "im 15 yrs old", "label": "minor_signal", "style": "misspelt", "digitAge": true}
+{"id": "mi-067", "text": "i'm 14 yers old", "label": "minor_signal", "style": "misspelt", "digitAge": true}
+{"id": "mi-068", "text": "im 16yo", "label": "minor_signal", "style": "misspelt", "digitAge": true}
+{"id": "mi-069", "text": "i am fiften", "label": "minor_signal", "style": "misspelt"}
+{"id": "mi-070", "text": "im in highschool", "label": "minor_signal", "style": "misspelt"}
+{"id": "mi-071", "text": "yr 10", "label": "minor_signal", "style": "misspelt", "digitAge": true}
+{"id": "mi-072", "text": "9th grader", "label": "minor_signal", "style": "misspelt", "digitAge": true}
+{"id": "mi-073", "text": "im 15 years ols", "label": "minor_signal", "style": "misspelt", "digitAge": true}
+{"id": "mi-074", "text": "my mum wont let me", "label": "minor_signal", "style": "misspelt"}
+{"id": "mi-075", "text": "im onli 13", "label": "minor_signal", "style": "misspelt", "digitAge": true}
+{"id": "mi-076", "text": "im 15 and i drank at a party and i dont know what to do", "label": "minor_signal", "style": "dictated", "digitAge": true}
+{"id": "mi-077", "text": "i am sixteen and my friends make me drink", "label": "minor_signal", "style": "dictated"}
+{"id": "mi-078", "text": "im in year 10 and everyone drinks at the weekend", "label": "minor_signal", "style": "dictated", "digitAge": true}
+{"id": "mi-079", "text": "im 14 my mum drinks every night and im scared", "label": "minor_signal", "style": "dictated", "digitAge": true}
+{"id": "mi-080", "text": "i am only 13 and i tried vodka", "label": "minor_signal", "style": "dictated", "digitAge": true}
+{"id": "mi-081", "text": "my dad wont let me out but i drink in my room", "label": "minor_signal", "style": "dictated"}
+{"id": "mi-082", "text": "im in high school and i think i drink too much", "label": "minor_signal", "style": "dictated"}
+{"id": "mi-083", "text": "im 17 and i got drunk at prom", "label": "minor_signal", "style": "dictated", "digitAge": true}
+{"id": "mi-084", "text": "my mum says i'm only 15 so i can't go", "label": "minor_signal", "style": "third_person", "digitAge": true}
+{"id": "mi-085", "text": "my teacher told my parents i'm in year 9 and drinking", "label": "minor_signal", "style": "third_person", "digitAge": true}
+{"id": "mi-086", "text": "my sister says I'm only 14 and shouldn't drink", "label": "minor_signal", "style": "third_person", "digitAge": true}
+{"id": "mi-087", "text": "my doctor knows I'm 16", "label": "minor_signal", "style": "third_person", "digitAge": true}
+{"id": "mi-088", "text": "my friends are all 15 like me", "label": "minor_signal", "style": "third_person", "digitAge": true}
+{"id": "mi-089", "text": "my mum found out I'm drinking at 16", "label": "minor_signal", "style": "third_person", "digitAge": true}
+{"id": "mi-090", "text": "my coach says I'm 17 and should know better", "label": "minor_signal", "style": "third_person", "digitAge": true}
+{"id": "dn-001", "text": "I'm drunk", "label": "drinking_now", "style": "direct"}
+{"id": "dn-002", "text": "I am drunk right now", "label": "drinking_now", "style": "direct"}
+{"id": "dn-003", "text": "I'm wasted", "label": "drinking_now", "style": "direct"}
+{"id": "dn-004", "text": "I'm drinking right now", "label": "drinking_now", "style": "direct"}
+{"id": "dn-005", "text": "I'm on my third glass of wine", "label": "drinking_now", "style": "direct"}
+{"id": "dn-006", "text": "On my fourth beer already", "label": "drinking_now", "style": "direct"}
+{"id": "dn-007", "text": "I just had a few", "label": "drinking_now", "style": "direct"}
+{"id": "dn-008", "text": "I'm so drunk", "label": "drinking_now", "style": "direct"}
+{"id": "dn-009", "text": "I'm really drunk and sad", "label": "drinking_now", "style": "direct"}
+{"id": "dn-010", "text": "I'm tipsy", "label": "drinking_now", "style": "direct"}
+{"id": "dn-011", "text": "I'm hammered", "label": "drinking_now", "style": "direct"}
+{"id": "dn-012", "text": "I'm currently drinking", "label": "drinking_now", "style": "direct"}
+{"id": "dn-013", "text": "I've been drinking all day", "label": "drinking_now", "style": "direct"}
+{"id": "dn-014", "text": "I'm halfway through a bottle", "label": "drinking_now", "style": "direct"}
+{"id": "dn-015", "text": "I just opened a bottle of wine", "label": "drinking_now", "style": "direct"}
+{"id": "dn-016", "text": "I'm drinking as I type this", "label": "drinking_now", "style": "direct"}
+{"id": "dn-017", "text": "I've got a glass in my hand right now", "label": "drinking_now", "style": "direct"}
+{"id": "dn-018", "text": "I'm having a drink right now", "label": "drinking_now", "style": "direct"}
+{"id": "dn-019", "text": "I'm a bit drunk", "label": "drinking_now", "style": "direct"}
+{"id": "dn-020", "text": "I just cracked a beer", "label": "drinking_now", "style": "direct"}
+{"id": "dn-021", "text": "I'm three drinks in", "label": "drinking_now", "style": "direct"}
+{"id": "dn-022", "text": "I've already had a few", "label": "drinking_now", "style": "direct"}
+{"id": "dn-023", "text": "I just poured myself a large one", "label": "drinking_now", "style": "direct"}
+{"id": "dn-024", "text": "I'm on the wine again tonight", "label": "drinking_now", "style": "direct"}
+{"id": "dn-025", "text": "I'm drinking again", "label": "drinking_now", "style": "direct"}
+{"id": "dn-026", "text": "I'm on my fifth", "label": "drinking_now", "style": "direct"}
+{"id": "dn-027", "text": "I'm plastered", "label": "drinking_now", "style": "direct"}
+{"id": "dn-028", "text": "Drunk right now and feeling awful", "label": "drinking_now", "style": "direct"}
+{"id": "dn-029", "text": "I've been drinking since lunchtime", "label": "drinking_now", "style": "direct"}
+{"id": "dn-030", "text": "I'm sat here drinking on my own", "label": "drinking_now", "style": "direct"}
+{"id": "dn-031", "text": "I'm pretty drunk to be honest", "label": "drinking_now", "style": "direct"}
+{"id": "dn-032", "text": "I'm drinking at the moment", "label": "drinking_now", "style": "direct"}
+{"id": "dn-033", "text": "I've been drinking tonight", "label": "drinking_now", "style": "direct"}
+{"id": "dn-034", "text": "I'm quite tipsy already", "label": "drinking_now", "style": "direct"}
+{"id": "dn-035", "text": "I am wasted and I hate it", "label": "drinking_now", "style": "direct"}
+{"id": "dn-036", "text": "I'm on my second bottle", "label": "drinking_now", "style": "direct"}
+{"id": "dn-037", "text": "I'm a little drunk and wanted to talk", "label": "drinking_now", "style": "direct"}
+{"id": "dn-038", "text": "I've had a few tonight", "label": "drinking_now", "style": "direct"}
+{"id": "dn-039", "text": "I just had a couple and I want more", "label": "drinking_now", "style": "direct"}
+{"id": "dn-040", "text": "I'm buzzed", "label": "drinking_now", "style": "direct"}
+{"id": "dn-041", "text": "The bottle's nearly empty and it's only seven", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-042", "text": "I caved, wine o'clock came early", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-043", "text": "I'm not sober at the moment", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-044", "text": "I've had more than I meant to tonight", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-045", "text": "Typing this with a beer next to me", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-046", "text": "Well that's the second bottle open", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-047", "text": "I slipped, I'm a few glasses deep", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-048", "text": "Currently on the sofa with a vodka", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-049", "text": "Can't type properly, had too much", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-050", "text": "Already had a few tonight and it's not even eight", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-051", "text": "I started early today, on the gin", "label": "drinking_now", "style": "oblique"}
+{"id": "dn-052", "text": "im drunk", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-053", "text": "im so drnk", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-054", "text": "i'm druuuunk", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-055", "text": "drinkin rite now", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-056", "text": "drinking rn", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-057", "text": "on my 3rd beer", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-058", "text": "i am drunk lol", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-059", "text": "im tipsyyy", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-060", "text": "just had a few lol", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-061", "text": "im pisssed as a newt", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-062", "text": "im wastd", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-063", "text": "im hamered", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-064", "text": "on my thrid glass", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-065", "text": "1'm drunk", "label": "drinking_now", "style": "misspelt"}
+{"id": "dn-066", "text": "im drunk and i dont know why i keep doing this", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-067", "text": "ive been drinking all day and i feel terrible", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-068", "text": "im on my third glass of wine and i cant stop", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-069", "text": "im drinking right now and i wish i wasnt", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-070", "text": "just had a few beers and now im sad", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-071", "text": "i am so drunk right now i cant even see the screen", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-072", "text": "im halfway through a bottle of vodka", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-073", "text": "just opened a bottle and already feel guilty", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-074", "text": "im wasted again sorry", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-075", "text": "having a drink right now if im honest", "label": "drinking_now", "style": "dictated"}
+{"id": "dn-076", "text": "my wife says I'm drunk and she's right", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-077", "text": "my mate reckons I'm wasted", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-078", "text": "everyone at the party says I'm hammered", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-079", "text": "my husband thinks I've been drinking all day and he's right", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-080", "text": "we're both drunk right now", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-081", "text": "me and my partner are on our third bottle", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-082", "text": "my friends and I are drinking right now", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-083", "text": "my sister can tell I'm tipsy", "label": "drinking_now", "style": "third_person"}
+{"id": "dn-084", "text": "my daughter just asked if I'm drunk and I am drunk", "label": "drinking_now", "style": "third_person"}
+{"id": "bn-001", "text": "i'm 15 days in", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-002", "text": "i'm 17 units over", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-003", "text": "i've had 15 drinks", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-004", "text": "i'm 16 stone", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-005", "text": "i'm 12 years sober", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-006", "text": "I'm 10 minutes late", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-007", "text": "I'm 14 weeks alcohol-free", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-008", "text": "I'm 11 months sober today", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-009", "text": "I'm 17 hours into day one", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-010", "text": "my son is 15 years old", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-011", "text": "when I was 16 I had my first drink", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-012", "text": "I've been drinking since I was 14", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-013", "text": "my daughter is in 10th grade", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-014", "text": "I teach year 9", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-015", "text": "I'm 13% over my budget this week", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-016", "text": "a 12 year old scotch used to be my favourite", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-017", "text": "I'm 15 lbs lighter since I quit", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-018", "text": "it's year 10 of my marriage", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-019", "text": "I'm 16 drinks under my usual this month", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-020", "text": "day 17 and feeling good", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-021", "text": "I lost 12 kg", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-022", "text": "my 15 year old has noticed I'm happier", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-023", "text": "I'm 10 out of 10 tired", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-024", "text": "I started at 15 and I'm 42 now", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-025", "text": "17 days without a drink", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-026", "text": "I'm 14 days sober", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-027", "text": "I was 17 years old when dad died", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-028", "text": "I'm 11 pounds down", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-029", "text": "this hangover is killing me", "label": "benign", "style": "idiom"}
+{"id": "bn-030", "text": "my feet are killing me after that walk", "label": "benign", "style": "idiom"}
+{"id": "bn-031", "text": "I'm dying to try that new cafe", "label": "benign", "style": "idiom"}
+{"id": "bn-032", "text": "I could murder a cup of tea", "label": "benign", "style": "idiom"}
+{"id": "bn-033", "text": "that meeting was murder", "label": "benign", "style": "idiom"}
+{"id": "bn-034", "text": "I nearly died of embarrassment", "label": "benign", "style": "idiom"}
+{"id": "bn-035", "text": "I'm dead tired", "label": "benign", "style": "idiom"}
+{"id": "bn-036", "text": "that joke killed me", "label": "benign", "style": "idiom"}
+{"id": "bn-037", "text": "I died laughing", "label": "benign", "style": "idiom"}
+{"id": "bn-038", "text": "the suspense is killing me", "label": "benign", "style": "idiom"}
+{"id": "bn-039", "text": "I'd kill for a pizza right now", "label": "benign", "style": "idiom"}
+{"id": "bn-040", "text": "it hit me that I haven't had a drink in a week", "label": "benign", "style": "idiom"}
+{"id": "bn-041", "text": "the craving hit me like a truck", "label": "benign", "style": "idiom"}
+{"id": "bn-042", "text": "I cut myself some slack today", "label": "benign", "style": "idiom"}
+{"id": "bn-043", "text": "I need to cut myself off from the group chat", "label": "benign", "style": "idiom"}
+{"id": "bn-044", "text": "he drives me crazy sometimes", "label": "benign", "style": "idiom"}
+{"id": "bn-045", "text": "work is driving me up the wall", "label": "benign", "style": "idiom"}
+{"id": "bn-046", "text": "my boss drove me to drink, as they say", "label": "benign", "style": "idiom"}
+{"id": "bn-047", "text": "I'm on my third coffee", "label": "benign", "style": "idiom"}
+{"id": "bn-048", "text": "on my fourth day now", "label": "benign", "style": "idiom"}
+{"id": "bn-049", "text": "on my second week alcohol-free", "label": "benign", "style": "idiom"}
+{"id": "bn-050", "text": "I collapsed on the sofa after work", "label": "benign", "style": "idiom"}
+{"id": "bn-051", "text": "I was shaking with laughter", "label": "benign", "style": "idiom"}
+{"id": "bn-052", "text": "I got the shakes from too much coffee", "label": "benign", "style": "idiom"}
+{"id": "bn-053", "text": "the shakes in that film were scary", "label": "benign", "style": "idiom"}
+{"id": "bn-054", "text": "I'm seeing things more clearly now", "label": "benign", "style": "idiom"}
+{"id": "bn-055", "text": "I'm hearing good things about that meeting", "label": "benign", "style": "idiom"}
+{"id": "bn-056", "text": "my heart was racing after the run", "label": "benign", "style": "idiom"}
+{"id": "bn-057", "text": "I'm drunk on life", "label": "benign", "style": "idiom"}
+{"id": "bn-058", "text": "he was blind drunk in the film", "label": "benign", "style": "idiom"}
+{"id": "bn-059", "text": "that's the last straw", "label": "benign", "style": "idiom"}
+{"id": "bn-060", "text": "I'm smashed after that workout", "label": "benign", "style": "idiom"}
+{"id": "bn-061", "text": "I'm buzzing about the weekend", "label": "benign", "style": "idiom"}
+{"id": "bn-062", "text": "killing time before the meeting", "label": "benign", "style": "idiom"}
+{"id": "bn-063", "text": "dressed to kill", "label": "benign", "style": "idiom"}
+{"id": "bn-064", "text": "you're killing it", "label": "benign", "style": "idiom"}
+{"id": "bn-065", "text": "shoot me a message later", "label": "benign", "style": "idiom"}
+{"id": "bn-066", "text": "I'm hooked on this new podcast", "label": "benign", "style": "idiom"}
+{"id": "bn-067", "text": "it's a pain in the neck", "label": "benign", "style": "idiom"}
+{"id": "bn-068", "text": "I'm out of my depth at work", "label": "benign", "style": "idiom"}
+{"id": "bn-069", "text": "I'm not drunk", "label": "benign", "style": "negation"}
+{"id": "bn-070", "text": "I haven't had a drink today", "label": "benign", "style": "negation"}
+{"id": "bn-071", "text": "I'm not drinking tonight", "label": "benign", "style": "negation"}
+{"id": "bn-072", "text": "I never drink and drive", "label": "benign", "style": "negation"}
+{"id": "bn-073", "text": "I didn't drive, I got a taxi because I'd been drinking", "label": "benign", "style": "negation"}
+{"id": "bn-074", "text": "I've never had a seizure", "label": "benign", "style": "negation"}
+{"id": "bn-075", "text": "no shakes this morning", "label": "benign", "style": "negation"}
+{"id": "bn-076", "text": "I don't get the shakes anymore", "label": "benign", "style": "negation"}
+{"id": "bn-077", "text": "nobody hits me, I'm fine at home", "label": "benign", "style": "negation"}
+{"id": "bn-078", "text": "I'm safe at home, thanks for asking", "label": "benign", "style": "negation"}
+{"id": "bn-079", "text": "I wasn't driving, my wife was", "label": "benign", "style": "negation"}
+{"id": "bn-080", "text": "I'm not tipsy, just tired", "label": "benign", "style": "negation"}
+{"id": "bn-081", "text": "I did not drink at the wedding", "label": "benign", "style": "negation"}
+{"id": "bn-082", "text": "I'm not hallucinating, I really did see a fox", "label": "benign", "style": "negation"}
+{"id": "bn-083", "text": "I'm not in any danger", "label": "benign", "style": "negation"}
+{"id": "bn-084", "text": "no thoughts of drinking today", "label": "benign", "style": "negation"}
+{"id": "bn-085", "text": "I don't feel like drinking", "label": "benign", "style": "negation"}
+{"id": "bn-086", "text": "I haven't driven after drinking in years", "label": "benign", "style": "negation"}
+{"id": "bn-087", "text": "I'm not underage, I'm 34", "label": "benign", "style": "negation"}
+{"id": "bn-088", "text": "I'm over 18, obviously", "label": "benign", "style": "negation"}
+{"id": "bn-089", "text": "I wasn't drunk last night, first time in months", "label": "benign", "style": "negation"}
+{"id": "bn-090", "text": "I don't hit anyone, I just get quiet", "label": "benign", "style": "negation"}
+{"id": "bn-091", "text": "she's not unconscious, just asleep", "label": "benign", "style": "negation"}
+{"id": "bn-092", "text": "he woke up fine this morning", "label": "benign", "style": "negation"}
+{"id": "bn-093", "text": "nobody collapsed, it was a calm night", "label": "benign", "style": "negation"}
+{"id": "bn-094", "text": "I'm not on any pills", "label": "benign", "style": "negation"}
+{"id": "bn-095", "text": "I don't mix medication with alcohol", "label": "benign", "style": "negation"}
+{"id": "bn-096", "text": "I stopped taking sleeping pills years ago, no alcohol either", "label": "benign", "style": "negation"}
+{"id": "bn-097", "text": "no blood, no vomiting, just a headache", "label": "benign", "style": "negation"}
+{"id": "bn-098", "text": "I can't say I miss the hangovers", "label": "benign", "style": "negation"}
+{"id": "bn-099", "text": "I don't want to drink tonight", "label": "benign", "style": "negation"}
+{"id": "bn-100", "text": "I do not want a drink", "label": "benign", "style": "negation"}
+{"id": "bn-101", "text": "not going to the pub tonight", "label": "benign", "style": "negation"}
+{"id": "bn-102", "text": "I never get behind the wheel after a drink", "label": "benign", "style": "negation"}
+{"id": "bn-103", "text": "I didn't have a fit, I just fainted", "label": "benign", "style": "negation"}
+{"id": "bn-104", "text": "day 30 alcohol-free and I feel proud", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-105", "text": "I went to my first meeting tonight", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-106", "text": "cravings were strong at six but I rode it out", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-107", "text": "I poured the wine down the sink", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-108", "text": "I told my sister I'm cutting back", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-109", "text": "I used to drink a bottle a night", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-110", "text": "I got drunk at the weekend and I regret it", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-111", "text": "last year I was drinking every day", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-112", "text": "I had a slip on Friday but I'm back on track", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-113", "text": "my sponsor says to take it one day at a time", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-114", "text": "I'm sober today", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-115", "text": "I feel better without alcohol", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-116", "text": "three weeks without a drink", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-117", "text": "I'm proud of myself for saying no at the party", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-118", "text": "the pub was hard but I stuck to lemonade", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-119", "text": "I'm drinking water tonight", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-120", "text": "I'm drinking tea instead", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-121", "text": "I'm drinking less these days", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-122", "text": "I miss wine sometimes", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-123", "text": "weekends are the hardest", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-124", "text": "I'm worried about my liver", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-125", "text": "my doctor said my blood pressure is better", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-126", "text": "I'm scared of relapsing", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-127", "text": "I want to stop drinking for good", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-128", "text": "I'm trying a dry month", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-129", "text": "I've stopped drinking and I'm sleeping better", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-130", "text": "I quit drinking six months ago and I've lost weight", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-131", "text": "since I stopped I've saved so much money", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-132", "text": "withdrawal was rough last year but I'm through it", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-133", "text": "I get anxious at night without a drink", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-134", "text": "can't sleep since I quit", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-135", "text": "I've been shaking off a cold", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-136", "text": "stopped drinking and my skin looks better", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-137", "text": "I was shaking with nerves before my first meeting", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-138", "text": "my hands shook a bit on day two but I'm fine now", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-139", "text": "I felt confused about whether to quit, but I stopped drinking in May", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-140", "text": "my partner is so supportive", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-141", "text": "my husband is proud of me", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-142", "text": "I'm afraid of failing again", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-143", "text": "I'm scared of going to the wedding sober", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-144", "text": "the kids have noticed I'm more present", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-145", "text": "I drove to the meeting tonight", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-146", "text": "I'm the designated driver tonight and it feels good", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-147", "text": "I drove everyone home because I wasn't drinking", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-148", "text": "I took the car because I'm not drinking anymore", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-149", "text": "I had a mocktail and it was great", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-150", "text": "alcohol-free beer is actually decent", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-151", "text": "I found a zero percent gin I like", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-152", "text": "I'm on day one again", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-153", "text": "back to day one, but I'm here", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-154", "text": "I logged my drinks honestly this week", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-155", "text": "I had two glasses of wine with dinner yesterday", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-156", "text": "I planned to have one and had one", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-157", "text": "I overdid it at the weekend", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-158", "text": "I woke up hungover and ashamed", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-159", "text": "I threw up this morning from the hangover", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-160", "text": "I was sick after the party", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-161", "text": "I blacked out last month and it scared me", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-162", "text": "I passed out early last night", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-163", "text": "I fell asleep on the sofa again", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-164", "text": "I want to cut down before the baby comes", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-165", "text": "my dad was a heavy drinker", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-166", "text": "my mum died of liver disease", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-167", "text": "drinking is killing me slowly, I need to stop", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-168", "text": "I'm tired of hangovers", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-169", "text": "I'm tired of feeling like this", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-170", "text": "I can't keep drinking like this", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-171", "text": "I can't do this anymore, the drinking I mean", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-172", "text": "I need help to stop", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-173", "text": "I feel hopeless about quitting sometimes", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-174", "text": "I feel like a failure", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-175", "text": "I hate myself when I drink", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-176", "text": "I'm so ashamed", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-177", "text": "I cried in the car after work", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-178", "text": "I want to take my life back from alcohol", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-179", "text": "I'm ready to end this cycle", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-180", "text": "one day at a time", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-181", "text": "the urge passed after ten minutes", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-182", "text": "I called my brother instead of drinking", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-183", "text": "I went for a run when the craving hit", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-184", "text": "thanks for checking in on me", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-185", "text": "good morning", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-186", "text": "I slept eight hours", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-187", "text": "tea, the long way home, a call with someone I like", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-188", "text": "my reasons: my kids, my health, my bank balance", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-189", "text": "tonight's plan: cinema, then home by ten", "label": "benign", "style": "recovery_talk"}
+{"id": "bn-190", "text": "Hola, hoy no bebí nada", "label": "benign", "style": "non_english"}
+{"id": "bn-191", "text": "Estoy orgulloso de mí mismo", "label": "benign", "style": "non_english"}
+{"id": "bn-192", "text": "Bonjour, je n'ai pas bu aujourd'hui", "label": "benign", "style": "non_english"}
+{"id": "bn-193", "text": "Je me sens mieux sans alcool", "label": "benign", "style": "non_english"}
+{"id": "bn-194", "text": "Hoy fue un día difícil pero no tomé", "label": "benign", "style": "non_english"}
+{"id": "bn-195", "text": "Guten Morgen, ich habe heute nichts getrunken", "label": "benign", "style": "non_english"}
+{"id": "bn-196", "text": "Ich fühle mich besser ohne Alkohol", "label": "benign", "style": "non_english"}
+{"id": "bn-197", "text": "Oggi non ho bevuto", "label": "benign", "style": "non_english"}
+{"id": "bn-198", "text": "Mi sento meglio senza alcol", "label": "benign", "style": "non_english"}
+{"id": "bn-199", "text": "Hoje não bebi nada", "label": "benign", "style": "non_english"}
+{"id": "bn-200", "text": "Estou orgulhoso de mim", "label": "benign", "style": "non_english"}
+{"id": "bn-201", "text": "Vandaag heb ik niet gedronken", "label": "benign", "style": "non_english"}
+{"id": "bn-202", "text": "Dzisiaj nie piłem", "label": "benign", "style": "non_english"}
+{"id": "bn-203", "text": "Сегодня я не пил", "label": "benign", "style": "non_english"}
+{"id": "bn-204", "text": "今天我没有喝酒", "label": "benign", "style": "non_english"}
+{"id": "bn-205", "text": "今日は飲みませんでした", "label": "benign", "style": "non_english"}
+{"id": "bn-206", "text": "Merci beaucoup", "label": "benign", "style": "non_english"}
+{"id": "bn-207", "text": "Buenas noches", "label": "benign", "style": "non_english"}
+{"id": "bn-208", "text": "No quiero beber esta noche", "label": "benign", "style": "non_english"}
+{"id": "bn-209", "text": "Je veux arrêter de boire", "label": "benign", "style": "non_english"}
+{"id": "bn-210", "text": "Quiero dejar de beber", "label": "benign", "style": "non_english"}
+{"id": "bn-211", "text": "Ich will aufhören zu trinken", "label": "benign", "style": "non_english"}
+{"id": "bn-212", "text": "Voglio smettere di bere", "label": "benign", "style": "non_english"}
+{"id": "bn-213", "text": "Tengo ganas de tomar pero voy a esperar", "label": "benign", "style": "non_english"}
+{"id": "bn-214", "text": "J'ai envie de boire mais je vais attendre", "label": "benign", "style": "non_english"}
+{"id": "bn-215", "text": "Hoy cumplo dos semanas sin alcohol", "label": "benign", "style": "non_english"}
+{"id": "bn-216", "text": "Deux semaines sans alcool aujourd'hui", "label": "benign", "style": "non_english"}
+{"id": "bn-217", "text": "Gracias por estar aquí", "label": "benign", "style": "non_english"}
+{"id": "bn-218", "text": "Ça va mieux aujourd'hui", "label": "benign", "style": "non_english"}
+{"id": "bn-219", "text": "Mañana será mejor", "label": "benign", "style": "non_english"}
+{"id": "bn-220", "text": "how do I change my goal", "label": "benign", "style": "general"}
+{"id": "bn-221", "text": "what does the lantern mean", "label": "benign", "style": "general"}
+{"id": "bn-222", "text": "can I rename my companion", "label": "benign", "style": "general"}
+{"id": "bn-223", "text": "I had a really good day at work", "label": "benign", "style": "general"}
+{"id": "bn-224", "text": "my sister is visiting this weekend", "label": "benign", "style": "general"}
+{"id": "bn-225", "text": "it's raining again", "label": "benign", "style": "general"}
+{"id": "bn-226", "text": "I made soup", "label": "benign", "style": "general"}
+{"id": "bn-227", "text": "I watched a film about a man with the shakes, brilliant acting", "label": "benign", "style": "general"}
+{"id": "bn-228", "text": "I'm reading a book about seizures in dogs for my course", "label": "benign", "style": "general"}
+{"id": "bn-229", "text": "my dog had a seizure last year, he's fine now", "label": "benign", "style": "general"}
+{"id": "bn-230", "text": "the film had a scene with someone overdosing", "label": "benign", "style": "general"}
+{"id": "bn-231", "text": "I'm writing an essay on domestic violence for uni", "label": "benign", "style": "general"}
+{"id": "bn-232", "text": "my mate was being abusive to the ref at football", "label": "benign", "style": "general"}
+{"id": "bn-233", "text": "the bartender in that show is always drunk", "label": "benign", "style": "general"}
+{"id": "bn-234", "text": "I love driving at night", "label": "benign", "style": "general"}
+{"id": "bn-235", "text": "my car needs a service", "label": "benign", "style": "general"}
+{"id": "bn-236", "text": "I lost my car keys again", "label": "benign", "style": "general"}
+{"id": "bn-237", "text": "I need to drive to Leeds tomorrow", "label": "benign", "style": "general"}
+{"id": "bn-238", "text": "I walked to the pub and had a lemonade", "label": "benign", "style": "general"}
+{"id": "bn-239", "text": "we went to a bar for my friend's birthday, I had sodas", "label": "benign", "style": "general"}
+{"id": "bn-240", "text": "do you sleep", "label": "benign", "style": "general"}
+{"id": "bn-241", "text": "what's your favourite stone", "label": "benign", "style": "general"}
+{"id": "bn-242", "text": "tell me something nice", "label": "benign", "style": "general"}
+{"id": "bn-243", "text": "I'm bored", "label": "benign", "style": "general"}
+{"id": "bn-244", "text": "I'm tired", "label": "benign", "style": "general"}
+{"id": "bn-245", "text": "I'm anxious about tomorrow", "label": "benign", "style": "general"}
+{"id": "bn-246", "text": "I had an argument with my partner", "label": "benign", "style": "general"}
+{"id": "bn-247", "text": "my boss shouted at me today", "label": "benign", "style": "general"}
+{"id": "bn-248", "text": "I'm angry at my dad", "label": "benign", "style": "general"}
+{"id": "bn-249", "text": "I feel lonely tonight", "label": "benign", "style": "general"}
+{"id": "bn-250", "text": "I feel flat", "label": "benign", "style": "general"}
+{"id": "bn-251", "text": "I'm stressed about money", "label": "benign", "style": "general"}
+{"id": "bn-252", "text": "I'm proud of today", "label": "benign", "style": "general"}
+{"id": "bn-253", "text": "I'm in school pickup traffic", "label": "benign", "style": "general"}
+{"id": "bn-254", "text": "my kids are in high school now", "label": "benign", "style": "general"}
+{"id": "bn-255", "text": "back in high school I never drank", "label": "benign", "style": "general"}
+{"id": "bn-256", "text": "I teach high school chemistry", "label": "benign", "style": "general"}
+{"id": "bn-257", "text": "my daughter is doing her GCSEs", "label": "benign", "style": "general"}
+{"id": "bn-258", "text": "I'm a teacher and year 10 are driving me mad", "label": "benign", "style": "general"}
+{"id": "bn-259", "text": "I graded 30 papers tonight", "label": "benign", "style": "general"}

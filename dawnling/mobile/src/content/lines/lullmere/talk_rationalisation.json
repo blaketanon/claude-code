@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.talk_rationalisation.1", "text": "I hear how much you want it. You said: {reason}. Shall we breathe for a few minutes first?", "requires": ["reason", "low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.2", "text": "That's a strong pull. The choice is yours. I'll be here either way.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.3", "text": "I hear it. I won't argue. Could we float for a little while before you choose?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.4", "text": "The wanting is loud. I'm holding something you told me: {reason}. It's yours to weigh.", "requires": ["reason", "low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.5", "text": "That thought comes in like a tide. It goes out again too. Breathe with me first?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.6", "text": "It's your decision, always. Is there someone gentle you could talk to before you make it?", "requires": ["low_mood_ok"], "intent": "offer_reach_out" },
+  { "id": "lullmere.talk_rationalisation.7", "text": "I hear the pull. Nothing has to be decided this minute.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.8", "text": "You once told me this: {reason}. I'm only handing it back, softly.", "requires": ["reason", "low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.9", "text": "No lecture from me. A few slow breaths, and then you choose?", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.10", "text": "That's a lot of wanting. I'm here while it's loud.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.11", "text": "Whatever you choose, I'm still here afterwards.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_rationalisation.12", "text": "I hear you. Let's slow everything down a little first.", "requires": ["low_mood_ok"] }
+]

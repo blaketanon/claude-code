@@ -1,0 +1,17 @@
+{
+  "id": "crisis.someone_else",
+  "version": 1,
+  "locale": "en",
+  "category": "third_party_emergency",
+  "title": "Is someone with you in trouble? Call {emergency} now.",
+  "body": [
+    "Call if someone: can't be woken · is breathing slowly or unevenly · is being sick while passed out · has had a fit · has blue, pale or cold skin · has taken pills or other drugs with alcohol.",
+    "While you wait: stay with them. If they're unconscious but breathing, lay them on their side. Keep them warm.",
+    "Don't: leave them to sleep it off · give them coffee · put them in a cold shower · walk them around · make them sick.",
+    "If they're having a seizure: move things away from them, don't hold them down, don't put anything in their mouth, and call {emergency}."
+  ],
+  "actions": [
+    "emergency"
+  ],
+  "clinicalSignOff": null
+}

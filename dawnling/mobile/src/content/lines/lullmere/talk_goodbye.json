@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.talk_goodbye.1", "text": "Off you go. Slow is fine.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.2", "text": "Goodbye for now. Be gentle out there.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.3", "text": "Go softly. The shelf will keep.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.4", "text": "Bye, you. Take the slow way.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.5", "text": "Go well. Find something warm.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.6", "text": "See you when the tide brings you.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.7", "text": "Goodbye. Let the day be kind.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.8", "text": "Off you drift. Lovely to have you.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.9", "text": "Bye for now. Say hello to someone kind.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.10", "text": "Go on, you. Everything here keeps.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.11", "text": "Take care. One slow breath at a time.", "requires": ["low_mood_ok"] },
+  { "id": "lullmere.talk_goodbye.12", "text": "Goodbye. That was a soft, good talk.", "requires": ["low_mood_ok"] }
+]

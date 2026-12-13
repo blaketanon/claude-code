@@ -1,0 +1,9 @@
+[
+  { "id": "lullmere.milestone.1", "text": "{n} days in a row. My fan kept a pearl for them. Something kind for tomorrow?", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_plural"] },
+  { "id": "lullmere.milestone.2", "text": "One whole day. My fan kept a pearl for it. Something kind for tomorrow?", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_singular"] },
+  { "id": "lullmere.milestone.3", "text": "{n} days, one after another, like a string of small pearls.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_plural"] },
+  { "id": "lullmere.milestone.4", "text": "One day. The first pearl. I'm keeping it somewhere warm.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window", "n_singular"] },
+  { "id": "lullmere.milestone.5", "text": "I made you something. It's on the shelf, catching the light.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.milestone.6", "text": "A new keepsake. I chose the smoothest one.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.milestone.7", "text": "Something for the shelf. It suits you.", "requires": ["not_soft_landing", "low_mood_ok", "not_quiet_window"] }
+]

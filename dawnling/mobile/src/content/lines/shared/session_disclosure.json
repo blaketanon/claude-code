@@ -1,0 +1,3 @@
+[
+  { "id": "shared.session_disclosure.1", "text": "Quick reminder: I'm an AI companion, not a person or a clinician, and no one else reads this.", "requires": ["low_mood_ok"] }
+]

@@ -1,0 +1,17 @@
+[
+  { "id": "cairnlet.talk_greeting.1", "text": "Hello. Pull up a stone.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.2", "text": "There you are. Good.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.3", "text": "Hello. I'm sitting. Join me.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.4", "text": "Morning. The ledge is open.", "buckets": ["morning"], "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.5", "text": "Afternoon. Warm stones today.", "buckets": ["afternoon"], "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.6", "text": "Evening. Good light for a sit.", "buckets": ["evening"], "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.7", "text": "Late hello. The ledge is quiet. Come and sit.", "buckets": ["night"], "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.8", "text": "Oh, hello. What's the weather like in your day?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.9", "text": "Hello. No agenda here. Talk or sit.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.10", "text": "Hello, you. I've got a few words and plenty of time.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.11", "text": "Hi. I was only stacking. I'm listening.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.12", "text": "Hello. Want a tool, your reasons, or just a quiet minute?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.13", "text": "Good to see you. How is today going?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.14", "text": "Hello. Say anything. Or nothing. Both work on a ledge.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_greeting.15", "text": "Hello, {name}. The sitting stone is warm.", "requires": ["low_mood_ok"] }
+]

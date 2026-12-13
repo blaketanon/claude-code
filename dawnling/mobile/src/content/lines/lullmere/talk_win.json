@@ -1,0 +1,14 @@
+[
+  { "id": "lullmere.talk_win.1", "text": "You did that. Softly, and by yourself.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.2", "text": "That took something. I saw it.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.3", "text": "Lovely. Truly. Let it settle in.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.4", "text": "You stayed with what you chose. That's the steady kind of strong.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.5", "text": "A quiet win. Those keep the longest.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.6", "text": "I felt that. Warm, right through my fan.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.7", "text": "That was effort, gently made. Well carried.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.8", "text": "You did the hard, slow thing. Lovely.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.9", "text": "I'm keeping a little light for that one.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.10", "text": "That's yours. Hold it a moment.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.11", "text": "Softly done. No splash needed.", "requires": ["low_mood_ok", "not_quiet_window"] },
+  { "id": "lullmere.talk_win.12", "text": "You tried, and you followed through. I noticed.", "requires": ["low_mood_ok", "not_quiet_window"] }
+]

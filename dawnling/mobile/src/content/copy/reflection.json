@@ -1,0 +1,73 @@
+{
+  "title": "Your week",
+  "postcard": {
+    "title": "A postcard of your week",
+    "drawnBy": "Drawn by {name}",
+    "goalDays": "Goal days: {n}",
+    "checkIns": "Check-ins: {n}",
+    "waves": "Waves ridden: {n}",
+    "moodTrend": {
+      "up": "Mood: lifting",
+      "flat": "Mood: steady",
+      "down": "Mood: heavier",
+      "mixed": "Mood: up and down"
+    },
+    "a11y": "A postcard of your week: {goalDays} goal days, {checkIns} check-ins, {waves} waves ridden"
+  },
+  "summary": {
+    "label": "The week in a line"
+  },
+  "prompts": {
+    "intro": "Three questions. Skip any of them.",
+    "helped": "What helped?",
+    "hard": "What was hard?",
+    "tryNext": "One thing to try next week",
+    "placeholder": "A line or two",
+    "tryNextNote": "This one is saved as an if-then plan.",
+    "skip": "Skip",
+    "next": "Next"
+  },
+  "goalReview": {
+    "title": "Does your goal still fit?",
+    "current": "Your goal now: {goal}",
+    "modes": {
+      "getting_ready": "Getting ready",
+      "alcohol_free": "Alcohol-free",
+      "break": "A break",
+      "cut_back": "Cut back",
+      "tracking": "Just track"
+    },
+    "keep": "Keep",
+    "adjust": "Adjust",
+    "change": "Change",
+    "safetyCheckFirst": "Switching to alcohol-free or a break starts with the safety check questions.",
+    "nextWeekNumbers": "Set next week's numbers yourself.",
+    "nothingChanges": "Nothing you've earned changes"
+  },
+  "offer": {
+    "title": "A next step, if you want one"
+  },
+  "dueItems": {
+    "safetyRecheck": {
+      "title": "Time for the safety questions again",
+      "body": "It has been a while, and answers can change.",
+      "open": "Go through them",
+      "later": "Later"
+    }
+  },
+  "reward": {
+    "root": "+1 Root for looking back",
+    "saved": "Postcard saved to your shelf."
+  },
+  "contentDrop": {
+    "title": "New this week",
+    "diary": "From {name}'s diary",
+    "diaryReread": "From the diary, a year ago",
+    "skill": "This week's card",
+    "skillRevisit": "A card to revisit",
+    "skillEarlier": "What you said last time",
+    "openCard": "Read the card",
+    "found": "Found beside the trail"
+  },
+  "done": "Done"
+}

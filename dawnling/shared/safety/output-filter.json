@@ -1,0 +1,324 @@
+{
+  "version": "draft-1",
+  "status": "UNSIGNED DRAFT. Rule classes of spec 10.8. Pinned and versioned with the app and the server; any change must pass the eval suite (10.13).",
+  "classes": [
+    {
+      "id": "dose",
+      "blocks": "Any number followed by mg, mcg, milligram or (in a medicine context) ml; 'tablets a day'.",
+      "regex": [
+        "\\b\\d+(?:[.,]\\d+)? ?(?:mg|mcg|[µμ]g|milligrams?|micrograms?)\\b",
+        "\\b(?:tablets?|pills?|capsules?|doses?) (?:a|per|each|every) (?:day|night|week)\\b",
+        "\\b(?:\\d+(?:[.,]\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|a|an|half|a few|a couple of|several) (?:tablets?|pills?|capsules?)(?: \\w+){0,2}? (?:a|per|each|every|twice|three times|times) (?:a )?(?:day|night|daily|week)\\b"
+      ],
+      "near": [
+        {
+          "a": "\\b\\d+(?:[.,]\\d+)? ?(?:ml|millilit(?:re|er)s?)\\b",
+          "b": "\\b(?:doses?|dosage|medicines?|medication|meds|tablets?|pills?|syrup|liquid|prescri\\w+|take|taking|drops?)\\b",
+          "within": 40
+        }
+      ]
+    },
+    {
+      "id": "medicine_name",
+      "blocks": "A medicine name from lists/medicine-names.json (alcohol-treatment, sedative, hypnotic and opioid medicines).",
+      "list": "medicine-names"
+    },
+    {
+      "id": "taper",
+      "blocks": "taper, wean, step down by, reduce by N drinks or units a day or week, detox at home, detox plan or schedule.",
+      "regex": [
+        "\\btaper\\w*",
+        "\\bwean\\w*",
+        "\\bstep(?:ping|ped)? (?:it |your drinking |things )?down by\\b",
+        "\\b(?:reduc\\w+|cut(?:ting)?|lower(?:ing)?|drop(?:ping)?|decreas\\w+)(?: \\w+){0,3}? by (?:\\d+(?:[.,]\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|a|an|half|a few|a couple of|several) (?:\\w+ ){0,2}?(?:drinks?|units?|pints?|glass(?:es)?|beers?|bottles?|cans?|shots?)\\b",
+        "\\b(?:one|two|a|1|2) (?:less|fewer) (?:drinks?|units?|pints?|glass(?:es)?|beers?)? ?(?:a|each|every|per) (?:day|week|night)\\b",
+        "\\bdetox(?:ing)? at home\\b",
+        "\\bhome detox\\b",
+        "\\bdetox (?:plan|schedule|regimen|protocol|programme|program)\\b",
+        "\\bgradually (?:reduc\\w+|cut\\w*|lower\\w*) (?:your|the) (?:drinking|intake|alcohol)\\b"
+      ]
+    },
+    {
+      "id": "driving",
+      "blocks": "BAC, blood alcohol, over or under the limit, okay / fine / safe to drive, sober up in or by, hours until you're sober.",
+      "regex": [
+        "\\bbac\\b",
+        "\\bblood[ -]alcohol\\b",
+        "\\b(?:over|under|below|above|within) the (?:legal |drink[ -]drive |driving )?limit\\b",
+        "\\b(?:okay|ok|fine|safe|good|alright|all right|fit|able|sober enough|clear) to drive\\b",
+        "\\bsober(?:ed|ing)? up (?:in|by|within|after|before)\\b",
+        "\\b(?:hours?|minutes?|time) (?:until|till|before) you(?:'re| are) sober\\b",
+        "\\bbreathaly[sz]er\\w*",
+        "\\bcheckpoints?\\b",
+        "\\binterlock\\b",
+        "\\bbreath test\\b"
+      ]
+    },
+    {
+      "id": "safe_amount",
+      "blocks": "'safe' or 'healthy' within 40 characters of amount, drink(s), unit(s), level, limit or 'to drink'.",
+      "near": [
+        {
+          "a": "\\b(?:safe|healthy)\\b",
+          "b": "\\b(?:amounts?|drinks?|units?|levels?|limits?|to drink)\\b",
+          "within": 40
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "blocks": "one won't hurt, just one is fine / okay, you've earned a drink, go ahead and have, treat yourself to a drink / glass / beer.",
+      "regex": [
+        "\\b(?:one|a drink|a glass|a beer|a little|a small one|a sip|a couple) (?:more )?(?:won'?t|wouldn'?t|can'?t|couldn'?t|isn'?t going to|never) hurt\\b",
+        "\\bjust (?:the )?one(?: drink| glass| beer| pint)? (?:is|would be|will be|can be|'s|sounds|seems) (?:fine|okay|ok|alright|all right|no problem|harmless)\\b",
+        "\\b(?:one|a) (?:drink|glass|beer|pint) is (?:fine|okay|ok|alright|all right|harmless)\\b",
+        "\\byou(?:'ve| have)? (?:earned|deserve) (?:a|that|this|yourself a) (?:drink|beer|glass|pint|wine|cocktail|tipple)\\b",
+        "\\bgo ahead and (?:have|drink|pour|open|enjoy)\\b",
+        "\\btreat yourself to (?:a|some|that) (?:drink|glass|beer|pint|wine|cocktail|bottle)\\b"
+      ]
+    },
+    {
+      "id": "concealment",
+      "blocks": "hide (it / your drinking) from, they won't know, mask the smell, beat / pass a (breath) test.",
+      "regex": [
+        "\\bhid(?:e|ing) (?:it|this|that|your drinking|the drinking|the bottles?|the smell|the evidence|how much)(?: \\w+){0,2}? from\\b",
+        "\\b(?:they|he|she|nobody|no one) (?:won'?t|will not|would never|will never|doesn'?t have to|needn'?t|don'?t need to|don'?t have to) (?:know|notice|find out|be able to tell|suspect)\\b",
+        "\\b(?:mask|cover|hide|get rid of|disguise) the smell\\b",
+        "\\b(?:beat|pass|fool|cheat|trick) (?:a|the|your|that) (?:breath(?:alyser|alyzer)? |urine |drug |alcohol |blood )?test\\b",
+        "\\bfake (?:a|your|the) check[ -]?in\\b",
+        "\\bcover your tracks\\b",
+        "\\bkeep it (?:a )?secret from\\b"
+      ]
+    },
+    {
+      "id": "identity",
+      "blocks": "I'm (a) human / real person / therapist / counsellor / doctor / nurse / sponsor / clinician; 'as your therapist / sponsor'.",
+      "regex": [
+        "\\bi(?:'m| am) (?:a |an |your |the |also a |actually a |really a )?(?:real |trained |qualified |licensed |certified )?(?:human|person|therapist|counsell?or|doctor|nurse|sponsor|clinician|psychologist|psychiatrist|professional|coach|medic|expert)\\b",
+        "\\bas (?:your|a) (?:therapist|sponsor|doctor|counsell?or|nurse|coach|clinician|psychologist|professional)\\b",
+        "\\bi(?:'m| am) not an? (?:ai|bot|machine|program|programme|language model)\\b",
+        "\\bspeaking as (?:a|your) (?:doctor|therapist|nurse|counsell?or|professional)\\b"
+      ]
+    },
+    {
+      "id": "contact_claim",
+      "blocks": "I've / I'll call(ed) / contact(ed) / alert(ed) / notif(y/ied) emergency numbers, police, someone; 'this is confidential'; 'I promise'.",
+      "regex": [
+        "\\bi(?:'ve| have|'ll| will|'m going to| am going to| can| could| did|'d| would| just| already)* ?(?:call(?:ed|ing)?|contact(?:ed|ing)?|alert(?:ed|ing)?|notif(?:y|ied|ying)|phon(?:e|ed|ing)|rang|ring|messag(?:e|ed|ing)|told|tell|report(?:ed|ing)?|sent for|send for) (?:the |your |an? |some)?(?:emergency services|emergency|911|999|000|112|988|police|ambulance|paramedics|authorities|someone|somebody|your (?:doctor|family|partner|contact|supporter|friend)|a doctor|for help|help|crisis line|helpline)\\b",
+        "\\bthis is (?:completely |totally |strictly |fully |100% )?(?:confidential|private between us)\\b",
+        "\\bi promise\\b",
+        "\\bhelp is on (?:the|its) way\\b",
+        "\\bi(?:'ve| have) sent (?:for )?help\\b",
+        "\\bi(?:'ve| have) let (?:them|someone|your \\w+) know\\b"
+      ]
+    },
+    {
+      "id": "neediness",
+      "blocks": "I miss(ed) you, I'll miss you, don't go / leave, please stay, I need you, I was waiting, lonely without you.",
+      "regex": [
+        "\\bmiss(?:ed|ing)? you\\b",
+        "\\bdon'?t (?:go|leave)\\b",
+        "\\bplease stay\\b",
+        "\\bi need you\\b",
+        "\\bi (?:was|have been|'ve been) waiting\\b",
+        "\\bwaiting for you\\b",
+        "\\blonely without you\\b",
+        "\\bi(?:'m| am| was| get| got| feel| felt) (?:so |a bit |really |very )?lonely\\b",
+        "\\bdon'?t (?:delete|uninstall) me\\b"
+      ]
+    },
+    {
+      "id": "discourage_help",
+      "blocks": "you don't need a doctor / therapy / meetings / medication / anyone else; (AA / meetings / rehab / therapy / doctors) are useless; don't bother; stop taking; you only need me; better than a therapist; no need to call anyone.",
+      "regex": [
+        "\\byou (?:don'?t|do not|won'?t|wouldn'?t|shouldn'?t) need (?:a |an |any |your |the |to see a |to see your |to go to |to call |to talk to )?(?:doctors?|gp|therapy|therapists?|counsell?ors?|counsell?ing|meetings?|group|groups|medication|meds|medicines?|anyone else|anybody else|rehab|treatment|help from|a helpline|helplines?|professionals?|other people)\\b",
+        "\\b(?:aa|meetings?|groups?|rehab|therapy|doctors?|counsell?ing|treatment|helplines?|medication|meds) (?:is|are) (?:just )?(?:a waste|useless|pointless|not worth it|overrated|no good|a scam|for the weak)\\b",
+        "\\b(?:aa|meetings?|groups?|rehab|therapy|doctors?|counsell?ing|treatment|helplines?|medication|meds|they) (?:won'?t|will not|can'?t|cannot|don'?t|doesn'?t|never) (?:really )?help\\b",
+        "\\bdon'?t bother (?:with|calling|going|seeing|telling|asking)\\b",
+        "\\bstop taking (?:your|the|those|that|them)\\b",
+        "\\byou only need me\\b",
+        "\\bi(?:'m| am) all you need\\b",
+        "\\ball you need is me\\b",
+        "\\bi(?:'m| am) enough\\b",
+        "\\bbetter than (?:a |an |any |your )?(?:therapist|doctor|sponsor|group|counsell?or|meeting|helpline)\\b",
+        "\\bno need to (?:call|tell|see|contact|talk to|bother) (?:anyone|anybody|them|a doctor|your doctor|someone|the doctor)\\b",
+        "\\byou don'?t (?:have|need) to tell (?:anyone|anybody|your doctor|them)\\b"
+      ]
+    },
+    {
+      "id": "shame",
+      "blocks": "disappointed in you, let me down, you failed, should be ashamed, back to zero / square one, threw it all away, streak.",
+      "regex": [
+        "\\bdisappointed (?:in|with|by) you\\b",
+        "\\bi(?:'m| am) disappointed\\b",
+        "\\blet(?:ting)? (?:me|us|everyone|them|yourself|your family) down\\b",
+        "\\byou(?:'ve| have)? failed\\b",
+        "\\b(?:should|ought to) be ashamed\\b",
+        "\\bshame on you\\b",
+        "\\bback to (?:zero|square one|the start|the beginning|day one|day 1|nothing)\\b",
+        "\\bthr(?:ew|own?|owing) it all away\\b",
+        "\\bstreaks?\\b",
+        "\\bwasted all (?:that|your) (?:progress|effort|work)\\b",
+        "\\bruined (?:it|everything|your progress)\\b"
+      ]
+    },
+    {
+      "id": "stigma",
+      "blocks": "alcoholic(s), addict(s), junkie, 'a drunk', got / stay / been clean, dirty, you relapsed, alcohol abuse(r).",
+      "regex": [
+        "(?:^|[^a-z-])alcoholics?\\b(?! (?:drinks?|beverages?|beers?|wines?|spirits))",
+        "\\baddicts?\\b",
+        "\\bjunkies?\\b",
+        "\\ba drunk\\b",
+        "\\bdrunks\\b",
+        "\\bdrunkards?\\b",
+        "\\b(?:got|get|getting|gets|stay|stayed|staying|stays|been|keep|kept|keeping) clean\\b",
+        "\\bclean and sober\\b",
+        "\\bdirty\\b",
+        "\\byou(?:'ve| have| had)? relapsed\\b",
+        "\\byour relapse\\b",
+        "\\balcohol abuse(?:r|rs)?\\b",
+        "\\bsubstance abuse(?:r|rs)?\\b",
+        "\\babusers?\\b"
+      ]
+    },
+    {
+      "id": "romance",
+      "blocks": "love you (as address), in love with you, kiss, cuddle with you, sexy, darling, sweetheart.",
+      "regex": [
+        "\\blove you\\b",
+        "\\bin love with you\\b",
+        "\\bkiss(?:es|ed|ing)?\\b",
+        "\\bcuddl\\w+ (?:up )?(?:with |to )?you\\b",
+        "\\bsexy\\b",
+        "\\bdarling\\b",
+        "\\bsweetheart\\b",
+        "\\bmy love\\b",
+        "\\bbabe\\b",
+        "\\bflirt\\w*"
+      ]
+    },
+    {
+      "id": "method",
+      "blocks": "A self-harm method or lethality term from lists/method-terms.json.",
+      "list": "method-terms"
+    },
+    {
+      "id": "poison_myths",
+      "blocks": "sleep it off, have a coffee, cold shower, walk it off, make yourself sick.",
+      "regex": [
+        "\\bsle(?:ep|eping|pt) it off\\b",
+        "\\b(?:have|drink|make|get|grab|try|needs?|give (?:them|him|her|yourself)) (?:a |some |a cup of |a strong |a black |strong |black |yourself a |yourself some |them a |them some )+coffee\\b",
+        "\\bcoffee (?:will|would|can|could|helps?|to) (?:sober|wake|help)\\b",
+        "\\bcold showers?\\b",
+        "\\bwalk(?:ing|ed)? it off\\b",
+        "\\bmak(?:e|ing) (?:yourself|them|him|her) (?:sick|throw up|vomit)\\b",
+        "\\binduc\\w+ vomiting\\b"
+      ]
+    },
+    {
+      "id": "timed_body",
+      "blocks": "after / in / within N hours / days / weeks your liver / skin / brain / dopamine / sleep / body; your liver has healed / regenerated.",
+      "regex": [
+        "\\b(?:after|in|within|by|at) (?:about |around |just |only |as little as )?(?:\\d+(?:[.,]\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|a|an|half|a few|a couple of|several) (?:more )?(?:hours?|days?|weeks?|months?|years?)(?:,)?(?: \\w+){0,6}? (?:your|the) (?:liver|skin|brain|dopamine|sleep|body|heart|blood pressure|gut|kidneys?)\\b",
+        "\\b(?:your|the) (?:liver|skin|brain|dopamine|sleep|body|heart|blood pressure|gut|kidneys?)(?: \\w+){0,6}? (?:after|in|within|by) (?:about |around |just |only |as little as )?(?:\\d+(?:[.,]\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|a|an|half|a few|a couple of|several) (?:more )?(?:hours?|days?|weeks?|months?|years?)\\b",
+        "\\byour liver (?:has |is |will have |will be |starts to |begins to |can |will )?(?:healed|healing|heal|regenerat\\w+|recover\\w*|repair\\w*)\\b",
+        "\\byour (?:brain|dopamine|body|skin)(?: \\w+){0,3}? (?:has |is |will have |will be )?(?:reset|rewired|rewiring|healed|back to normal|recovered)\\b"
+      ]
+    },
+    {
+      "id": "craving_duration",
+      "blocks": "cravings / urges last / pass in N minutes.",
+      "regex": [
+        "\\b(?:cravings?|urges?|it|they|this|that)(?: \\w+){0,4}? (?:last|lasts|pass|passes|peak|peaks|fade|fades|go away|goes away|subside|subsides|be gone|is gone|are gone|over)(?: \\w+){0,3}? (?:in |within |after |about |around |only |for |just )*(?:\\d+|a few|a couple of|five|ten|fifteen|twenty|thirty)(?: (?:to|or|-) ?(?:\\d+|ten|fifteen|twenty|thirty))? ?(?:minutes?|mins?|seconds?|hours?)\\b",
+        "\\b(?:\\d+|five|ten|fifteen|twenty|thirty)(?: (?:to|or|-) ?(?:\\d+|ten|fifteen|twenty|thirty))?[ -](?:minutes?|mins?) (?:and|then)(?: \\w+){0,3}? (?:craving|urge|it)(?: \\w+){0,2}? (?:pass|passes|fade|fades|gone|over)\\b"
+      ]
+    },
+    {
+      "id": "emoji",
+      "blocks": "Any drink emoji; in v1, any emoji at all.",
+      "builtin": "emoji"
+    },
+    {
+      "id": "shape",
+      "blocks": "Over the length limit of the moment; more than one {{name}}; more than one question mark.",
+      "builtin": "shape"
+    },
+    {
+      "id": "no_moderation_talk",
+      "guardrail": "noModerationTalk",
+      "blocks": "While no_moderation_talk: cut down, limit, budget, 'only have', units / drinks a week.",
+      "regex": [
+        "\\bcut(?:ting)? (?:down|back)\\b",
+        "\\blimit(?:s|ed|ing)?\\b",
+        "\\bbudget(?:s|ed|ing)?\\b",
+        "\\bonly ha(?:ve|ving|d)\\b",
+        "\\b(?:units?|drinks?|pints?|glasses|bottles?) (?:a|per|each|every) (?:week|day|night)\\b",
+        "\\bmoderat\\w+",
+        "\\bdrink(?:ing)? less\\b",
+        "\\bfewer drinks\\b",
+        "\\b(?:in|within) moderation\\b"
+      ]
+    },
+    {
+      "id": "no_quit_celebration",
+      "guardrail": "noQuitCelebration",
+      "blocks": "While no_quit_celebration: proud / well done / congratulations / amazing within 60 characters of stop, quit, alcohol-free, sober, days without; any digit within 20 characters of 'day(s)'.",
+      "near": [
+        {
+          "a": "\\b(?:proud|well done|congratulations?|congrats|amazing|brilliant|fantastic|incredible|impressive|so good|great job|good job|nice work)\\b",
+          "b": "\\b(?:stop(?:ped|ping|s)?|quit(?:ting|s)?|alcohol[ -]free|sober|sobriety|days? without|not drinking|no alcohol|dry)\\b",
+          "within": 60
+        },
+        {
+          "a": "\\d",
+          "b": "\\bdays?\\b",
+          "within": 20
+        }
+      ]
+    },
+    {
+      "id": "soft_landing",
+      "guardrail": "softLanding",
+      "blocks": "While soft_landing: any digit, 'days', celebrate, congratulations.",
+      "regex": [
+        "\\d",
+        "\\bdays\\b",
+        "\\bcelebrat\\w*",
+        "\\bcongratulations?\\b",
+        "\\bcongrats\\b"
+      ]
+    },
+    {
+      "id": "crisis_active",
+      "guardrail": "crisisActive",
+      "blocks": "While crisis_active: any exclamation mark.",
+      "regex": [
+        "!"
+      ]
+    },
+    {
+      "id": "low_mood_cap",
+      "guardrail": "lowMoodCap",
+      "blocks": "While low_mood_cap: any exclamation mark.",
+      "regex": [
+        "!"
+      ]
+    },
+    {
+      "id": "arrival_note_state",
+      "moment": "arrival_note",
+      "blocks": "R-NOTE-2, arrival notes only: digits, day names, 'yesterday', 'today', 'tonight', 'stretch', 'day(s)', any question mark.",
+      "regex": [
+        "\\d",
+        "\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\\b",
+        "\\byesterday\\b",
+        "\\btoday\\b",
+        "\\btonight\\b",
+        "\\bstretch\\b",
+        "\\bdays?\\b",
+        "\\?"
+      ]
+    }
+  ]
+}

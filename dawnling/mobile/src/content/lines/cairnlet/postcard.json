@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.postcard.1", "text": "I drew our week on a flat stone. You showed up in it. That's the part I drew biggest.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.2", "text": "A week of stones. Some heavy, some light. All of them set down honestly.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.3", "text": "I sketched the week. It has weather in it, and you in it. Both look right.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.4", "text": "What you told me this week, I drew as a straight line. Honest things are straight.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.5", "text": "My drawing of the week is mostly ledge. You're in it too, right where you sat.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.6", "text": "The week is on the postcard. I left out nothing, and I added no speeches.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.7", "text": "I drew the week as a stack. Uneven in places. Standing.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.8", "text": "Here is the week as I saw it. You checked in. I stacked. Fair division." },
+  { "id": "cairnlet.postcard.9", "text": "A postcard of the week. The honest bits are the best bits. I made them bold.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.10", "text": "I drew what happened, plainly. Showing up is on there. I pressed hard with the chalk.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.11", "text": "This week had weather. You came by anyway. I drew that.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.postcard.12", "text": "The week, in pebble handwriting. Short, true, and yours.", "requires": ["low_mood_ok"] }
+]

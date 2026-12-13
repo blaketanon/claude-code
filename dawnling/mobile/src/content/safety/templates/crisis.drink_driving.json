@@ -1,0 +1,15 @@
+{
+  "id": "crisis.drink_driving",
+  "version": 1,
+  "locale": "en",
+  "category": "drink_driving",
+  "title": "Please don't drive.",
+  "body": [
+    "If you've been drinking, don't drive — even if you feel okay. How you feel can't tell you.",
+    "Other ways: a taxi or ride app · a lift from someone who hasn't been drinking · public transport · staying where you are tonight.",
+    "If you're already driving, pull over somewhere safe and stop.",
+    "This app can't tell you when you're okay to drive."
+  ],
+  "actions": [],
+  "clinicalSignOff": null
+}

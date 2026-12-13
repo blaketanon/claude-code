@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.talk_thanks.1", "text": "Any time. I'm mostly sitting anyway." },
+  { "id": "cairnlet.talk_thanks.2", "text": "You're welcome. It's what the ledge is for.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.3", "text": "Glad to. Sitting with people is my best skill.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.4", "text": "No trouble. Rocks are patient." },
+  { "id": "cairnlet.talk_thanks.5", "text": "You're welcome. You did the hard part.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.6", "text": "Happy to keep you company.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.7", "text": "Nothing to thank. You did the talking.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.8", "text": "Noted. Thank you for coming by.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.9", "text": "You're welcome. The stones say the same.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.10", "text": "That's kind. I only sat here.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.11", "text": "Welcome. Come by when you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_thanks.12", "text": "Good of you to say. Go easy today.", "requires": ["low_mood_ok"] }
+]

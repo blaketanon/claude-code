@@ -1,0 +1,187 @@
+{
+  "questions": {
+    "1": {
+      "question": "These days, on how many days in a typical week do you drink alcohol?",
+      "answers": [
+        {
+          "value": "0",
+          "label": "None"
+        },
+        {
+          "value": "1_2",
+          "label": "1–2 days"
+        },
+        {
+          "value": "3_4",
+          "label": "3–4 days"
+        },
+        {
+          "value": "5_7",
+          "label": "5–7 days"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "2": {
+      "question": "On a day when you drink, about how much do you usually have?",
+      "answers": [
+        {
+          "value": "undisclosed",
+          "label": "Rather not say"
+        }
+      ]
+    },
+    "3": {
+      "question": "Do you ever need a drink in the morning to steady yourself or get going?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "4": {
+      "question": "When you go a day or so without alcohol, do you get shaky, sweaty, sick or very anxious?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "not_sure",
+          "label": "Not sure"
+        },
+        {
+          "value": "never_gone_without",
+          "label": "I haven't gone a day without"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "5": {
+      "question": "After stopping or cutting down in the past, have you ever had a seizure or fit, seen or heard things that weren't there, or needed hospital care?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "6": {
+      "question": "Do you regularly take sleeping tablets, sedatives or tranquillisers, or opioid painkillers?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "7": {
+      "question": "Do you have epilepsy, or have you ever had seizures?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "8": {
+      "question": "Are you pregnant, or trying to become pregnant?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "9": {
+      "question": "Has a doctor told you that you have liver disease?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    },
+    "10": {
+      "question": "Do you take any medicine you've been told not to mix with alcohol?",
+      "answers": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "prefer_not_to_say",
+          "label": "Prefer not to say"
+        }
+      ]
+    }
+  },
+  "whyWeAsk": {
+    "link": "Why we ask",
+    "body": "Stopping suddenly can be risky for some people. These questions help us show you the right information. They aren't a test and there are no wrong answers. Your answers stay on this phone."
+  },
+  "clinicalSignOff": null
+}

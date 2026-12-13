@@ -1,0 +1,46 @@
+{
+  "title": "Help",
+  "intro": "These work offline. You make every call yourself.",
+  "rows": {
+    "emergency": "Emergency",
+    "crisisLine": "Crisis line",
+    "alcoholHelpline": "Alcohol helpline",
+    "supportPerson": "Your person"
+  },
+  "region": {
+    "showing": "Showing numbers for {country}",
+    "listTitle": "Choose a country",
+    "travel": {
+      "show": "Show them",
+      "keep": "Keep {country}"
+    }
+  },
+  "linkOut": "You're leaving the app. Nothing about you is sent.",
+  "signs": {
+    "title": "Emergency signs"
+  },
+  "showSomeone": {
+    "title": "Show this to someone with you",
+    "done": "Done"
+  },
+  "topics": {
+    "title": "More help",
+    "names": {
+      "suicide": "Thoughts of suicide or self-harm",
+      "poisoning": "Alcohol poisoning",
+      "drinking-now": "I'm drinking right now",
+      "driving": "Drinking and driving",
+      "unsafe-at-home": "Feeling unsafe at home",
+      "someone-else": "Someone else needs help",
+      "before-you-stop": "Before you stop",
+      "stopping-now": "If you're stopping now",
+      "pregnancy": "Pregnancy and alcohol",
+      "under-18": "If you're under 18"
+    }
+  },
+  "more": {
+    "showSomeone": "Show this to someone with you",
+    "safetyPlan": "My safety plan",
+    "kit": "Open the Kit"
+  }
+}

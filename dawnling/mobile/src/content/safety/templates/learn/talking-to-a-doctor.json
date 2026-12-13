@@ -1,0 +1,14 @@
+{
+  "id": "learn.talking_to_a_doctor",
+  "version": 1,
+  "locale": "en",
+  "category": "medical_routing",
+  "title": "What to say to a doctor",
+  "body": [
+    "You could say: 'I've been drinking about ___ on ___ days a week, and I want to cut down or stop. When I go without I sometimes get ___. What's the safest way for me to do this, and what support or medicines might help?'",
+    "Worth mentioning: any shakes, sweats, sickness or anxiety when you stop; any past seizures; other medicines you take; pregnancy.",
+    "It's fine to bring this screen with you."
+  ],
+  "actions": [],
+  "clinicalSignOff": null
+}

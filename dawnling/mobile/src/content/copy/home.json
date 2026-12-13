@@ -1,0 +1,194 @@
+{
+  "units": {
+    "standard drink": {
+      "one": "standard drink",
+      "other": "standard drinks"
+    },
+    "unit": {
+      "one": "unit",
+      "other": "units"
+    }
+  },
+  "hero": {
+    "shownUp": {
+      "one": "{n} day you've shown up",
+      "other": "{n} days you've shown up"
+    },
+    "allTogether": {
+      "zero": "Your alcohol-free days will gather here",
+      "one": "{n} alcohol-free day, all together",
+      "other": "{n} alcohol-free days, all together"
+    },
+    "onPlan": {
+      "zero": "Your days on plan will gather here",
+      "one": "{n} day on plan, all together",
+      "other": "{n} days on plan, all together"
+    },
+    "thisStretch": {
+      "zero": "This stretch starts today",
+      "one": "This stretch: {k} day",
+      "other": "This stretch: {k} days"
+    }
+  },
+  "secondary": {
+    "checkInsThisWeek": "Check-ins this week: {n}",
+    "thisStretch": {
+      "zero": "This stretch starts today",
+      "one": "This stretch: {k} day",
+      "other": "This stretch: {k} days"
+    },
+    "toConfirm": "· {p} to confirm",
+    "breakDay": "· day {k} of {length}",
+    "softLanding": "This stretch starts whenever you're ready.",
+    "cutBackWeek": {
+      "one": "This week: {used} of {budget} {units} · {d} dry day",
+      "other": "This week: {used} of {budget} {units} · {d} dry days"
+    },
+    "tracking": "Alcohol-free in the last 30: {k} of {known}",
+    "gaugeA11y": "This week so far: {used} of your {budget} {units}"
+  },
+  "stretchStartsToday": "This stretch starts today",
+  "pet": {
+    "moodLabel": "{name} is {mood}",
+    "sayHello": "Say hello",
+    "napping": "{name} is napping. Tap to wake.",
+    "wake": "Wake {name}",
+    "noteA11y": "A note from {name}",
+    "rememberWhen": "Remember when you wrote this? '{user words}'",
+    "anniversary": "A year ago today: '{user words}'."
+  },
+  "haven": {
+    "open": "Open the Haven",
+    "newDot": "Something new in the Haven"
+  },
+  "growthRing": {
+    "label": "Stage {n}: {stage}",
+    "progress": "{roots} of {next} Roots to the next stage",
+    "finalStage": "Stage 5: {stage}. Fully grown.",
+    "a11y": "{name} is at stage {n} of 5, {stage}. Tap to see how {name} grows.",
+    "howGrows": "How {name} grows"
+  },
+  "checkIn": "Check in",
+  "done": "That's everything for today. Go live your day.",
+  "capReached": "Rest counts too.",
+  "sos": "I need a moment",
+  "kit": "Kit",
+  "cards": {
+    "clinician_first": {
+      "open": "Read this"
+    },
+    "crisis_follow_up": {
+      "opening": "How are you doing now?",
+      "requestedOpening": "Checking in, as you asked.",
+      "okay": "I'm okay for now",
+      "struggling": "Still struggling",
+      "notNow": "Not now"
+    },
+    "pending_confirmation": {
+      "title": {
+        "one": "+{p} day to confirm",
+        "other": "+{p} days to confirm"
+      },
+      "question": "Still going since {date}?",
+      "yes": "Yes, all alcohol-free",
+      "notQuite": "Not quite — let me update"
+    },
+    "getting_ready_quest": {
+      "doneNote": "Thanks for telling me."
+    },
+    "weekly_reflection": {
+      "title": "Your week, on a postcard",
+      "body": "Two minutes, whenever you like.",
+      "open": "Look back at the week"
+    },
+    "ai_consent": {
+      "body": "Have a look at what that would mean before you decide.",
+      "open": "Tell me more",
+      "dismiss": "Not now"
+    },
+    "backup_prompt": {
+      "title": "Save a backup?",
+      "body": "Everything here lives only on this phone. A backup file keeps it all if the phone is lost or replaced.",
+      "open": "Save a backup",
+      "dismiss": "Not now"
+    },
+    "plan_follow_up": {
+      "question": "You planned: '{plan}'. How did it go?",
+      "answers": {
+        "kept": "Kept to it",
+        "partly": "Partly",
+        "not_this_time": "Not this time"
+      },
+      "thanks": "Thanks for telling me."
+    },
+    "held_ceremony": {
+      "title": "I kept something for you",
+      "open": "Show me"
+    }
+  },
+  "prompts": {
+    "add_reason": {
+      "title": "Why does this matter to you?",
+      "body": "One line, in your own words.",
+      "open": "Add a reason"
+    },
+    "support_person": {
+      "title": "Who's in your corner?",
+      "body": "Add one person you could call or text in a hard moment. Their details stay on this phone.",
+      "open": "Add a person"
+    },
+    "first_plan": {
+      "title": "A plan for a tricky moment",
+      "body": "If this happens, then I will… One small plan is enough.",
+      "open": "Write a plan"
+    },
+    "app_lock": {
+      "title": "Keep this private?",
+      "body": "You can lock the app with a PIN.",
+      "open": "Set a PIN"
+    },
+    "notify_primer": {
+      "line": "Want a note from me now and then? Once a day at most, and I never nag.",
+      "yes": "Yes, pick a time",
+      "notNow": "Not now"
+    },
+    "dismiss": "Not now",
+    "support_check": {
+      "intro": "Two quick questions, for your eyes only. Nothing is sent.",
+      "supported": "I feel supported when I open this app",
+      "scaleLow": "1 — not at all",
+      "scaleHigh": "5 — very much",
+      "scaleA11y": "{n} out of 5",
+      "judged": "Did anything here make you feel judged or pressured?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thanks. Your answers stay on this phone.",
+      "skip": "Not now"
+    }
+  },
+  "pinnedSigns": {
+    "title": "Emergency signs",
+    "open": "See the signs"
+  },
+  "readyForUsual": "Ready for the usual again",
+  "updateBanner": {
+    "text": "Update the app to get AI replies back.",
+    "dismiss": "Dismiss"
+  },
+  "paused": {
+    "until": "Paused until {date}. Everything here keeps.",
+    "open": "Paused. Everything here keeps.",
+    "resume": "Resume"
+  },
+  "clock": {
+    "question": "Is today {date}?",
+    "yes": "Yes",
+    "fix": "No, fix my clock",
+    "fixHelp": "Set the date and time in your phone's settings, then come back here."
+  },
+  "integrityNotice": {
+    "title": "Part of your history couldn't be read",
+    "body": "It has been set aside on this phone, not deleted. Everything else is here, and your totals are kept.",
+    "ok": "OK"
+  }
+}

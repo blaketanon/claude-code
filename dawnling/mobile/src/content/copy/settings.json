@@ -1,0 +1,459 @@
+{
+  "you": {
+    "title": "You",
+    "rows": {
+      "goal": "Goal and plan",
+      "safety-check": "Safety check",
+      "companion": "Companion",
+      "memory": "Memory",
+      "notifications": "Notifications",
+      "privacy": "Privacy and data",
+      "ai": "AI replies",
+      "lock": "Discretion and lock",
+      "appearance": "Appearance and accessibility",
+      "backup": "Backup",
+      "about": "Help and About"
+    }
+  },
+  "units": {
+    "standard drink": {
+      "one": "standard drink",
+      "other": "standard drinks"
+    },
+    "unit": {
+      "one": "unit",
+      "other": "units"
+    }
+  },
+  "goal": {
+    "title": "Goal and plan",
+    "current": "Your goal now",
+    "modes": {
+      "getting_ready": {
+        "title": "Getting ready",
+        "line": "Track honestly and line up support before you change anything."
+      },
+      "alcohol_free": {
+        "title": "Alcohol-free",
+        "line": "Not drinking, with no end date."
+      },
+      "break": {
+        "title": "A break",
+        "line": "Time off from alcohol: 7, 14, 30 or 90 days."
+      },
+      "cut_back": {
+        "title": "Cut back",
+        "line": "Drink less, to numbers you set yourself."
+      },
+      "tracking": {
+        "title": "Just track",
+        "line": "Keep an honest log. No target."
+      }
+    },
+    "nothingChanges": "Nothing you've earned changes",
+    "safetyCheckFirst": "Switching to alcohol-free or a break starts with the safety check questions.",
+    "break": {
+      "lengthLabel": "How long a break?",
+      "length": "{n} days",
+      "endsOn": "Ends on {date}",
+      "dayOf": "Day {k} of {length}"
+    },
+    "cutBack": {
+      "yourNumbers": "These are your numbers. We never suggest one.",
+      "budgetLabel": "Weekly budget",
+      "budgetValue": "{n} {units} a week",
+      "dryDaysLabel": "Dry days each week",
+      "dryDaysValue": {
+        "one": "{n} dry day",
+        "other": "{n} dry days"
+      },
+      "capLabel": "Most on any one occasion (optional)",
+      "capNone": "No cap",
+      "capValue": "{n} {units}",
+      "weekStartsLabel": "Week starts on",
+      "weekStarts": {
+        "sunday": "Sunday",
+        "monday": "Monday"
+      },
+      "stepperLess": "Less",
+      "stepperMore": "More",
+      "sourceLine": "Source: {source} ({year})",
+      "loggedThisWeek": "Logged this week: {used} {units}"
+    },
+    "refusals": {
+      "mode_not_allowed": "That goal isn't offered with your current answers.",
+      "intoxicated": "Goal changes wait until tomorrow. Everything else works as usual."
+    },
+    "rollover": {
+      "label": "When a new day starts",
+      "help": "Late nights count as the day before. The usual setting is 4 in the morning.",
+      "value": "{hour}:00"
+    },
+    "save": "Save",
+    "saved": "Saved."
+  },
+  "safetyCheck": {
+    "title": "Safety check",
+    "about": "Ten questions that decide which safety information you see. They aren't a test.",
+    "lastTaken": "Last answered on {date}",
+    "notTaken": "Not answered yet.",
+    "nextDue": "We'll ask again on {date}.",
+    "dueNow": "It's time to go through the questions again.",
+    "dueAfterImport": "You restored a backup, so please go through the questions again first.",
+    "result": "Your current result",
+    "retake": "Retake the safety check",
+    "clinicianContact": {
+      "title": "Talking to a doctor or alcohol service",
+      "status": {
+        "not_yet": "Not yet",
+        "planned": "Planning to",
+        "done": "Done"
+      },
+      "note": "This is your own note. It doesn't unlock anything, and nothing you earn depends on it."
+    }
+  },
+  "companion": {
+    "title": "Companion",
+    "nameLabel": "Your companion's name",
+    "nameTooLong": "A name can be up to {max} characters.",
+    "nicknameLabel": "What {name} calls you",
+    "nicknameHelp": "Optional. It never leaves this phone.",
+    "nicknamePlaceholder": "A nickname",
+    "save": "Save",
+    "saved": "Saved.",
+    "profileTitle": "About {species}",
+    "profiles": {
+      "cairnlet": "A squat river pebble with a growing stack of stones. Steady, patient and dry-humoured.",
+      "lullmere": "A wide, pillowy shore creature with a ribbed fan and two sail-ears. Gentle, slow and soothing.",
+      "duskloaf": "A compact, loaf-shaped night creature with a coat that fills with stars. Wry and understated."
+    },
+    "change": {
+      "action": "Meet a different companion",
+      "title": "Meet a different companion",
+      "body": "Your journey belongs to you. Roots, stage, marks, Bond, the Haven and every keepsake stay exactly as they are. Only the companion and its name change.",
+      "previous": "{old name} will tend the far end of the trail, with a card on your shelf.",
+      "limit": "You can do this once every 30 days.",
+      "tooSoon": "You can meet a different companion from {date}.",
+      "choose": "Meet {species}",
+      "confirm": {
+        "title": "Meet {species}?",
+        "body": "No one is lost and nothing is reset.",
+        "confirm": "Yes"
+      },
+      "done": "{old name} is tending the far end of the trail"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "promise": "One note a day at most, unless you add a tricky-time note. Never more than two.",
+    "permission": {
+      "unasked": "Notes are off.",
+      "denied": "Notes are switched off in your phone's settings.",
+      "turnOn": "Turn on notes",
+      "openSettings": "Open phone settings",
+      "web": "Notes are a phone feature. They aren't available in a browser."
+    },
+    "timeLabel": "Daily note time",
+    "categoriesTitle": "Which notes",
+    "categories": {
+      "dailyNote": "Daily note",
+      "trickyTime": "Tricky-time note",
+      "milestones": "Notes about days worth marking",
+      "weeklyReflection": "Weekly look-back note"
+    },
+    "quietHours": {
+      "title": "Quiet hours",
+      "from": "From",
+      "to": "To",
+      "help": "Nothing arrives during quiet hours."
+    },
+    "discreet": {
+      "label": "Discreet mode",
+      "help": "Notes show only {name}'s name and a few neutral words. No numbers."
+    },
+    "trickyTime": {
+      "title": "Tricky time",
+      "help": "Pick an hour that is often hard. A second note can arrive then.",
+      "daysLabel": "Days",
+      "timeLabel": "Time",
+      "dayNames": [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+      ],
+      "clear": "Clear tricky time"
+    },
+    "reflectionDay": "Weekly look-back day",
+    "maxPerDay": {
+      "label": "Most notes in one day",
+      "one": "One",
+      "two": "Two"
+    },
+    "wakeMe": {
+      "title": "Wake me",
+      "help": "One note on a date you choose, up to a year ahead.",
+      "pick": "Pick a date",
+      "set": "A nudge is set for {date}.",
+      "clear": "Clear the date"
+    },
+    "whilePaused": "While the app is paused, no notes arrive."
+  },
+  "privacy": {
+    "title": "Privacy and data",
+    "pause": {
+      "title": "Pause",
+      "body": "Step away for a while. Nothing is lost, nothing is assumed about the days you're away, and no notes arrive.",
+      "options": {
+        "7": "7 days",
+        "30": "30 days",
+        "90": "90 days",
+        "until-i-return": "Until I return"
+      },
+      "nudge": {
+        "question": "Nudge me on that day?",
+        "yes": "Yes, one note",
+        "no": "No note"
+      },
+      "pausedUntil": "Paused until {date}. Everything here keeps.",
+      "paused": "Paused. Everything here keeps.",
+      "resume": "Resume",
+      "stillWorks": "Help, 'I need a moment', the Kit, export and erase work as always."
+    },
+    "export": {
+      "title": "Export",
+      "body": "Save a backup, or a copy of your data to read.",
+      "open": "Go to Backup"
+    },
+    "erase": {
+      "action": "Erase everything",
+      "summaryTitle": "What goes",
+      "summary": [
+        "Everything this app has stored on this phone: your log, your companion, keepsakes, notes, reasons, plans, people, safety plan and chat.",
+        "Every scheduled note, and the widget's data.",
+        "We also ask our server to delete the usage counters tied to this install, and any reports you sent."
+      ],
+      "kept": "One thing stays on this phone: a small record of the age check.",
+      "exportFirst": "Export first",
+      "confirm": "Erase everything now",
+      "noUndo": "This can't be undone.",
+      "done": "Everything has been erased."
+    },
+    "whatLeaves": {
+      "title": "What leaves this phone",
+      "fetch": "The app fetches updated settings and helpline numbers from our server; that request carries nothing about you.",
+      "count": "We count how often help cards are shown, with nothing that identifies you.",
+      "withoutAi": "Without AI replies, nothing you write or log leaves this phone.",
+      "withAi": "With AI replies on, what you type in Talk goes to our server and on to Anthropic. The full list is under AI replies.",
+      "onRequest": "A report or diagnostics go only when you choose to send them.",
+      "never": "Never sent anywhere: your name or nickname, your companion's name, your contacts, your precise location, your drink log, or your individual safety-check answers."
+    },
+    "diagnostics": {
+      "title": "Send diagnostics",
+      "body": "This sends the app's recent error records: the name of each error, where in the app's code it happened, the screen it was on and the app version. Never anything you wrote or logged.",
+      "send": "Send diagnostics",
+      "empty": "There's nothing to send.",
+      "outcomes": {
+        "ok": "Sent. Thank you.",
+        "no_backend": "This version of the app can't send them. You can write to us at {contact} instead.",
+        "not_signed_in": "These can't be sent from this phone. You can write to us at {contact} instead.",
+        "offline": "You're offline, so nothing was sent.",
+        "rate_limited": "One was sent a moment ago. Try again later.",
+        "rejected": "That didn't go through. You can write to us at {contact} instead."
+      }
+    }
+  },
+  "ai": {
+    "title": "AI replies",
+    "state": {
+      "on": "AI replies are on.",
+      "off": "AI replies are off. {name} uses lines we wrote."
+    },
+    "seeConsent": "See what turning this on means",
+    "withdraw": "Turn off AI replies",
+    "withdrawn": "AI replies are off. Everything else works the same.",
+    "whatIsSentTitle": "What is sent",
+    "retentionTitle": "How long messages are kept",
+    "eraseTitle": "What erasing does at Anthropic",
+    "region": {
+      "title": "Where you are",
+      "value": "{region}",
+      "cleared": "AI replies are offered in {region}.",
+      "notCleared": "AI replies aren't offered in {region} yet.",
+      "change": "Change country or state"
+    },
+    "unavailable": {
+      "no_backend": "AI replies aren't part of this version of the app.",
+      "permanently_off": "AI replies are turned off for this install",
+      "minor_signal": "AI replies are on hold until the age check is done.",
+      "config_stale": "The app hasn't been able to fetch its latest settings, so AI replies are resting. They return once it has been online.",
+      "switched_off": "AI replies are switched off for everyone at the moment.",
+      "retention_unset": "AI replies aren't offered yet.",
+      "region_not_cleared": "AI replies aren't offered where you are yet.",
+      "update_needed": "Update the app to get AI replies back.",
+      "paused": "AI replies rest while the app is paused.",
+      "no_consent": "AI replies are off. You can turn them on here."
+    },
+    "scriptedAlways": "The scripted companion works everywhere, offline, and always will.",
+    "allowance": "AI replies: wherever they are offered, a free daily allowance of at least 10 replies will always exist, and we will never make the free allowance smaller in order to sell a bigger one."
+  },
+  "lock": {
+    "title": "Discretion and lock",
+    "pin": {
+      "set": "Set a PIN",
+      "change": "Change the PIN",
+      "remove": "Turn off the PIN",
+      "choose": "Choose a PIN of 4 to 8 digits",
+      "repeat": "Type it once more",
+      "current": "Type your current PIN",
+      "mismatch": "Those two didn't match. Try again.",
+      "length": "A PIN is 4 to 8 digits.",
+      "warning": "We can't recover a PIN. If you forget it, the way back in is to erase this phone's data and restore from a backup file.",
+      "on": "The app is locked with a PIN.",
+      "off": "The app isn't locked."
+    },
+    "biometric": {
+      "label": "Unlock with face or fingerprint",
+      "unavailable": "Not offered on this device."
+    },
+    "hideStretch": {
+      "label": "Hide this stretch",
+      "help": "Leaves the days-in-a-row number off Home."
+    },
+    "heroCounter": {
+      "label": "Main number on Home",
+      "options": {
+        "default": "The all-together number",
+        "this_stretch": "This stretch"
+      },
+      "unavailable": "This choice isn't offered at the moment."
+    },
+    "discreetNote": "Notes are discreet unless you change that in Notifications."
+  },
+  "lockScreen": {
+    "title": "Enter your PIN",
+    "dotsA11y": "{n} digits entered",
+    "deleteKey": "Delete",
+    "submit": "Unlock",
+    "wrong": "That PIN didn't match.",
+    "wait": "Too many tries. You can try again in {seconds} seconds.",
+    "biometric": "Use face or fingerprint",
+    "forgot": {
+      "link": "Forgot PIN?",
+      "body": "We can't recover a PIN, and we can't read your data without it. You can erase this phone's data and start again — and restore from a backup file if you saved one.",
+      "erase": "Erase and start again",
+      "cancel": "Cancel"
+    }
+  },
+  "recovery": {
+    "line": "We can't unlock your data on this phone. Nothing has been deleted.",
+    "tryAgain": "Try again",
+    "restore": "Restore from a backup file",
+    "startFresh": "Start fresh and keep the old data aside",
+    "startFreshNote": "The old data is set aside on this phone, not deleted. Only 'Erase everything' removes it."
+  },
+  "appearance": {
+    "title": "Appearance and accessibility",
+    "theme": {
+      "label": "Theme",
+      "options": {
+        "system": "Match my phone",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
+    "calmVisuals": {
+      "label": "Calm visuals",
+      "help": "Still poses, gentle fades and a text breathing guide. No confetti."
+    },
+    "haptics": {
+      "label": "Haptics",
+      "help": "Small taps you can feel."
+    },
+    "pacerHaptics": {
+      "label": "Breathing haptics",
+      "help": "A soft tap at the start of each breath in and each breath out."
+    }
+  },
+  "backup": {
+    "title": "Backup",
+    "why": "Everything here lives only on this phone. A backup file keeps it all if the phone is lost or replaced.",
+    "last": "Last backup: {date}",
+    "never": "No backup saved yet.",
+    "webNote": "In a browser, this app's data is stored without encryption.",
+    "encrypted": {
+      "title": "Encrypted backup",
+      "body": "Protected by a passphrase you choose. This is the file that can be restored.",
+      "passphraseLabel": "Passphrase",
+      "passphraseHelp": "At least {min} characters. We can't recover it, so keep it somewhere you'll find it.",
+      "repeatLabel": "Passphrase, once more",
+      "mismatch": "Those two didn't match. Try again.",
+      "save": "Save encrypted backup"
+    },
+    "readable": {
+      "title": "Readable copy",
+      "body": "A plain file you can read or take elsewhere. It can't be restored.",
+      "warning": "This file isn't protected. Anyone who has it can read it — think about where you save it. It leaves out any record of help cards.",
+      "leavesOut": "The readable copy leaves out any record of help cards.",
+      "includeSafetyPlan": "Include my safety plan",
+      "save": "Save readable copy"
+    },
+    "outcomes": {
+      "ok": "Saved as {file}.",
+      "cancelled": "Nothing was saved.",
+      "passphrase_too_short": "Use at least {min} characters.",
+      "not_ready": "The app is still loading your data. Try again in a moment.",
+      "failed": "That didn't save. Please try again."
+    }
+  },
+  "about": {
+    "title": "Help and About",
+    "appTitle": "About {app}",
+    "version": "Version {version}",
+    "openHelp": "Open Help",
+    "promise": {
+      "title": "What stays free",
+      "tools": "The tracker and counters, your companion and all its growth, craving tools, the lapse flow, safety and crisis content, the weekly reflection, and export of your data are free, permanently.",
+      "noPaywall": "Nothing that is free today will move behind a paywall.",
+      "ai": "AI replies: wherever they are offered, a free daily allowance of at least 10 replies will always exist, and we will never make the free allowance smaller in order to sell a bigger one."
+    },
+    "links": {
+      "crisisProtocol": "How the app responds in a crisis",
+      "privacyPolicy": "Privacy policy",
+      "healthDataPolicy": "Consumer health data privacy policy",
+      "contact": "Contact for reports: {contact}",
+      "licences": "Licences"
+    },
+    "linkOut": "You're leaving the app. Nothing about you is sent.",
+    "report": {
+      "title": "Report a safety problem",
+      "body": "Tell us what happened, in your own words. Nothing is sent until you tap Send. We can't reply and we can't send help. If you need help now, tap Help.",
+      "placeholder": "What happened?",
+      "counter": "{n} of {max}",
+      "send": "Send",
+      "outcomes": {
+        "ok": "Sent. Thank you for telling us.",
+        "no_backend": "This version of the app can't send reports. You can write to us at {contact} instead.",
+        "not_signed_in": "Reports can't be sent from this phone. You can write to us at {contact} instead.",
+        "offline": "You're offline, so nothing was sent. Your words are still here.",
+        "rate_limited": "A report was sent a moment ago. Try again later.",
+        "rejected": "That didn't go through. You can write to us at {contact} instead."
+      }
+    }
+  },
+  "region": {
+    "title": "Country and state",
+    "countryLabel": "Country",
+    "subRegionLabel": {
+      "US": "State",
+      "CA": "Province or territory",
+      "GB": "Nation",
+      "AU": "State or territory"
+    },
+    "note": "Changing this updates the helpline numbers, the units and the guidance you see. We don't collect your location.",
+    "save": "Save"
+  }
+}

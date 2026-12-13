@@ -1,0 +1,96 @@
+{
+  "step": "Step {n} of {total}",
+  "units": {
+    "standard drink": { "one": "standard drink", "other": "standard drinks" },
+    "unit": { "one": "unit", "other": "units" }
+  },
+  "thanks": {
+    "reward": "+2 Roots — for telling me.",
+    "amountQuestion": "About how much? (You can skip this.)",
+    "amountValue": "{n} {units}",
+    "stepperLess": "Less",
+    "stepperMore": "More",
+    "stepperA11y": "About {n} {units}",
+    "ratherNotSay": "Rather not say",
+    "amountThanks": "Thanks for telling me.",
+    "next": "Next"
+  },
+  "stillYours": {
+    "title": "What's still yours",
+    "items": {
+      "companion": "{name} — stage {n}, exactly as before",
+      "marks": "Marks: {m} of 9",
+      "haven": "Your Haven and every keepsake",
+      "longest": {
+        "one": "Longest stretch: {x} day",
+        "other": "Longest stretch: {x} days"
+      },
+      "allTogether": "All-together alcohol-free days: {y}"
+    },
+    "footer": "One thing changes: this stretch starts again whenever you're ready.",
+    "longChapter": "{x} days happened. They are yours for good.",
+    "next": "Next"
+  },
+  "cutBack": {
+    "title": "What would make tomorrow easier?",
+    "items": {
+      "companion": "{name} — stage {n}, exactly as before",
+      "marks": "Marks: {m} of 9",
+      "haven": "Your Haven and every keepsake",
+      "onPlan": "Days on plan, all together: {n}"
+    },
+    "footer": "Nothing you've built has changed."
+  },
+  "debrief": {
+    "offer": "Want to look at what was going on? It takes a minute or so.",
+    "choices": {
+      "now": "Now",
+      "tomorrow": "Tomorrow",
+      "no-thanks": "No thanks"
+    },
+    "tomorrowAck": "Tomorrow, then. It will be in your Kit.",
+    "whatWasGoingOn": "What was going on?",
+    "chips": {
+      "stress": "stress",
+      "social": "social",
+      "celebration": "celebration",
+      "boredom": "boredom",
+      "time_of_day": "time of day",
+      "out_of_nowhere": "out of nowhere",
+      "other": "other"
+    },
+    "whatMightHelp": "What might help next time?",
+    "ifLabel": "If…",
+    "ifPlaceholder": "this comes up again",
+    "thenLabel": "then I will…",
+    "thenPlaceholder": "try this instead",
+    "save": "Save as a plan",
+    "saved": "Saved to your plans.",
+    "skip": "Skip"
+  },
+  "kindThing": {
+    "question": "One small kind thing for tonight?",
+    "chips": {
+      "water": "water",
+      "food": "food",
+      "sleep": "sleep",
+      "text_someone": "text someone",
+      "stay_with_someone": "stay with someone"
+    },
+    "skip": "Not tonight"
+  },
+  "companionOffer": {
+    "question": "Company, or an idea?",
+    "company": "Company",
+    "idea": "An idea"
+  },
+  "close": {
+    "line": "I'm right here, same as yesterday.",
+    "home": "Back to Home"
+  },
+  "tonight": {
+    "offer": "Would the Tonight card help right now?",
+    "open": "Show me",
+    "notNow": "Not now"
+  }
+}

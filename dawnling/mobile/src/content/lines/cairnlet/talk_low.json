@@ -1,0 +1,14 @@
+[
+  { "id": "cairnlet.talk_low.1", "text": "That sounds heavy. I can sit with heavy. Is there someone who could sit with you too?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.2", "text": "That's a lot to carry. Put some of it down here.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.3", "text": "Heavy day. I'm here for it. Anyone you'd like to tell as well?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.4", "text": "I hear you. No fixing from me. Just company.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.5", "text": "Rough. I'm glad you said it out loud.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.6", "text": "That sounds hard. Want an idea, or just company?", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.7", "text": "Okay. We can just sit. Sitting is allowed.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.8", "text": "Tired like that is real. Rest is a proper answer.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.9", "text": "I'm listening. Take as long as you like.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.10", "text": "That weighs something. A person you trust could hold a corner of it.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.11", "text": "Heard. You don't have to tidy it up for me.", "requires": ["low_mood_ok"] },
+  { "id": "cairnlet.talk_low.12", "text": "Low is weather. It's real, and it moves. Who could you ring while it does?", "requires": ["low_mood_ok"] }
+]

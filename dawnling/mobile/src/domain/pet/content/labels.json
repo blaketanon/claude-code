@@ -1,0 +1,24 @@
+{
+  "petLabel": "{name} the {species}, stage {stage} of {stages} ({stageName}), looking {mood}{wearing}",
+  "wearingPrefix": ", wearing ",
+  "listJoin": ", ",
+  "listJoinLast": " and ",
+  "wearables": {
+    "scarf_teal": "a plain scarf",
+    "scarf_plum": "a plum scarf",
+    "scarf_sun": "a sun scarf",
+    "leaf_cap": "a leaf cap",
+    "knitted_hat": "a knitted hat"
+  },
+  "carriedObject": {
+    "cairnlet": "a tiny lantern",
+    "lullmere": "a ribbon of kelp",
+    "duskloaf": "a star pin"
+  },
+  "podLabel": {
+    "neutral": "A small pod, resting",
+    "cairnlet": "A Cairnlet pod, resting",
+    "lullmere": "A Lullmere pod, resting",
+    "duskloaf": "A Duskloaf pod, resting"
+  }
+}
