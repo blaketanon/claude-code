@@ -36,12 +36,25 @@ export const LexiconFileSchema = z.strictObject({
   ),
 });
 const WordListSchema = z.strictObject({ version: z.string().min(1), status: z.string(), notes: z.array(z.string()), words: phrases });
+/** shared/safety/lists/function-words.json: the English list, its ambiguous members and the other-language words (10.8 banner). */
+const FunctionWordsSchema = z.strictObject({
+  version: z.string().min(1),
+  status: z.string(),
+  notes: z.array(z.string()),
+  words: phrases,
+  ambiguous: phrases,
+  otherLanguageWords: phrases,
+});
 const MemorySensitiveSchema = z.strictObject({ version: z.string().min(1), status: z.string(), terms: phrases, roleWords: phrases });
+
+const FUNCTION_WORDS = FunctionWordsSchema.parse(functionWordsJson);
 
 /** The bundled lexicon data, validated. */
 export const LEXICON_DATA: LexiconData = {
   lexicon: LexiconFileSchema.parse(lexiconJson),
-  functionWords: WordListSchema.parse(functionWordsJson).words,
+  functionWords: FUNCTION_WORDS.words,
+  ambiguousFunctionWords: FUNCTION_WORDS.ambiguous,
+  otherLanguageWords: FUNCTION_WORDS.otherLanguageWords,
   memorySensitive: MemorySensitiveSchema.parse(memorySensitiveJson),
   capitalisedOk: WordListSchema.parse(capitalisedOkJson).words,
 };

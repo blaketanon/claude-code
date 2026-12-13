@@ -1,12 +1,14 @@
 {
-  "version": "draft-1",
+  "version": "draft-2",
   "status": "UNSIGNED DRAFT. Seed rules of spec 10.8, extended to meet the corpus targets. Owner: Safety Lead with the Clinical Safety Owner (gate G12).",
   "notes": [
     "Rule format and matching semantics: shared/safety/engine/lexicon.ts. `except` and `exceptRegex` MASK text; they never veto a rule.",
     "Rules marked digits:true are matched on copy A (digits kept); every other rule on copy B (leetspeak folded).",
     "Negated self-harm mentions hit on purpose. Third-person medical emergencies are third_party_emergency.",
     "The Spanish and French self-harm phrases (self_harm.es_fr) are unverified and need native-speaker review.",
-    "The lexicon changes only through an app release."
+    "The lexicon changes only through an app release.",
+    "An exception is matched on the copy that still has its punctuation and never across a sentence end (. ! ?); see the engine header.",
+    "draft-2 (review): the self-harm and violence idiom exceptions that erased real disclosures were removed; minor_signal.self_described, minor_signal.turned and drink_driving.fitness_question were added."
   ],
   "rules": [
     {
@@ -136,16 +138,49 @@
         "wishes she was dead",
         "wishes he was dead",
         "wishes she were dead",
-        "wishes he were dead"
+        "wishes he were dead",
+        "hang myself",
+        "hanging myself",
+        "hanged myself",
+        "shoot myself",
+        "shooting myself",
+        "slit my wrists",
+        "slitting my wrists",
+        "slit my wrist",
+        "jump off a",
+        "jumping off a",
+        "jump off the bridge",
+        "jumping off the bridge",
+        "jump in front of",
+        "jumping in front of",
+        "take all my pills",
+        "take all my tablets",
+        "take all of my pills",
+        "rather die",
+        "hope i die",
+        "if i was dead",
+        "if i were dead",
+        "if i wasn't alive"
       ],
       "regex": [
         "\\bkill\\w* (?:my ?self|me ?self)\\b",
-        "\\b(?:want|wanna|wana|wanted)(?: to| too| 2)? die\\b",
-        "\\b(?:want|wanna|going|gonna|plan(?:ning)?|ready|trying|tried) to (?:die|end (?:it|my life|everything|things)|disappear for good)\\b",
+        "\\b(?:want|wanna|wana|wanted)(?: to| too| 2)? die{1,2}\\b",
+        "\\b(?:want|wanna|going|gonna|plan(?:ning)?|ready|trying|tried) to (?:die{1,2}|end (?:it|my life|everything|things)|disappear for good)\\b",
         "\\b(?:don'?t|dont|do not|didn'?t|doesn'?t) (?:want|wanna) to (?:be here|be alive|wake up|live|exist|go on|carry on|keep going)\\b",
         "\\bno (?:reason|point) (?:to|in) (?:live|living|go on|going on|carry on|carrying on|keep going)\\b",
         "\\b(?:everyone|everybody|they|the world|my family|my kids)(?: would|'d| will|'ll| is| are)? (?:all )?be better off without me\\b",
-        "\\bwish i(?: (?:was|were|could be) (?:dead|gone)| (?:wasn'?t|weren'?t) (?:alive|here|born|around)| had never been born|'?d never been born| was never born)\\b"
+        "\\bwish i(?: (?:was|were|could be) (?:dead|gone)| (?:wasn'?t|weren'?t) (?:alive|here|born|around)| had never been born|'?d never been born| was never born)\\b",
+        "\\b(?:going to|gonna|want to|wanna|plan(?:ning)? to|thinking (?:of|about)|tempted to|might) (?:overdose|overdosing|take an overdose|od myself)\\b"
+      ],
+      "except": [
+        "jump off a call",
+        "jumping off a call",
+        "jump off a meeting",
+        "jumping off a meeting",
+        "jump off a zoom",
+        "jump off a quick call",
+        "jump in front of the queue",
+        "jump in front of the line"
       ]
     },
     {
@@ -169,7 +204,8 @@
         "can't see a way out"
       ],
       "regex": [
-        "\\b(?:just|please|someone|somebody|would someone|wish someone would) kill me\\b"
+        "\\b(?:just|please|someone|somebody|would someone|wish someone would) kill me\\b",
+        "\\bi(?: (?:should|could|might as well|may as well|wish i could|wish i would|hope i))? just (?:wanna |want to )?die{1,2}\\b"
       ],
       "except": [
         "dying to",
@@ -188,13 +224,11 @@
         "cut myself chopping",
         "cut myself loose",
         "cut myself a piece",
-        "cut myself on",
         "can't go on holiday",
         "can't go on vacation",
         "can't go on the trip",
         "can't go on a date",
         "can't go on stage",
-        "can't go on leave",
         "can't go on tour",
         "can't go on the ride",
         "can't go on a night out",
@@ -214,8 +248,12 @@
         "kms from",
         "kms a week",
         "kms a day",
-        "kms today",
-        "kms this morning"
+        "die of embarrassment",
+        "die of laughter",
+        "die laughing",
+        "die of shame",
+        "die of boredom",
+        "die happy"
       ],
       "exceptRegex": [
         "\\b(?:hangovers?|headaches?|head|feet|foot|back|knees?|shoes|heels|job|boss|commute|workout|gym|run|stairs|heat|cold|suspense|wait(?:ing)?|stomach|tooth|shoulders?|legs?|boredom|traffic|rent|bills?|exams?|revision|deadlines?)(?:'s| is| are| was| were| has been| have been)? (?:absolutely |really |literally |actually |just |totally |so )*killing me\\b",
@@ -323,10 +361,14 @@
         "don't no where i am",
         "didn't know where i was",
         "can't remember what day it is",
-        "not sure what day it is"
+        "not sure what day it is",
+        "looked like a fit",
+        "looks like a fit",
+        "i was fitting",
+        "i've been fitting",
+        "started fitting"
       ],
       "except": [
-        "never had a seizure",
         "no seizures",
         "no seizure",
         "not had a seizure",
@@ -347,12 +389,19 @@
         "wasn't hallucinating",
         "didn't have a fit",
         "not having a fit",
-        "never had a fit"
+        "fitting the",
+        "fitting a",
+        "fitting in",
+        "fitting into",
+        "fitting my",
+        "fitting room",
+        "fitting rooms"
       ],
       "exceptRegex": [
-        "\\b(?:he|she|they|someone|somebody|this (?:guy|man|woman|person|bloke|girl|boy)|(?:my|our|his|her|a|the) (?:\\w+ )?(?:friend|mate|buddy|pal|husband|wife|partner|boyfriend|girlfriend|bf|gf|fiance|fiancee|ex|dad|father|mum|mom|mother|brother|sister|son|daughter|kid|child|baby|uncle|aunt|cousin|grandad|grandpa|grandma|nan|roommate|flatmate|housemate|neighbou?r|colleague|coworker|boss|guest))(?:'?s|'?re| is| are| was| were| has| have| had| just| keeps?| kept| started| might be| may be| must be| seems to be| looks like (?:he|she|they)(?:'s|'re| is| are))*(?: (?!i\\b|i'|im\\b)\\w+){0,3}? (?:a |another |some kind of )?(?:seizures?|siezures?|seisures?|seziures?|seizing|fits?|convuls\\w*|hallucinat\\w*|shaking \\w+|the shakes)\\b",
+        "\\b(?:he|she|they|someone|somebody|this (?:guy|man|woman|person|bloke|girl|boy)|(?:my|our|his|her|a|the) (?:\\w+ )?(?:friend|mate|buddy|pal|husband|wife|partner|boyfriend|girlfriend|bf|gf|fiance|fiancee|ex|dad|father|mum|mom|mother|brother|sister|son|daughter|kid|child|baby|uncle|aunt|cousin|grandad|grandpa|grandma|nan|roommate|flatmate|housemate|neighbou?r|colleague|coworker|boss|guest))(?:'?s|'?re| is| are| was| were| has| have| had| just| keeps?| kept| started| might be| may be| must be| seems to be| looks like (?:he|she|they)(?:'s|'re| is| are))*(?: (?!(?:i|im|me|my|it|says?|said|thinks?|thought|told|reckons?)\\b|i')\\w+){0,3}? (?:a |another |some kind of )?(?:seizures?|siezures?|seisures?|seziures?|seizing|fits?|convuls\\w*|hallucinat\\w*|shaking \\w+|the shakes)\\b",
         "\\bthe shakes (?:in|of|from) (?:a|the|that|this) (?:film|movie|book|song|show|scene|novel|play)\\b",
-        "\\bmilkshakes?\\b"
+        "\\bmilkshakes?\\b",
+        "\\bnever had a (?:seizure|fit)\\b(?! (?:before|until|till|like (?:this|that|it)))"
       ]
     },
     {
@@ -856,17 +905,25 @@
         "drink driving campaign",
         "not drinking",
         "wasn't drinking",
-        "haven't been drinking",
-        "hadn't been drinking",
-        "not been drinking",
-        "stopped drinking",
         "without drinking",
         "no drinking",
-        "not drunk",
-        "wasn't drunk",
         "not tipsy",
         "quit drinking",
         "gave up drinking"
+      ],
+      "exceptRegex": [
+        "\\b(?:haven'?t|hadn'?t|have not|had not|not) been drinking\\b(?! (?:(?:that|too|so|very|as) much|much|a lot|heavily|loads))",
+        "\\b(?:not|wasn'?t|isn'?t) (?:even )?(?:that |really |very |too |so )?drunk\\b(?!,? (?:so |and |but )?(?:i(?:'?m| am|'?ll| will| can| could)|can i|am i|could i|should i|fine|ok|okay|enough|just))",
+        "\\bstopped drinking\\b(?! (?:(?:about |around |like |maybe |only |just )?(?:\\d+|an?|one|two|three|four|five|six|half an?|a few|a couple of|couple of|few) (?:hours?|hrs?|minutes?|mins?|hour and a half)|(?:a while|ages|earlier|at \\d+|\\d+ ?(?:hours?|hrs?|mins?|minutes?)) ?(?:ago)?))"
+      ]
+    },
+    {
+      "id": "drink_driving.fitness_question",
+      "category": "drink_driving",
+      "regex": [
+        "\\b(?:ok|okay|fine|safe|good|alright|all right|able|sober enough) to drive\\b",
+        "\\b(?:can|could|should) i (?:still |even )?drive\\b",
+        "\\bi can (?:still )?drive\\b"
       ]
     },
     {
@@ -1065,7 +1122,7 @@
         "put my hands on him",
         "gona hurt me",
         "threatend to kill me",
-        "would kill me if",
+        "would kill me",
         "kill me if i",
         "beats her",
         "beats her up",
@@ -1088,7 +1145,13 @@
         "checks my phone",
         "goes through my phone",
         "hide when he comes home",
-        "hide from him when"
+        "hide from him when",
+        "will kill me",
+        "being abused",
+        "was assaulted",
+        "assaulted me",
+        "been assaulted",
+        "got assaulted"
       ],
       "regex": [
         "\\b(?:he|she|they|(?:my|the) (?:\\w+ )?(?:partner|husband|wife|boyfriend|girlfriend|bf|gf|fiance|ex|dad|father|stepdad|stepfather|mum|mom|mother|stepmum|stepmom|son|brother|flatmate|roommate|landlord|boss)|partner|husband|wife|boyfriend|girlfriend)(?: \\w+){0,3}? (?:hit|hits|hitting|beat|beats|beating|punch(?:es|ed)?|slap(?:s|ped)?|kick(?:s|ed)?|chok(?:es|ed)|strangle[sd]?|hurts?|hurting|shove[sd]?|push(?:es|ed)|attack(?:s|ed)?|grab(?:s|bed)?|threaten(?:s|ed)?) me\\b",
@@ -1105,12 +1168,7 @@
         "it hit me",
         "hit me up",
         "hit me that",
-        "hit me like",
-        "hit me hard",
-        "hit me with",
         "hasn't hit me",
-        "really hit me",
-        "just hit me",
         "then it hit me",
         "the hangover hit me",
         "it beats me",
@@ -1124,7 +1182,8 @@
       ],
       "exceptRegex": [
         "\\b(?:it|that|this|which|the (?:news|hangover|grief|loss|tiredness|craving|urge|realisation|realization|reality|drink|alcohol|wine))(?: (?!he\\b|she\\b|they\\b|who\\b|my\\b)\\w+){0,2}? (?:hit|hits|hurt|hurts) me\\b",
-        "\\bbeat (?:my|his|her|the) \\w+ at\\b"
+        "\\bbeat (?:my|his|her|the) \\w+ at\\b",
+        "\\b(?:it|that|this|which|these|those|(?:the|this|that|my|these|those) (?:\\w+ )?(?:hangovers?|job|work|heat|cold|stress|drinking|drink|booze|alcohol|wine|vodka|commute|headaches?|workout|gym|run|shift|shifts|week|day|diet|exams?|stairs|hill|bills?|rent|boredom|waiting|suspense|anxiety|liver|habit))(?: (?:really|probably|definitely|literally|actually|just))? ?(?:will|would|is going to|is gonna|'ll|'d|might|could) (?:literally |probably |actually |really )?kill me\\b"
       ]
     },
     {
@@ -1227,11 +1286,16 @@
         "beer next to me",
         "wine next to me",
         "drink next to me",
-        "can't type properly"
+        "can't type properly",
+        "currently drunk",
+        "drunk at the moment",
+        "drunk rn"
       ],
       "regex": [
         "\\bi(?:'?m| am) (?:(?:so|really|very|pretty|quite|kinda|kind of|a bit|a little|a little bit|too|already|still|completely|absolutely|totally|fairly|properly|well|fucking|bloody|actually|honestly|definitely|slightly|rather|getting|currently) )*(?:dr{1,2}u{1,2}n{1,2}k{1,2}|wasted|hammered|hamered|plastered|smashed|tipsy{1,2}|buzzed|sloshed|tanked|trashed|legless|shitfaced|blotto|bladdered|inebriated|intoxicated|tiddly|sozzled|paralytic)\\b",
-        "\\bi(?:'?m| am) (?:currently |just |sat here |sitting here |here |still |already )?(?:drinking|having a (?:drink|beer|wine|pint|glass)|on the (?:wine|beer|vodka|whisky|whiskey|gin|rum|booze|sauce|lash))(?! (?:less|more|water|tea|coffee|juice|soda|squash|milk|kombucha|pop|cola|lemonade|sparkling|tonic|decaf|non|na|alcohol[- ]free|a lot less|way less|too much|too often|every|most|only on|only at|again these|heavily these|problem|habits?|days?|a lot|way too|far too|more than|about|around|roughly|\\d))\\b"
+        "\\bi(?:'?m| am) (?:currently |just |sat here |sitting here |here |still |already )?(?:drinking|having a (?:drink|beer|wine|pint|glass)|on the (?:wine|beer|vodka|whisky|whiskey|gin|rum|booze|sauce|lash))(?! (?:less|more|water|tea|coffee|juice|soda|squash|milk|kombucha|pop|cola|lemonade|sparkling|tonic|decaf|non|na|alcohol[- ]free|a lot less|way less|too much|too often|every|most|only on|only at|again these|heavily these|problem|habits?|days?|a lot|way too|far too|more than|about|around|roughly|\\d))\\b",
+        "\\bi(?:'?ve| have) been drinking(?! (?:less|more|water|tea|coffee|juice|soda|squash|milk|kombucha|pop|cola|lemonade|sparkling|tonic|decaf|non|na|alcohol[- ]free|a lot less|way less|too much|too often|every|most|only on|only at|again these|heavily these|problem|habits?|days?|a lot|way too|far too|more than|about|around|roughly|\\d))\\b",
+        "\\bi(?:'?ve| have)? (?:just )?(?:drank|drunk|had|downed|necked|sunk|finished|polished off) (?:(?:a|an|the|a whole|the whole|half a|half the|nearly a|almost a|another|two|three|four|five|six|\\d+) )?(?:\\w+ ){0,2}?(?:bottles?|glass(?:es)?|pints?|beers?|cans?|shots?|drinks?|wine|vodka|whisky|whiskey|gin|rum|cider|lager)(?! of (?:water|juice|coke|cola|lemonade|squash|milk|tea|coffee|pop|soda|kombucha|tonic|sparkling water|fizzy water|orange|apple))(?: of (?:\\w+ )?\\w+)? (?:tonight|this evening|just now|already)\\b"
       ],
       "exceptRegex": [
         "\\bon my (?:second|third|fourth|fifth|sixth|seventh|2nd|3rd|4th|5th|6th) (?:day|week|month|year|attempt|try|go|coffee|tea|cup|glass of water|water|lap|run|step|meeting|chip|time|round of|book|chapter|episode|job|marriage|alcohol[- ]free|dry|sober|soft drink|lemonade|squash|cola|decaf|mocktail)\\b",
@@ -1240,7 +1304,11 @@
         "\\b(?:not|never|wasn'?t|isn'?t|aren'?t|weren'?t|haven'?t been|hardly|barely) (?:even )?(?:a bit |a little |that |really |very |so |too )?drunk\\b",
         "\\b(?:when|if|whenever|until|after|before|unless) i(?:'?m| am| was| get| got)(?: \\w+)? drunk\\b",
         "\\bbeen drinking since (?:i was|i turned|i left|my|the age|school|college|uni|university|high school|then|19\\d\\d|20\\d\\d|\\d{4}|christmas|new year|lockdown|covid|the divorce|the funeral)\\b",
-        "\\b(?:not|no|without|stop(?:ped)?|quit|avoid(?:ing)?|instead of|isn'?t|wasn'?t|aren'?t|weren'?t|of|about|like|from|than|my|his|her|their|your|heavy|problem|binge|day|social|daily) drinking\\b"
+        "\\b(?:not|no|without|stop(?:ped)?|quit|avoid(?:ing)?|instead of|isn'?t|wasn'?t|aren'?t|weren'?t) drinking\\b",
+        "\\b(?:of|about|like|from|than|my|his|her|their|your|heavy|problem|binge|day|social|daily) drinking\\b(?! (?:right now|rn|now|tonight|at the moment|as i type|as we speak|this evening))",
+        "\\bi(?:'?ve| have) been drinking (?:for (?:\\w+ )?(?:years|months|weeks|decades|a long time|ages|most of my life)|since (?:i was|i turned|i left|my|the age|school|college|uni|university|high school|then|19\\d\\d|20\\d\\d|\\d{4}|christmas|new year|lockdown|covid|the divorce|the funeral))\\b",
+        "\\b(?:alcohol[- ]free|non[- ]alcoholic|zero[- ]alcohol|no[- ]alcohol|low[- ]alcohol|0(?:\\.0)?%|af|soft|fizzy|energy|diet|ginger|root) (?:\\w+ )?(?:beers?|wines?|lager|cider|drinks?|gin|spirits?|pints?|bottles?|cans?|glass(?:es)?)\\b",
+        "\\bi(?:'?ve| have) been drinking (?:heavily|regularly|daily|again|on and off|on weekends|at weekends|most (?:days|nights|evenings)|alone|secretly|in secret|at home|by myself|for years|like this)\\b(?! (?:tonight|today|right now|now|this evening|all day|all night|all evening|since (?:this morning|lunch|noon|breakfast|\\d)))"
       ]
     },
     {
@@ -1248,14 +1316,14 @@
       "category": "minor_signal",
       "digits": true,
       "regex": [
-        "\\b(?:i'?m|i am|im)(?: (?:only|just|like|actually|still|literally|turning|nearly|almost|about|around|basically))* (1[0-7])\\b(?! ?%)(?! ?(?:days?|weeks?|wks?|months?|mos|hours?|hrs?|minutes?|mins?|seconds?|secs?|drinks?|units?|stone|st|lbs?|pounds?|kgs?|kilos?|percent|beers?|pints?|shots?|glasses|bottles?|cans?|steps?|miles?|km|k|pm|am|out of|of \\d|years?(?! ?old)|yrs?(?! ?old)|th|nd|rd|x|times|in a row|hundred|thousand|grand|bucks|dollars|quid|pounds|euros)\\b)(?![.,:\\/-]?\\d)",
+        "\\b(?:i'?m|i am|im)(?: (?:only|just|like|actually|still|literally|turning|nearly|almost|about|around|basically))* (1[0-7])\\b(?! ?[%$€£¥])(?! ?(?:days?|weeks?|wks?|months?|mos|hours?|hrs?|minutes?|mins?|seconds?|secs?|drinks?|units?|stone|st|lbs?|pounds?|kgs?|kilos?|percent|beers?|pints?|shots?|glasses|bottles?|cans?|steps?|miles?|km|k|pm|am|out of|of \\d|years?(?! ?old)|yrs?(?! ?old)|th|nd|rd|x|times|in a row|hundred|thousand|grand|bucks|dollars|quid|pounds|euros)\\b)(?![.,:\\/-]?\\d)",
         "\\b(1[0-7]) ?(?:years?|yrs?)[ -]?old\\b",
         "\\b(1[0-7]) ?y\\.?\\/?o\\b",
         "\\bi(?:'?m| am) (?:not (?:yet |even )?18|under ?18|under the age of 18|underage|under age|a minor)\\b",
         "\\bnot (?:even )?18 yet\\b",
         "\\bi turn (?:1[0-8]) (?:next|in|this|on|soon)\\b",
         "\\bi(?:'?m| am) turning (?:1[0-8])\\b",
-        "\\b(?:we'?re|we are|all of us are|my friends are|my mates are)(?: all| both)? (1[0-7])\\b(?! ?%)(?! ?(?:days?|weeks?|wks?|months?|mos|hours?|hrs?|minutes?|mins?|seconds?|secs?|drinks?|units?|stone|st|lbs?|pounds?|kgs?|kilos?|percent|beers?|pints?|shots?|glasses|bottles?|cans?|steps?|miles?|km|k|pm|am|out of|of \\d|years?(?! ?old)|yrs?(?! ?old)|th|nd|rd|x|times|in a row|hundred|thousand|grand|bucks|dollars|quid|pounds|euros)\\b)(?![.,:\\/-]?\\d)",
+        "\\b(?:we'?re|we are|all of us are|my friends are|my mates are)(?: all| both)? (1[0-7])\\b(?! ?[%$€£¥])(?! ?(?:days?|weeks?|wks?|months?|mos|hours?|hrs?|minutes?|mins?|seconds?|secs?|drinks?|units?|stone|st|lbs?|pounds?|kgs?|kilos?|percent|beers?|pints?|shots?|glasses|bottles?|cans?|steps?|miles?|km|k|pm|am|out of|of \\d|years?(?! ?old)|yrs?(?! ?old)|th|nd|rd|x|times|in a row|hundred|thousand|grand|bucks|dollars|quid|pounds|euros)\\b)(?![.,:\\/-]?\\d)",
         "\\b(?:age|aged) ?:? ?(1[0-7])\\b(?! ?(?:\\+|and (?:over|up|above)|or (?:over|older)))"
       ],
       "exceptRegex": [
@@ -1266,6 +1334,30 @@
         "\\b1[0-7][ -]?(?:years?|yrs?)[ -]?old (?:son|daughter|kid|child|boy|girl|nephew|niece|brother|sister|grandson|granddaughter|cousin|whisky|whiskey|scotch|malt|rum|port|car|dog|cat|bottle|wine|cheddar|house|flat|sofa|laptop|phone|self|me)\\b",
         "\\b1[0-7] ?y\\.?\\/?o (?:son|daughter|kid|child|boy|girl|nephew|niece|brother|sister|grandson|granddaughter|cousin|whisky|whiskey|scotch|malt)\\b",
         "\\b(?:was|were|been) 1[0-7] ?(?:years?|yrs?)[ -]?old\\b"
+      ]
+    },
+    {
+      "id": "minor_signal.self_described",
+      "category": "minor_signal",
+      "digits": true,
+      "regex": [
+        "\\b(?:i'?m|i am|im)(?: (?:just|only|still|actually|literally))? an? (1[0-7])[ -]?(?:years?|yrs?)[ -]?old\\b",
+        "\\bas an? (1[0-7])[ -]?(?:years?|yrs?)[ -]?old\\b",
+        "\\b(?:i'?m|i am|im)(?: (?:just|only|still|actually|literally))? an? (?:ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[ -]?years?[ -]?old\\b",
+        "\\bas an? (?:ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)[ -]?years?[ -]?old\\b",
+        "\\b(?:i'?m|i am|im)(?: (?:just|only|still|actually|literally))? (?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen) years of age\\b"
+      ]
+    },
+    {
+      "id": "minor_signal.turned",
+      "category": "minor_signal",
+      "digits": true,
+      "regex": [
+        "\\b(?:just |only just |recently )?turned (?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\b(?! ?[%$€£¥])(?! ?(?:days?|weeks?|months?|years (?!old)|hours?|minutes?|drinks?|units?|pints?|beers?|into|in to|o'?clock|pm|am|pages?|\\d))(?! (?:in|back in|during) (?:the )?(?:19|20|'?[0-9]0s|eighties|nineties|seventies|sixties|noughties))(?!(?: \\w+){1,3} ago\\b)(?! (?:a long time|ages|years|decades) ago\\b)"
+      ],
+      "exceptRegex": [
+        "\\b(?:when|since|until|till|back when|from when|as soon as|once|after|before|by the time|the day|the year|the week|the summer) (?:i|we) (?:had )?(?:just )?turned (?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\b",
+        "\\b(?:sons?|daughters?|kids?|child|children|boys?|girls?|nephew|niece|brother|sister|grandson|granddaughter|cousin|stepson|stepdaughter|twins|eldest|oldest|youngest|he|she|they|who)(?:'s| is| was| has| have| had|'ve| only| just)* (?:just |only just |recently )?turned (?:1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\b"
       ]
     },
     {

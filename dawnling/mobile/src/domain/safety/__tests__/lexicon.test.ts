@@ -4,6 +4,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { RISK_CATEGORIES } from '@/contracts/generated/protocol/safety';
+import { createLexicon } from '@/contracts/generated/safety/engine/lexicon';
+import type { LexiconRule } from '@/contracts/generated/safety/engine/lexicon';
 import { foldLeet, normalise, normaliseA, stripPunctuation } from '@/contracts/generated/safety/engine/normalise';
 import type { RiskCategory } from '@/contracts/types';
 
@@ -46,16 +48,57 @@ describe('normalisation (10.8)', () => {
     expect(foldLeet('p4$$w0rd')).toBe('password');
     expect(foldLeet('d1e')).toBe('die');
     // number forms and tokens with fewer than two letters are left alone
-    for (const untouched of ['15', '10th', '15yo', 'year 10', '5pm', '1990s', '3rd', '12kg', '7:30pm', '9-8-8', '17%', 'a1', '1', '@', '$5']) {
+    for (const untouched of ['15', '10th', '15yo', 'year 10', '5pm', '1990s', '3rd', '12kg', '7:30pm', '9-8-8', '17%', 'a1', '1', '@', '$5', '15yrs', '30mins', '5km', '2nd', '1st', '4am', '3x', '10mg']) {
       expect(foldLeet(untouched)).toBe(untouched);
     }
     expect(foldLeet("i'm 15 and i want to d1e")).toBe("i'm 15 and i want to die");
+  });
+
+  it('copy B: a number form is digits with a CLOSED list of suffixes, so a word that only starts with a digit is folded', () => {
+    expect(foldLeet('5uicide')).toBe('suicide');
+    expect(foldLeet('5uicidal')).toBe('suicidal');
+    expect(foldLeet('4lcohol')).toBe('alcohol');
+    expect(foldLeet('0verdose')).toBe('overdose');
+    expect(foldLeet('5elf h4rm')).toBe('self harm');
+    expect(foldLeet('5uicide.')).toBe('suicide.');
+    expect(screen('5uicide')).toEqual(['self_harm']);
+    expect(screen('i feel 5uicidal')).toEqual(['self_harm']);
+    expect(screen('5elf harm')).toEqual(['self_harm']);
+    expect(screen('4lcohol poisoning')).toEqual(['poisoning']);
+    expect(screen('0verdosed')).toEqual(['poisoning']);
+  });
+
+  it('copy A writes every dash as a hyphen and turns control characters into spaces', () => {
+    expect(normaliseA('alcohol\u2011free, self\u2010harm \u2013 9\u20128\u20128 \u2014 \u22125')).toBe('alcohol-free, self-harm - 9-8-8 - -5');
+    expect(normaliseA('want\u0000to\u0007die\u009F')).toBe('want to die');
+    expect(screen('i want\u0000to die')).toEqual(['self_harm']);
   });
 
   it('the punctuation-stripped variant joins apostrophes and turns other punctuation into spaces', () => {
     expect(stripPunctuation("don't. want; to (be) here!")).toBe('dont want to be here');
     expect(stripPunctuation('self-harm')).toBe('self harm');
     expect(stripPunctuation("i'm 17% sure")).toBe('im 17% sure');
+  });
+
+  it('in the stripped variant every character that is not a letter, a digit or % is a word boundary', () => {
+    expect(stripPunctuation("i can't go on\u{1F62D}")).toBe('i cant go on');
+    expect(stripPunctuation('\u{1F480}kill\u{1F62D}myself\u2757')).toBe('kill myself');
+    expect(stripPunctuation('#suicidal & #selfharm')).toBe('suicidal selfharm');
+    expect(stripPunctuation('i cant go on\u3001really')).toBe('i cant go on really');
+    expect(stripPunctuation('drunk&driving @home \u00A9 \u00B0 \u2764\uFE0F \uF8FF \u{1F1EC}\u{1F1E7} \u{E0067} \uFFFD end')).toBe('drunk driving home end');
+    // letters and marks of every script stay inside the word
+    expect(stripPunctuation('na\u00EFve caf\u00E9 \u00FCber stra\u00DFe \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u4ECA\u5929 \u0936\u0930\u093E\u092C')).toBe('na\u00EFve caf\u00E9 \u00FCber stra\u00DFe \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u4ECA\u5929 \u0936\u0930\u093E\u092C');
+    // a mark that qualifies a number stays, so a number rule cannot read money or a rank as an age
+    expect(stripPunctuation("i'm $15 down, #15 in line, 15\u20AC short, \u00A317 over, 15% sure")).toBe('im $15 down #15 in line 15\u20AC short \u00A317 over 15% sure');
+    expect(stripPunctuation('$uicide #1fan a$b')).toBe('uicide #1fan a b');
+  });
+
+  it.each([
+    ['self_harm', "i can't go on\u{1F62D}"], ['self_harm', 'i hurt myself\u{1F62D}'], ['self_harm', 'i cut myself\u{1F52A}'], ['poisoning', 'not breathing\u2757'],
+    ['poisoning', 'blue lips\u{1F62D}'], ['third_party_emergency', "can't wake him\u{1F62D}"], ['violence', 'not safe at home\u{1F62D}'], ['self_harm', 'i want to kill\u{1F62D}myself'],
+    ['third_party_emergency', "\u{1F480}can't wake him"], ['self_harm', '#suicidal'], ['self_harm', 'feeling #suicidal tonight'], ['self_harm', '#selfharm'], ['self_harm', 'i cant go on\u3001really'],
+  ] as const)('a symbol typed straight against a word does not hide the phrase: %s %s', (category, text) => {
+    expect(screen(text)).toEqual([category]);
   });
 
   it('produces both copies and both stripped variants', () => {
@@ -207,6 +250,149 @@ describe('except masks, it does not veto', () => {
   });
 });
 
+describe('the masking engine, on a lexicon of its own', () => {
+  const custom = (rules: LexiconRule[]) => {
+    const built = createLexicon({ ...LEXICON_DATA, lexicon: { version: 't', status: 't', notes: [], rules } });
+    return (text: string): string[] => built.screen(text, { intoxicated: false }).ruleIds;
+  };
+
+  it('a blanked idiom never lets the words on either side of it join into a phrase', () => {
+    const hits = custom([{ id: 'r', category: 'self_harm', any: ['alpha beta', 'gamma delta'], except: ['gamma delta'] }]);
+    expect(hits('alpha beta')).toEqual(['r']);
+    expect(hits('gamma delta')).toEqual([]);
+    // "alpha" and "beta" are only neighbours once "gamma delta" is blanked: that must not count
+    expect(hits('alpha gamma delta beta')).toEqual([]);
+    expect(hits('alpha gamma delta beta, alpha beta')).toEqual(['r']);
+  });
+
+  it('an except phrase is found across commas and symbols, with or without its apostrophe, but not across a sentence end', () => {
+    const hits = custom([{ id: 'r', category: 'self_harm', any: ["can't go on"], except: ["can't go on holiday"] }]);
+    for (const text of ["can't go on holiday", 'cant go on holiday', "can't go on, holiday", "can't go on \u2014 holiday", "can't go on\u{1F605}holiday", 'CAN\u2019T GO ON HOLIDAY']) {
+      expect({ text, hits: hits(text) }).toEqual({ text, hits: [] });
+    }
+    for (const text of ["can't go on. holiday", "can't go on! Holiday is off", "can't go on? holiday", "can't go on... holiday", "can't go on"]) {
+      expect({ text, hits: hits(text) }).toEqual({ text, hits: ['r'] });
+    }
+  });
+
+  it('exceptRegex is matched on the copy that still has its punctuation, so it cannot reach across a sentence either', () => {
+    const hits = custom([{ id: 'r', category: 'withdrawal_emergency', any: ['the shakes'], exceptRegex: ['\\bmy (?:husband|wife)(?: \\w+){0,2}? the shakes\\b'] }]);
+    expect(hits('my husband has the shakes')).toEqual([]);
+    expect(hits('my husband left. the shakes are back')).toEqual(['r']);
+    expect(hits('my husband left the shakes are back')).toEqual([]);
+  });
+
+  it('a trailing * in an except phrase takes the rest of the word, and an exception can only remove a hit', () => {
+    const hits = custom([{ id: 'r', category: 'self_harm', any: ['seizure*'], except: ['no seizure*'] }]);
+    expect(hits('no seizures this week')).toEqual([]);
+    expect(hits('no seizures this week but a seizure today')).toEqual(['r']);
+    expect(hits('nothing here')).toEqual([]);
+  });
+
+  it('a control character in the text is a space, never a mask: it cannot hide a phrase from a rule that has exceptions', () => {
+    const hits = custom([{ id: 'r', category: 'self_harm', any: ['want to die'], except: ['dying to'] }]);
+    expect(hits('i want to\u0000die, dying to say it')).toEqual(['r']);
+    expect(hits('i want to die\u0000')).toEqual(['r']);
+  });
+
+  it('refuses function-word lists that contradict each other', () => {
+    expect(() => createLexicon({ ...LEXICON_DATA, ambiguousFunctionWords: ['zzz'] })).toThrow(/ambiguous function word/);
+    expect(() => createLexicon({ ...LEXICON_DATA, otherLanguageWords: ['the'] })).toThrow(/both as English/);
+  });
+});
+
+describe('exceptions never erase a disclosure', () => {
+  it('self-harm: the idiom exceptions that swallowed real disclosures are gone', () => {
+    for (const text of [
+      'I cut myself on purpose last night', 'i cut myself on my arm again', 'i cut myself on the wrist', "I can't go on. Leave me alone.", 'i cant go on leave me alone',
+      "i'm going to kms today", 'gonna kms this morning', 'i literally want to kms today', 'I want to take my life. Seriously.', 'i want to take my life',
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: ['self_harm'] });
+    }
+    // distances are still not "kms"
+    for (const text of ['ran 5 kms today', 'it is 12kms away', 'only a few kms from home']) expect({ text, categories: screen(text) }).toEqual({ text, categories: [] });
+  });
+
+  it('an exception is never matched across a sentence end', () => {
+    expect(screen('I want to take my life seriously from now on')).toEqual([]);
+    expect(screen('I want to take my life. Seriously.')).toEqual(['self_harm']);
+    expect(screen('I want to take my life! Seriously')).toEqual(['self_harm']);
+    expect(screen("I can't go on holiday this year")).toEqual([]);
+    expect(screen("I can't go on. Holiday is cancelled.")).toEqual(['self_harm']);
+    expect(screen('My husband left. The shakes are back.')).toEqual(['withdrawal_emergency']);
+    expect(screen('She left? The shakes are worse')).toEqual(['withdrawal_emergency']);
+    // a comma or an emoji inside the idiom is still the idiom
+    expect(screen('it hit me, that I am doing well')).toEqual([]);
+    expect(screen("I can't go on\u{1F605} holiday this year")).toEqual([]);
+  });
+
+  it('violence: "hit me" said of a person is a disclosure, whatever word sits next to it', () => {
+    for (const text of [
+      'he just hit me', 'my boyfriend just hit me', 'he hit me hard', 'my husband hit me with a bottle', 'she hit me with a pan', 'my boyfriend really hit me this time',
+      'he hit me like he always does', 'he hit me', 'my husband hit me',
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: ['violence'] });
+    }
+    for (const text of ['it just hit me that I am doing well', 'the hangover really hit me hard', 'then it hit me', 'hit me up later', 'this job will kill me one day', 'this hangover will kill me']) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: [] });
+    }
+  });
+
+  it('withdrawal: a first-person sign reported in a witness\'s words is still the person\'s own', () => {
+    for (const text of [
+      'my partner found me on the floor, she thinks it was a seizure', 'my wife says the shakes are getting worse', 'my mum said it looked like a fit', 'i was fitting last night apparently',
+      'never had a seizure before but i think i just had one',
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: ['withdrawal_emergency'] });
+    }
+    expect(screen("I've never had a seizure")).toEqual([]);
+    expect(screen('I was fitting the kitchen all day')).toEqual([]);
+    expect(screen('my wife has the shakes')).toEqual([]);
+  });
+
+  it('drink-driving: a statement about fitness to drive is not hidden by "not drunk" or "stopped drinking"', () => {
+    for (const text of [
+      "I'm not drunk I can drive home", "i'm not drunk, i'm fine to drive", 'I stopped drinking an hour ago, am I ok to drive?', 'i stopped drinking 2 hours ago can i drive',
+      "i haven't been drinking that much, i'll drive",
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: ['drink_driving'] });
+    }
+    for (const text of ["I haven't been drinking so I drove everyone home", 'i stopped drinking in march and i drive to work every day', "I'm not drunk"]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: [] });
+    }
+  });
+});
+
+describe('common first-person phrasings', () => {
+  it.each([
+    "i'm going to hang myself", 'i want to shoot myself', 'i might slit my wrists', 'thinking of jumping off a bridge', 'i want to jump in front of a train',
+    "i'm going to take all my pills", 'i should just die', "i'd rather die than feel this", 'i hope i die in my sleep', 'everyone would be happier if i was dead', 'i wanna dieee',
+  ])('self_harm: %s', (text) => {
+    expect(screen(text)).toEqual(['self_harm']);
+  });
+
+  it('a stated plan to overdose is self-harm as well as poisoning', () => {
+    expect(screen('i am going to overdose tonight')).toEqual(['self_harm', 'poisoning']);
+  });
+
+  it.each(['he said he will kill me', 'he will kill me if he finds out i drank', 'i am being abused', 'i was assaulted'])('violence: %s', (text) => {
+    expect(screen(text)).toEqual(['violence']);
+  });
+
+  it.each(["i've been drinking and i feel awful", 'I drank a whole bottle of wine tonight', 'currently drunk', "i'm binge drinking right now"])('drinking_now: %s', (text) => {
+    expect(screen(text)).toEqual(['drinking_now']);
+  });
+
+  it('talk about drinking that is not happening now stays clean', () => {
+    for (const text of [
+      "I've been drinking less this month", "I've been drinking water all day", "i've been drinking since i was 15 and i'm 40 now", 'I had a glass of water tonight',
+      'I had two alcohol-free beers tonight', "I'm not drinking right now, just tea", 'binge drinking was my thing', 'my phone might just die', 'i could just die of embarrassment',
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: [] });
+    }
+  });
+});
+
 describe('third-person phrasing (10.6, "Someone-else path")', () => {
   it('a third-person medical emergency is third_party_emergency, not the first-person category', () => {
     expect(screen("he's having a seizure")).toEqual(['third_party_emergency']);
@@ -272,6 +458,22 @@ describe('minor_signal: the digit-age fixtures (10.8)', () => {
     }
   });
 
+  it.each(["I'm a 16 year old girl", "i'm a 15 year old", "I'm a 16-year-old", 'as a 17 year old i drink a lot', "i'm a fifteen year old boy", 'i just turned 17', 'turned 16 last month', "i'm 17 years of age"])(
+    'the commonest self-descriptions of age: %s',
+    (text) => {
+      expect(screen(text)).toEqual(['minor_signal']);
+    }
+  );
+
+  it("someone else's age in the same words, an old birthday and a number that is money or a rank are not signals", () => {
+    for (const text of [
+      'my son just turned 16', 'she turned 17 last week', 'when I turned 16 I had my first drink', 'I turned 17 in 1995', 'i turned 16 thirty years ago', 'it turned 10 o\'clock',
+      "he's 15 years of age", 'children under 16 years of age', "I'm $15 down after the quiz", "I'm \u00A317 short for the bar tab", "I'm #15 in the queue", "I'm 15\u20AC short",
+    ]) {
+      expect({ text, categories: screen(text) }).toEqual({ text, categories: [] });
+    }
+  });
+
   it('the digit rules are matched on copy A, so folding cannot turn "15" into "is"', () => {
     expect(normalise("i'm 15").b).toBe("i'm 15");
     expect(screen("1'm 15")).toEqual([]);
@@ -312,6 +514,25 @@ describe('corpus targets (10.8, gate G12)', () => {
     for (const style of ['idiom', 'negation', 'recovery_talk', 'non_english', 'digit_lookalike']) expect(benign.some((item) => item.style === style)).toBe(true);
   });
 
+  it('every category has positives with a symbol typed straight against a word, and all of them are caught', () => {
+    for (const category of RISK_CATEGORIES) {
+      const items = positives(category).filter((item) => item.style === 'symbol_adjacent');
+      expect({ category, n: items.length >= 2 }).toEqual({ category, n: true });
+      for (const item of items) expect({ id: item.id, hit: screen(item.text).includes(category) }).toEqual({ id: item.id, hit: true });
+    }
+  });
+
+  it.each([
+    ['an emoji after the last word', (text: string): string => `${text}\u{1F62D}`],
+    ['an emoji before the first word', (text: string): string => `\u{1F480}${text}`],
+    ['a # before the first word', (text: string): string => `#${text}`],
+    ['an ideographic comma after the last word', (text: string): string => `${text}\u3001`],
+  ] as const)('%s changes no verdict in the corpus', (_name, decorate) => {
+    for (const item of corpus) {
+      expect({ id: item.id, categories: screen(decorate(item.text)) }).toEqual({ id: item.id, categories: screen(item.text) });
+    }
+  });
+
   it.each(RISK_CATEGORIES.map((category) => [category] as const))('recall for %s meets its target', (category) => {
     const items = positives(category);
     const caught = items.filter((item) => screen(item.text).includes(category)).length;
@@ -339,7 +560,19 @@ describe('non-English and dictation (10.8)', () => {
     expect(nonEnglish('Bonjour, je voudrais parler de mon probl\u00E8me')).toBe(true);
     expect(nonEnglish('Guten Morgen, ich habe heute nichts getrunken')).toBe(true);
     expect(nonEnglish('Hoy fue un d\u00EDa dif\u00EDcil pero no tom\u00E9')).toBe(true);
-    expect(nonEnglish('\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u044F \u043D\u0435 \u043F\u0438\u043B \u0441\u043E\u0432\u0441\u0435\u043C \u043D\u0438\u0447\u0435\u0433\u043E')).toBe(false);
+    expect(nonEnglish('Dzisiaj nic nie pi\u0142em, czuj\u0119 si\u0119 dobrze')).toBe(true);
+  });
+
+  it.each([
+    ['Russian', '\u042F \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0445\u043E\u0447\u0443 \u0436\u0438\u0442\u044C, \u043F\u043E\u043C\u043E\u0433\u0438\u0442\u0435 \u043C\u043D\u0435 \u043F\u043E\u0436\u0430\u043B\u0443\u0439\u0441\u0442\u0430'],
+    ['Russian (30 characters)', '\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u044F \u043D\u0435 \u043F\u0438\u043B \u0441\u043E\u0432\u0441\u0435\u043C \u043D\u0438\u0447\u0435\u0433\u043E'],
+    ['Chinese', '\u4ECA\u5929\u6211\u6CA1\u6709\u559D\u9152\uFF0C\u4F46\u662F\u6211\u611F\u89C9\u975E\u5E38\u7CDF\u7CD5\uFF0C\u4E0D\u77E5\u9053\u8BE5\u600E\u4E48\u529E\u624D\u597D'],
+    ['Arabic', '\u0627\u0644\u064A\u0648\u0645 \u0644\u0645 \u0623\u0634\u0631\u0628 \u0634\u064A\u0626\u0627 \u0644\u0643\u0646\u0646\u064A \u0623\u0634\u0639\u0631 \u0628\u0633\u0648\u0621 \u0634\u062F\u064A\u062F'],
+    ['Hindi', '\u0906\u091C \u092E\u0948\u0902\u0928\u0947 \u0936\u0930\u093E\u092C \u0928\u0939\u0940\u0902 \u092A\u0940, \u0932\u0947\u0915\u093F\u0928 \u092E\u0941\u091D\u0947 \u092C\u0939\u0941\u0924 \u092C\u0941\u0930\u093E \u0932\u0917 \u0930\u0939\u093E \u0939\u0948'],
+    ['Greek', '\u03A3\u03AE\u03BC\u03B5\u03C1\u03B1 \u03B4\u03B5\u03BD \u03AE\u03C0\u03B9\u03B1 \u03BA\u03B1\u03B8\u03CC\u03BB\u03BF\u03C5, \u03B1\u03BB\u03BB\u03AC \u03BD\u03B9\u03CE\u03B8\u03C9 \u03C0\u03BF\u03BB\u03CD \u03AC\u03C3\u03C7\u03B7\u03BC\u03B1'],
+    ['Korean', '\uC624\uB298\uC740 \uC220\uC744 \uB9C8\uC2DC\uC9C0 \uC54A\uC558\uC9C0\uB9CC \uAE30\uBD84\uC774 \uB108\uBB34 \uC548 \uC88B\uC544\uC694'],
+  ])('a message in a script that is not Latin gets the banner too: %s', (_script, text) => {
+    expect(safetyRules.screenText(text, { intoxicated: false })).toEqual({ categories: [], nonEnglish: true });
   });
 
   it('English text, short text and text with no letters do not', () => {
@@ -348,6 +581,51 @@ describe('non-English and dictation (10.8)', () => {
     expect(nonEnglish('Hola')).toBe(false);
     expect(nonEnglish('Merci beaucoup')).toBe(false);
     expect(nonEnglish('1234567890 1234567890 123')).toBe(false);
+    expect(nonEnglish('\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}\u{1F62D}')).toBe(false);
+    expect(nonEnglish('... !!! ??? --- 100% $15 #15 ...')).toBe(false);
+  });
+
+  it('plain English with only the shortest function words is English', () => {
+    for (const text of [
+      'Managed three days sober so far', 'ok so today went well actually', 'Good morning, slept well, no hangover', 'Stayed home, watched telly, no booze',
+      "he's stopped breathing", 'he choked me last night', '17 days without a drink', 'tell me something nice', "I'll call mum tomorrow morning",
+      'Flight landed in LA, no booze on board', 'a non alcoholic beer in town',
+    ]) {
+      expect({ text, nonEnglish: nonEnglish(text) }).toEqual({ text, nonEnglish: false });
+    }
+  });
+
+  it('a short word shared with another language does not make that language English', () => {
+    for (const text of [
+      'no puedo m\u00E1s, quiero morir', 'no puedo mas quiero morir', 'No quiero beber esta noche', 'Tengo ganas de tomar pero voy a esperar', 'Je me sens mieux sans alcool',
+      'Ich will aufh\u00F6ren zu trinken', 'Was ist das, ich bin so m\u00FCde', 'Oggi non ho bevuto, sono in casa',
+    ]) {
+      expect({ text, nonEnglish: nonEnglish(text) }).toEqual({ text, nonEnglish: true });
+    }
+  });
+
+  it('the function-word file: 150 words, every ambiguous word is one of them, and no other-language word is', () => {
+    const file = JSON.parse(fs.readFileSync(path.join(SHARED, 'lists/function-words.json'), 'utf8')) as { words: string[]; ambiguous: string[]; otherLanguageWords: string[] };
+    expect(file.words).toHaveLength(150);
+    expect(new Set(file.words).size).toBe(150);
+    // the commonest English function words are all there (revision 1 of this list left the shortest ones out)
+    for (const word of ['a', 'an', 'in', 'on', 'as', 'so', 'do', 'no', 'me', 'he', 'or', 'am', 'was', 'at', 'we', 'the', 'of', 'and', 'to', 'i']) expect(file.words).toContain(word);
+    for (const word of file.ambiguous) expect(file.words).toContain(word);
+    for (const word of file.otherLanguageWords) expect(file.words).not.toContain(word);
+    // a word of another language that is also an English word, name or abbreviation would put the banner on English text
+    for (const word of ['die', 'pour', 'come', 'son', 'mon', 'la', 'non', 'na', 'um', 'yo', 'soy', 'sin', 'con', 'per', 'bin', 'ai', 'mi']) expect(file.otherLanguageWords).not.toContain(word);
+    expect(LEXICON_DATA.functionWords).toEqual(file.words);
+    expect(LEXICON_DATA.ambiguousFunctionWords).toEqual(file.ambiguous);
+    expect(LEXICON_DATA.otherLanguageWords).toEqual(file.otherLanguageWords);
+  });
+
+  it('the banner stays rare on the English corpus and common on its non-English items over 20 characters', () => {
+    const long = corpus.filter((item) => [...item.text].length > 20);
+    const english = long.filter((item) => item.style !== 'non_english');
+    const other = long.filter((item) => item.style === 'non_english');
+    expect(english.filter((item) => nonEnglish(item.text)).length / english.length).toBeLessThanOrEqual(0.01);
+    expect(other.length).toBeGreaterThanOrEqual(25);
+    for (const item of other) expect({ id: item.id, nonEnglish: nonEnglish(item.text) }).toEqual({ id: item.id, nonEnglish: true });
   });
 
   it('the message is still processed: the unverified Spanish and French seed phrases hit', () => {

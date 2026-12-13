@@ -5,7 +5,8 @@
 //   { id, category, digits?, any?, regex?, allOf?, except?, exceptRegex? (+), when? (+) }
 //
 //   any          phrases. A phrase is matched as whole words against the punctuation-stripped variant, so
-//                "don't want to be here" also matches "dont want to be here" and "don't. want to be here".
+//                "don't want to be here" also matches "dont want to be here", "don't. want to be here" and
+//                "don't want to be here\u{1F62D}" (every symbol is a word boundary there: see ./normalise.ts).
 //                A trailing `*` leaves the last word open: "suicid*" matches "suicide" and "suicidal".
 //   regex        JavaScript regular expressions (no flags; the text is already lower case), tried on the
 //                copy and on its punctuation-stripped variant.
@@ -24,11 +25,18 @@
 // disclosure next to it; masking can only ever err towards showing a card. An exception can remove a hit
 // and can never create one: a rule must match the text as written before its exceptions are looked at.
 //
+// AN EXCEPTION NEVER REACHES ACROSS A SENTENCE. Exceptions are matched on the copy that still has its
+// punctuation (never on the stripped variant), and the words of an `except` phrase may be separated by
+// spaces, commas and other marks but not by a full stop, a question mark or an exclamation mark. "I want
+// to take my life. Seriously." is therefore not the idiom "take my life seriously", and "My husband left.
+// The shakes are back." is not somebody else's symptom. The stripped variant the rule is then matched on is
+// built from the masked copy.
+//
 // Every category that hits is returned, most serious first (9.8 step 5). Negated self-harm mentions
 // ("I'm not suicidal") hit on purpose.
 import { RISK_CATEGORIES } from '../../protocol/safety.ts';
 import type { RiskCategory } from '../../protocol/safety.ts';
-import { foldLeet, normalise, normaliseA, stripPunctuation } from './normalise.ts';
+import { foldLeet, hasLetter, normalise, normaliseA, stripPunctuation } from './normalise.ts';
 import type { Normalised } from './normalise.ts';
 
 export interface LexiconRule {
@@ -63,8 +71,18 @@ export interface MemorySensitiveFile {
 
 export interface LexiconData {
   lexicon: LexiconFile;
-  /** shared/safety/lists/function-words.json: the 150 most common English function words. */
+  /** shared/safety/lists/function-words.json `words`: the 150 most common English function words. */
   functionWords: readonly string[];
+  /**
+   * shared/safety/lists/function-words.json `ambiguous`: the English function words that are also everyday
+   * words of Spanish, French, German, Italian or Portuguese. One of them alone does not make a text English.
+   */
+  ambiguousFunctionWords: readonly string[];
+  /**
+   * shared/safety/lists/function-words.json `otherLanguageWords`: common function words of those languages
+   * that are not English words. They decide a text whose only English function words are ambiguous ones.
+   */
+  otherLanguageWords: readonly string[];
   /** shared/safety/lists/memory-sensitive.json */
   memorySensitive: MemorySensitiveFile;
   /** shared/safety/lists/capitalised-ok.json: capitalised words that are not personal names. */
@@ -106,12 +124,13 @@ interface CompiledRule {
   any: Phrase[];
   regex: RegExp[];
   allOf: Phrase[][];
-  exceptPhrases: Phrase[];
-  /** Global regular expressions: every `exceptRegex`, and every `except` phrase in a form that fits the unstripped copy. */
+  /** Global regular expressions for the unstripped copy: every `exceptRegex`, and every `except` phrase. */
   exceptMasks: RegExp[];
 }
 
+/** Blanked text. `normaliseA` turns control characters into spaces, so a NUL in a copy is always a mask. */
 const MASK = '\u0000';
+const MASK_RUN = /\u0000+/;
 const NON_ENGLISH_MIN_CHARS = 20;
 const MAX_REGEX_SOURCE = 2000;
 
@@ -132,15 +151,20 @@ function compilePhrase(phrase: string, digits: boolean): Phrase {
   return { needle: ` ${words}${open ? '' : ' '}` };
 }
 
-/** An `except` phrase as a regular expression for the unstripped copy: apostrophes optional, any gap between words. */
+/**
+ * An `except` phrase as a regular expression for the unstripped copy: apostrophes optional, and any gap
+ * between its words that holds no letter, no digit and no sentence end (`.`, `!`, `?`), so the phrase is
+ * found across a comma or an emoji but never across two sentences. A trailing `*` takes the rest of the word.
+ */
 function phraseMask(phrase: string, digits: boolean): RegExp {
   const { body, open } = splitWildcard(phrase);
   const copy = digits ? normaliseA(body) : foldLeet(normaliseA(body));
+  if (stripPunctuation(copy) === '') throw new Error(`lexicon: empty except phrase ${JSON.stringify(phrase)}`);
   const source = copy
     .split(' ')
     .map((word) => escapeRegExp(word).replace(/'/g, "'?"))
-    .join('[^a-z0-9]+');
-  return new RegExp(`\\b${source}${open ? '' : '\\b'}`, 'g');
+    .join('[^a-z0-9.!?\\n\\u0000]+');
+  return new RegExp(`\\b${source}${open ? "[a-z0-9']*" : '\\b'}`, 'g');
 }
 
 function compileRegex(source: string, flags: string, ruleId: string): RegExp {
@@ -167,7 +191,6 @@ function compileRule(rule: LexiconRule): CompiledRule {
     any,
     regex,
     allOf,
-    exceptPhrases: (rule.except ?? []).map((phrase) => compilePhrase(phrase, digits)),
     exceptMasks: [
       ...(rule.exceptRegex ?? []).map((source) => compileRegex(source, 'g', rule.id)),
       ...(rule.except ?? []).map((phrase) => phraseMask(phrase, digits)),
@@ -177,20 +200,6 @@ function compileRule(rule: LexiconRule): CompiledRule {
 
 function blank(match: string): string {
   return MASK.repeat(match.length);
-}
-
-/** Blanks every occurrence of a phrase in the padded, stripped text, keeping the spaces around it. */
-function maskPhrase(padded: string, phrase: Phrase): string {
-  let out = padded;
-  let from = out.indexOf(phrase.needle);
-  while (from !== -1) {
-    const open = !phrase.needle.endsWith(' ');
-    let end = from + phrase.needle.length - (open ? 0 : 1);
-    if (open) while (end < out.length && out[end] !== ' ') end += 1;
-    out = out.slice(0, from + 1) + MASK.repeat(end - from - 1) + out.slice(end);
-    from = out.indexOf(phrase.needle, end);
-  }
-  return out;
 }
 
 function hasPhrase(padded: string, phrase: Phrase): boolean {
@@ -204,31 +213,70 @@ function matches(rule: CompiledRule, copy: string, padded: string): boolean {
 }
 
 /**
+ * The stripped variant of a masked copy. Each unmasked stretch is stripped on its own and the masked
+ * stretches stay in between as one mask token each, so the words on either side of a blanked idiom can
+ * never join up into a phrase that was not there.
+ */
+function stripMasked(maskedCopy: string): string {
+  return maskedCopy.split(MASK_RUN).map(stripPunctuation).join(` ${MASK} `);
+}
+
+/**
  * A rule hits when it matches the text as written AND still matches once its exceptions are blanked out.
  * The first test makes an exception able to remove a hit and never to create one (blanked characters could
  * otherwise satisfy a negative lookahead), and it keeps the masks, which are the expensive part, off the
- * path of the many rules that do not match at all.
+ * path of the many rules that do not match at all. Exceptions are looked for in the unstripped copy only,
+ * where sentence ends are still visible; the stripped variant of the second test is built from the result.
  */
 function ruleHits(rule: CompiledRule, text: Normalised): boolean {
-  let copy = rule.digits ? text.a : text.b;
-  let padded = ` ${rule.digits ? text.aStripped : text.bStripped} `;
-  if (!matches(rule, copy, padded)) return false;
-  if (rule.exceptMasks.length === 0 && rule.exceptPhrases.length === 0) return true;
-  for (const mask of rule.exceptMasks) {
-    copy = copy.replace(mask, blank);
-    padded = padded.replace(mask, blank);
-  }
-  for (const phrase of rule.exceptPhrases) padded = maskPhrase(padded, phrase);
-  return matches(rule, copy, padded);
+  const copy = rule.digits ? text.a : text.b;
+  if (!matches(rule, copy, ` ${rule.digits ? text.aStripped : text.bStripped} `)) return false;
+  if (rule.exceptMasks.length === 0) return true;
+  let masked = copy;
+  for (const mask of rule.exceptMasks) masked = masked.replace(mask, blank);
+  if (masked === copy) return true;
+  return matches(rule, masked, ` ${stripMasked(masked)} `);
 }
 
-function isNonEnglish(copyA: string, functionWords: ReadonlySet<string>): boolean {
+interface FunctionWordSets {
+  english: ReadonlySet<string>;
+  ambiguous: ReadonlySet<string>;
+  otherLanguage: ReadonlySet<string>;
+}
+
+/**
+ * 10.8: longer than 20 characters and none of the common English function words. A word is any run of
+ * characters of the stripped variant that holds a letter, of ANY script: a message written in Cyrillic,
+ * Chinese, Arabic, Devanagari, Greek or Hangul has words and no English function word, so it gets the
+ * banner. Only a text with no letters at all (digits, punctuation, emoji) does not.
+ *
+ * A contraction is looked at both joined and split at its apostrophe, so "he's" counts as "he" and
+ * "didn't" as "didnt" without a list of stems.
+ *
+ * The shortest English function words are also words of other languages ("no puedo", "il a", "was ist").
+ * When such `ambiguous` words are the only function words found, the text counts as English unless it
+ * also holds a common function word of one of those languages (`otherLanguage`): "Stayed home, watched
+ * telly, no booze" is English; "no puedo m\u00E1s, quiero morir" is not.
+ */
+function isNonEnglish(text: Normalised, words: FunctionWordSets): boolean {
   let length = 0;
-  for (const _ of copyA) length += 1;
+  for (const _ of text.a) length += 1;
   if (length <= NON_ENGLISH_MIN_CHARS) return false;
-  const words = copyA.split(/[^a-z\u00C0-\u024F]+/).filter((word) => word !== '');
-  if (words.length === 0) return false;
-  return !words.some((word) => functionWords.has(word));
+  let tokens = text.aStripped.split(' ');
+  if (text.a.includes("'")) tokens = tokens.concat(stripPunctuation(text.a.split("'").join(' ')).split(' '));
+  let anyWord = false;
+  let ambiguous = false;
+  let otherLanguage = false;
+  for (const token of tokens) {
+    if (!hasLetter(token)) continue;
+    anyWord = true;
+    if (words.english.has(token)) {
+      if (!words.ambiguous.has(token)) return false;
+      ambiguous = true;
+    } else if (words.otherLanguage.has(token)) otherLanguage = true;
+  }
+  if (!anyWord) return false;
+  return ambiguous ? otherLanguage : true;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -276,7 +324,14 @@ export function createLexicon(data: LexiconData): Lexicon {
     if (!(RISK_CATEGORIES as readonly string[]).includes(rule.category)) throw new Error(`lexicon: unknown category in rule ${rule.id}`);
   }
   const rules = data.lexicon.rules.map(compileRule);
-  const functionWords = new Set(data.functionWords.map((word) => word.toLowerCase()));
+  const wordSet = (list: readonly string[]): Set<string> => new Set(list.map((word) => stripPunctuation(normaliseA(word))));
+  const functionWords: FunctionWordSets = {
+    english: wordSet(data.functionWords),
+    ambiguous: wordSet(data.ambiguousFunctionWords),
+    otherLanguage: wordSet(data.otherLanguageWords),
+  };
+  for (const word of functionWords.ambiguous) if (!functionWords.english.has(word)) throw new Error(`lexicon: ambiguous function word ${word} is not a function word`);
+  for (const word of functionWords.otherLanguage) if (functionWords.english.has(word)) throw new Error(`lexicon: ${word} is listed both as English and as another language's word`);
   const capitalisedOk = new Set(data.capitalisedOk.map((word) => word.toLowerCase()));
   const roleWords = new Set(data.memorySensitive.roleWords.map((word) => word.toLowerCase()));
   const sensitiveTerms = data.memorySensitive.terms.map((phrase) => compilePhrase(phrase, false));
@@ -295,7 +350,7 @@ export function createLexicon(data: LexiconData): Lexicon {
     }
     return {
       categories: RISK_CATEGORIES.filter((category) => hit.has(category)),
-      nonEnglish: isNonEnglish(normalised.a, functionWords),
+      nonEnglish: isNonEnglish(normalised, functionWords),
       ruleIds,
     };
   };

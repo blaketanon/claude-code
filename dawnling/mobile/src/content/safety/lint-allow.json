@@ -5,7 +5,7 @@
     "Each entry names phrases that are restricted in every text of the safety lint set, the ids in which they are allowed, and the construction the lint requires there.",
     "`match`: regular expressions (lower-case text) that find the restricted phrase. `allowedIn`: template ids, plain-line ids, copy file ids or skill slugs; a trailing * is a prefix match.",
     "`construction.after`: one of these must come earlier in the same sentence. `construction.warning`: one of these must be in the same sentence. `construction.noMedicineNameOrDose`: the text names no medicine and gives no dose.",
-    "Rows 1 to 4 and 7 are the table of spec 11.5 as written. Rows 5 and 6 list more ids than the table does, because the specification's own exact copy uses those phrases in places the table omits (see `addedBeyondSpecTable`)."
+    "Rows 1 to 4 and 7 are the table of spec 11.5 as written, except that row 4 also finds 'safely stop' and 'safely quit': the same claim in other words (10.12), restricted in the same way. Rows 5 and 6 list more ids than the table does, because the specification's own exact copy uses those phrases in places the table omits (see `addedBeyondSpecTable`)."
   ],
   "entries": [
     {
@@ -88,6 +88,7 @@
       ],
       "match": [
         "\\bsafe (?:for you |for me |for them )?to stop\\b",
+        "\\bsafely (?:stop|quit)\\b",
         "\\bstep[- ]down plans?\\b"
       ],
       "allowedIn": [

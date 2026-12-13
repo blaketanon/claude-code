@@ -4,7 +4,13 @@
 // door lantern); beat 3 is the third goal day (a notch on the keepsake). A drinking day on which parity
 // holds, or in tracking or getting-ready mode, is never a lapse, so a daily drinker for whom every logged day
 // is a goal day collects no lantern and no notch by drinking. The absence route is open to everyone.
-import { WAY_BACK } from '@/contracts/constants';
+//
+// The same holds for the days AFTER a lapse: a walk back that a lapse started does not advance on a day
+// where every logged day is a goal day (parity, tracking, getting ready). Otherwise one real lapse followed
+// by the flag latching (R-TRI-LIVE, a retake) or by a change to tracking would let drinking days hang the
+// lantern and cut the notch, which 5.5 and 4.6 rule out. Such a day neither advances the walk nor ends it,
+// whatever was reported for it, so flipping its report changes nothing (I-PARITY).
+import { EVERY_LOGGED_DAY_MODES, WAY_BACK } from '@/contracts/constants';
 import type { JourneyEvent } from '@/contracts/types';
 
 import type { GoalModel } from '../goals/goalDays';
@@ -42,24 +48,26 @@ export function buildWayBack(days: DayModel, goals: GoalModel): WayBackModel {
   const returns = returnDays(days);
   const lanternDays: number[] = [];
   const notchDays: number[] = [];
-  let walking = false;
+  /** What started the walk that is under way: only an absence opens it to days on which every logged day counts. */
+  let origin: 'lapse' | 'absence' | null = null;
   let goalDaysSince = 0;
   for (let day = view.onboardingDay; day < view.horizon; day += 1) {
     if (returns.has(day)) {
-      walking = true;
+      origin = 'absence';
       goalDaysSince = 0;
     }
     if (goals.isLapse(day)) {
-      walking = true;
+      origin = 'lapse';
       goalDaysSince = 0;
       continue;
     }
-    if (!walking || !goals.goalDaySet.has(day)) continue;
+    if (origin === null || !goals.goalDaySet.has(day)) continue;
+    if (origin === 'lapse' && (goals.parity(day) || EVERY_LOGGED_DAY_MODES.includes(view.modeAt(day)))) continue;
     goalDaysSince += 1;
     if (goalDaysSince === 1) lanternDays.push(day);
     if (goalDaysSince === WAY_BACK.goalDays) {
       notchDays.push(day);
-      walking = false;
+      origin = null;
     }
   }
   return { lanternDays, notchDays };

@@ -339,6 +339,27 @@ describe('copy files of COPY_FILES owned by domain-safety', () => {
     expect(cutBack).toContain('Lower-risk guidance');
     expect(cutBack).not.toMatch(/\bsafe\b|\bhealthy\b/i);
   });
+
+  it('pathway.json: the guidance sentences are the specification\'s (5.7), and the US reference states no figure the specification does not give', () => {
+    const guidance = (PATHWAY_COPY.cutBack as { guidance: Record<string, { text: string; reference?: string; source: string; year: string; checkedOn?: string }> }).guidance;
+    expect(Object.keys(guidance).sort()).toEqual(['AU', 'CA', 'GB', 'US']);
+    expect(guidance.GB.text).toBe('No more than 14 units a week, spread over 3 or more days.');
+    expect(guidance.AU.text).toBe('No more than 10 standard drinks a week and 4 on any day.');
+    expect(guidance.CA.text).toBe('2 or fewer a week is described as low risk.');
+    expect(guidance.US.text).toBe('Less is better.');
+    // The US reference is built from R-TRI-7 only: the label of heavyWeeklyReference.US and its 8 US standard drinks.
+    const us = BUNDLED_TRIAGE_CONFIG.heavyWeeklyReference.US;
+    expect(us).toMatchObject({ grams: 112, label: 'the level NIAAA describes as heavy drinking' });
+    expect(guidance.US.reference).toBe(`For reference, 8 US standard drinks a week is ${us.label}.`);
+    // every number in the guidance block is one the specification's own sentence has: 14 and 3 (GB), 10 and 4 (AU), 2 (CA), 8 (US)
+    const numbers = (text: string): string[] => text.match(/\d+/g) ?? [];
+    expect([guidance.GB, guidance.AU, guidance.CA, guidance.US].flatMap((entry) => numbers(`${entry.text} ${entry.reference ?? ''}`))).toEqual(['14', '3', '10', '4', '2', '8']);
+    expect(JSON.stringify(guidance)).not.toMatch(/\b15\b|\bmen\b|\bwomen\b/i);
+    // The year shown beside a source is the SOURCE's year. For the US nobody has read the source: the field is empty and the search date is kept apart.
+    expect(guidance.US.year).toBe('');
+    expect(guidance.US.checkedOn).toBe('2026-12-13');
+    for (const country of ['GB', 'AU', 'CA'] as const) expect(guidance[country].year).toMatch(/^20\d\d$/);
+  });
 });
 
 describe('result cards, placeholders and the body check', () => {

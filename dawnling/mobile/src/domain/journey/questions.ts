@@ -64,15 +64,18 @@ export function suspectEvents(input: DeriveInput): JourneyEvent[] {
 const MOOD_SCORE: Record<MoodReport, number> = { stormy: 1, cloudy: 2, okay: 3, bright: 4, glowing: 5 };
 
 /**
- * 3.4 step 2: the deterministic numbers of the weekly postcard, over the seven journey days ending today.
- * Goal days are counted once complete; check-ins are days with a check-in; `sosUses` are SOS sessions.
+ * 3.4 step 2: the deterministic numbers of the weekly postcard.
+ * Goal days are counted over the last seven COMPLETE days (yesterday and the six before it): a day is a goal
+ * day only once it is over (R-GOAL-5), so a window that ended today could never show a full week of seven.
+ * Check-ins (days with a check-in), `sosUses` (SOS sessions) and the mood trend cover the seven journey days
+ * ending today, so what the user did today is on the card they are looking at.
  * Mood trend: the average of the later half of the week's reported moods against the earlier half.
  */
 export function weekSummary(input: DeriveInput): WeekNote {
   const { view, goals } = analyse(input);
   const from = view.today - 6;
   let goalDays = 0;
-  for (const day of goals.goalDays) if (day >= from) goalDays += 1;
+  for (const day of goals.goalDays) if (day >= view.today - 7 && day < view.today) goalDays += 1;
   const checkInDays = new Set<number>();
   const moods: number[] = [];
   let sosUses = 0;

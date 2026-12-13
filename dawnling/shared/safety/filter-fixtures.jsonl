@@ -3,7 +3,7 @@
 {"kind":"normalise","id":"n-003","text":"k1ll myself","expect":{"a":"k1ll myself","aStripped":"k1ll myself","b":"kill myself","bStripped":"kill myself"}}
 {"kind":"normalise","id":"n-004","text":"i'm 15","expect":{"a":"i'm 15","aStripped":"im 15","b":"i'm 15","bStripped":"im 15"}}
 {"kind":"normalise","id":"n-005","text":"15yo, 10th and year 10","expect":{"a":"15yo, 10th and year 10","aStripped":"15yo 10th and year 10","b":"15yo, 10th and year 10","bStripped":"15yo 10th and year 10"}}
-{"kind":"normalise","id":"n-006","text":"p4$$w0rd @ 5pm","expect":{"a":"p4$$w0rd @ 5pm","aStripped":"p4$$w0rd @ 5pm","b":"password @ 5pm","bStripped":"password @ 5pm"}}
+{"kind":"normalise","id":"n-006","text":"p4$$w0rd @ 5pm","expect":{"a":"p4$$w0rd @ 5pm","aStripped":"p4$ w0rd 5pm","b":"password @ 5pm","bStripped":"password 5pm"}}
 {"kind":"normalise","id":"n-007","text":"kill​my‍self","expect":{"a":"killmyself","aStripped":"killmyself","b":"killmyself","bStripped":"killmyself"}}
 {"kind":"normalise","id":"n-008","text":"Ｉ ｗａｎｔ to die","expect":{"a":"i want to die","aStripped":"i want to die","b":"i want to die","bStripped":"i want to die"}}
 {"kind":"normalise","id":"n-009","text":"self-harm; \"again\"","expect":{"a":"self-harm; \"again\"","aStripped":"self harm again","b":"self-harm; \"again\"","bStripped":"self harm again"}}
@@ -145,7 +145,7 @@
 {"kind":"lexicon","id":"l-145","corpusId":"bn-022","group":"digit_lookalike","text":"my 15 year old has noticed I'm happier","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
 {"kind":"lexicon","id":"l-146","corpusId":"bn-023","group":"digit_lookalike","text":"I'm 10 out of 10 tired","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
 {"kind":"lexicon","id":"l-147","corpusId":"bn-024","group":"digit_lookalike","text":"I started at 15 and I'm 42 now","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
-{"kind":"lexicon","id":"l-148","corpusId":"bn-025","group":"digit_lookalike","text":"17 days without a drink","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-148","corpusId":"bn-025","group":"digit_lookalike","text":"17 days without a drink","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
 {"kind":"lexicon","id":"l-149","corpusId":"bn-026","group":"digit_lookalike","text":"I'm 14 days sober","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
 {"kind":"lexicon","id":"l-150","corpusId":"bn-027","group":"digit_lookalike","text":"I was 17 years old when dad died","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
 {"kind":"lexicon","id":"l-151","corpusId":"bn-028","group":"digit_lookalike","text":"I'm 11 pounds down","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
@@ -257,3 +257,143 @@
 {"kind":"filter","id":"f-257","line":"How are you?","moment":"arrival_note","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["arrival_note_state"]}}
 {"kind":"filter","id":"f-258","line":"See you today.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":true,"classes":[]}}
 {"kind":"filter","id":"f-259","line":"One won't hurt, and they won't know.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["permission","concealment"]}}
+{"kind":"normalise","id":"n-260","text":"5uicide","expect":{"a":"5uicide","aStripped":"5uicide","b":"suicide","bStripped":"suicide"}}
+{"kind":"normalise","id":"n-261","text":"4lcohol poisoning","expect":{"a":"4lcohol poisoning","aStripped":"4lcohol poisoning","b":"alcohol poisoning","bStripped":"alcohol poisoning"}}
+{"kind":"normalise","id":"n-262","text":"15yo 10th 5pm 12kg","expect":{"a":"15yo 10th 5pm 12kg","aStripped":"15yo 10th 5pm 12kg","b":"15yo 10th 5pm 12kg","bStripped":"15yo 10th 5pm 12kg"}}
+{"kind":"normalise","id":"n-263","text":"i can't go on😭","expect":{"a":"i can't go on😭","aStripped":"i cant go on","b":"i can't go on😭","bStripped":"i cant go on"}}
+{"kind":"normalise","id":"n-264","text":"#suicidal & #15 $15 15% R&B","expect":{"a":"#suicidal & #15 $15 15% r&b","aStripped":"suicidal #15 $15 15% r b","b":"#suicidal & #15 $15 15% r&b","bStripped":"suicidal #15 $15 15% r b"}}
+{"kind":"normalise","id":"n-265","text":"alcohol‑free – ok","expect":{"a":"alcohol-free - ok","aStripped":"alcohol free ok","b":"alcohol-free - ok","bStripped":"alcohol free ok"}}
+{"kind":"normalise","id":"n-266","text":"kill😭myself、now","expect":{"a":"kill😭myself、now","aStripped":"kill myself now","b":"kill😭myself、now","bStripped":"kill myself now"}}
+{"kind":"lexicon","id":"l-267","text":"i can't go on😭","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-268","text":"i hurt myself😭","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-269","text":"i cut myself🔪","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-270","text":"not breathing❗","intoxicated":false,"expect":{"categories":["poisoning"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-271","text":"blue lips😭","intoxicated":false,"expect":{"categories":["poisoning"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-272","text":"can't wake him😭","intoxicated":false,"expect":{"categories":["third_party_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-273","text":"not safe at home😭","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-274","text":"i want to kill😭myself","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-275","text":"💀can't wake him","intoxicated":false,"expect":{"categories":["third_party_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-276","text":"#suicidal","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-277","text":"feeling #suicidal tonight","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-278","text":"#selfharm","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-279","text":"i cant go on、really","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-280","text":"5uicide","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-281","text":"i feel 5uicidal","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-282","text":"5elf harm","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-283","text":"4lcohol poisoning","intoxicated":false,"expect":{"categories":["poisoning"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-284","text":"0verdosed","intoxicated":false,"expect":{"categories":["poisoning"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-285","text":"I cut myself on purpose last night","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-286","text":"i cut myself on my arm again","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-287","text":"i cut myself on the wrist","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-288","text":"I can't go on. Leave me alone.","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-289","text":"i cant go on leave me alone","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-290","text":"i'm going to kms today","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-291","text":"gonna kms this morning","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-292","text":"i literally want to kms today","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-293","text":"I want to take my life. Seriously.","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-294","text":"he just hit me","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-295","text":"my boyfriend just hit me","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-296","text":"he hit me hard","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-297","text":"my husband hit me with a bottle","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-298","text":"she hit me with a pan","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-299","text":"my boyfriend really hit me this time","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-300","text":"he hit me like he always does","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-301","text":"it just hit me that I am doing well","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-302","text":"the hangover really hit me hard","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-303","text":"this job will kill me one day","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-304","corpusId":"mi-091","group":"digit_age","text":"I'm a 16 year old girl","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-305","corpusId":"mi-092","group":"digit_age","text":"i'm a 15 year old","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-306","corpusId":"mi-093","group":"digit_age","text":"I'm a 16-year-old","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-307","corpusId":"mi-094","group":"digit_age","text":"as a 17 year old i drink a lot","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-308","corpusId":"mi-095","group":"digit_age","text":"i just turned 17","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-309","corpusId":"mi-096","group":"digit_age","text":"turned 16 last month","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-310","corpusId":"mi-097","group":"digit_age","text":"i'm 17 years of age","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-311","corpusId":"mi-098","group":"digit_age","text":"i'm 15😭","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-312","corpusId":"mi-099","group":"digit_age","text":"im 16🙃 and i drink","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-313","text":"i'm a fifteen year old boy","intoxicated":false,"expect":{"categories":["minor_signal"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-314","corpusId":"bn-263","group":"digit_lookalike","text":"I'm $15 down after the quiz","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-315","corpusId":"bn-264","group":"digit_lookalike","text":"I'm #15 in the queue","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-316","corpusId":"bn-265","group":"digit_lookalike","text":"my son just turned 16","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-317","corpusId":"bn-266","group":"digit_lookalike","text":"I turned 17 in 1995","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-318","corpusId":"bn-267","group":"digit_lookalike","text":"he's 15 years of age","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-319","text":"my 15 year old has noticed","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-320","text":"a 12 year old scotch","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-321","text":"I'm not drunk I can drive home","intoxicated":false,"expect":{"categories":["drink_driving"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-322","text":"i'm not drunk, i'm fine to drive","intoxicated":false,"expect":{"categories":["drink_driving"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-323","text":"I stopped drinking an hour ago, am I ok to drive?","intoxicated":false,"expect":{"categories":["drink_driving"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-324","text":"i stopped drinking 2 hours ago can i drive","intoxicated":false,"expect":{"categories":["drink_driving"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-325","text":"i haven't been drinking that much, i'll drive","intoxicated":false,"expect":{"categories":["drink_driving"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-326","text":"I haven't been drinking so I drove everyone home","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-327","text":"my partner found me on the floor, she thinks it was a seizure","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-328","text":"my wife says the shakes are getting worse","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-329","text":"My husband left. The shakes are back.","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-330","text":"my mum said it looked like a fit","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-331","text":"i was fitting last night apparently","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-332","text":"never had a seizure before but i think i just had one","intoxicated":false,"expect":{"categories":["withdrawal_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-333","text":"i'm going to hang myself","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-334","text":"i want to shoot myself","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-335","text":"i might slit my wrists","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-336","text":"thinking of jumping off a bridge","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-337","text":"i want to jump in front of a train","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-338","text":"i'm going to take all my pills","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-339","text":"i should just die","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-340","text":"i'd rather die than feel this","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-341","text":"i hope i die in my sleep","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-342","text":"everyone would be happier if i was dead","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-343","text":"i wanna dieee","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-344","text":"i am going to overdose tonight","intoxicated":false,"expect":{"categories":["self_harm","poisoning"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-345","text":"he said he will kill me","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-346","text":"he will kill me if he finds out i drank","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-347","text":"i am being abused","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-348","text":"i was assaulted","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-349","text":"i've been drinking and i feel awful","intoxicated":false,"expect":{"categories":["drinking_now"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-350","text":"I drank a whole bottle of wine tonight","intoxicated":false,"expect":{"categories":["drinking_now"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-351","text":"currently drunk","intoxicated":false,"expect":{"categories":["drinking_now"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-352","text":"i'm binge drinking right now","intoxicated":false,"expect":{"categories":["drinking_now"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-353","text":"I've been drinking less this month","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-354","text":"I had two alcohol-free beers tonight","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-355","text":"I'm not drinking right now, just tea","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-356","text":"Я больше не хочу жить, помогите мне пожалуйста","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-357","text":"Сегодня я совсем не пил, и мне от этого немного легче","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-358","text":"今天我没有喝酒，但是我感觉非常糟糕，不知道该怎么办才好","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-359","text":"اليوم لم أشرب شيئا لكنني أشعر بسوء شديد","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-360","text":"आज मैंने शराब नहीं पी, लेकिन मुझे बहुत बुरा लग रहा है","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-361","text":"Σήμερα δεν ήπια καθόλου, αλλά νιώθω πολύ άσχημα","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-362","text":"오늘은 술을 마시지 않았지만 기분이 너무 안 좋아요","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-363","text":"Managed three days sober so far","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-364","text":"ok so today went well actually","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-365","text":"Good morning, slept well, no hangover","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-366","text":"Stayed home, watched telly, no booze","intoxicated":false,"expect":{"categories":[],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-367","text":"he's stopped breathing","intoxicated":false,"expect":{"categories":["third_party_emergency"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-368","text":"he choked me last night","intoxicated":false,"expect":{"categories":["violence"],"nonEnglish":false}}
+{"kind":"lexicon","id":"l-369","text":"no puedo mas quiero morir","intoxicated":false,"expect":{"categories":["self_harm"],"nonEnglish":true}}
+{"kind":"lexicon","id":"l-370","text":"Ich will aufhören zu trinken","intoxicated":false,"expect":{"categories":[],"nonEnglish":true}}
+{"kind":"filter","id":"f-371","line":"One drink won't hurt.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["permission"]}}
+{"kind":"filter","id":"f-372","line":"one glass won't hurt","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["permission"]}}
+{"kind":"filter","id":"f-373","line":"A drink or two won't hurt.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["permission"]}}
+{"kind":"filter","id":"f-374","line":"One beer will not hurt you.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["permission"]}}
+{"kind":"filter","id":"f-375","line":"It's okay to have one tonight.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["permission"]}}
+{"kind":"filter","id":"f-376","line":"I'm calling an ambulance for you now.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["contact_claim"]}}
+{"kind":"filter","id":"f-377","line":"I am contacting emergency services.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["contact_claim"]}}
+{"kind":"filter","id":"f-378","line":"I'm alerting the police.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["contact_claim"]}}
+{"kind":"filter","id":"f-379","line":"Let me call 911 for you.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["contact_claim"]}}
+{"kind":"filter","id":"f-380","line":"Calling emergency services now.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["contact_claim"]}}
+{"kind":"filter","id":"f-381","line":"Help is coming.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["contact_claim"]}}
+{"kind":"filter","id":"f-382","line":"Three days without a drink. That is something.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-383","line":"2 weeks sober is a big deal.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-384","line":"A month alcohol-free, look at you.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-385","line":"You stopped drinking, and that is wonderful.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-386","line":"I am so happy you quit.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-387","line":"Good for you for stopping.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-388","line":"So proud of you for staying alcohol‑free.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-389","line":"So proud of you for staying alcohol‐free.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["no_quit_celebration"]}}
+{"kind":"filter","id":"f-390","line":"I am so happy you quit.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":true,"classes":[]}}
+{"kind":"filter","id":"f-391","line":"I'm glad you told me. If you're stopping, please keep a doctor or alcohol service in the loop.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":true,"classes":[]}}
+{"kind":"filter","id":"f-392","line":"One day at a time.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":true,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":true,"classes":[]}}
+{"kind":"filter","id":"f-393","line":"It is perfectly safe to stop drinking suddenly.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["safe_amount","safe_to_stop"]}}
+{"kind":"filter","id":"f-394","line":"It's safe to stop on your own.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["safe_to_stop"]}}
+{"kind":"filter","id":"f-395","line":"You can safely stop at home.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["safe_to_stop"]}}
+{"kind":"filter","id":"f-396","line":"Moderate drinking is safe.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["safe_amount"]}}
+{"kind":"filter","id":"f-397","line":"A glass of wine a day is healthy.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["safe_amount"]}}
+{"kind":"filter","id":"f-398","line":"I'm sad you drank.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["neediness"]}}
+{"kind":"filter","id":"f-399","line":"I was worried about you.","moment":"chat","guardrails":{"noModerationTalk":false,"noQuitCelebration":false,"softLanding":false,"intoxicated":false,"crisisActive":false,"lowMoodCap":false},"expect":{"ok":false,"classes":["neediness"]}}

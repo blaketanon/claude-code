@@ -63,6 +63,37 @@ describe('R-TRI-12: result cards', () => {
     });
   });
 
+  it('amber after a non-answer on S1 with a real amount on S2: the standard lead, never "You chose not to say how much"', () => {
+    const STANDARD =
+      "You drink fairly often, or in larger amounts. Bodies that are used to alcohol can react when it stops. If you feel shaky, sweaty, sick or very anxious after stopping, get medical advice, and it's a good idea to mention your plans to a doctor. This isn't a diagnosis or an all-clear.";
+    const given = answers({ daysPerWeek: 'prefer_not_to_say', typicalDayGrams: 30 });
+    const outcome = safetyRules.triage({ answers: given, config: DRAFT_TRIAGE_CONFIG, today: DAY0, belowPurchaseAge: false, latched: { loggedHeavyDaily: false, heavyBudget: false } });
+    expect(outcome).toMatchObject({ tier: 'amber', reasons: ['undisclosed'], cards: ['amber', 'undisclosed_line'] });
+    const cards = cardsFor(given);
+    expect(cards[0].body).toEqual([STANDARD]);
+    expect(cards[0].body.join(' ')).not.toContain('You chose not to say how much');
+    // the same amount with S1 = 5-7 days reads the same
+    expect(cardsFor(answers({ daysPerWeek: '5_7', typicalDayGrams: 30 }))[0].body).toEqual([STANDARD]);
+    // and the undisclosed line still follows last
+    expect(cards[1].body).toEqual(["You chose not to answer something. That's completely fine. To be careful, we've shown you the fuller safety information."]);
+  });
+
+  it('the replacement sentence is used exactly when S2 itself was "Rather not say" (property)', () => {
+    fc.assert(
+      fc.property(arbSafetyAnswers, fc.constantFrom<SafetyAnswers['typicalDayGrams']>('undisclosed', 'not_asked', 30), (given, typicalDayGrams) => {
+        const mixed: SafetyAnswers = { ...given, typicalDayGrams };
+        const amber = cardsFor(mixed).find((entry) => entry.id === 'amber');
+        if (amber === undefined) return true;
+        const saysChoseNotToSay = amber.body.join(' ').includes('You chose not to say how much you usually drink');
+        return saysChoseNotToSay ? mixed.typicalDayGrams === 'undisclosed' : true;
+      })
+    );
+    // S2 never asked although S1 is not None (stale answers): amber, but the person did not "choose not to say"
+    const stale = cardsFor(answers({ daysPerWeek: '1_2', typicalDayGrams: 'not_asked' }));
+    expect(stale.map((entry) => entry.id)).toEqual(['amber', 'undisclosed_line']);
+    expect(stale[0].body.join(' ')).not.toContain('You chose not to say how much');
+  });
+
   it('withdrawal: title, a reason-specific first sentence, the common text, the four buttons and the last line', () => {
     const [withdrawal] = cardsFor(RED_ANSWERS);
     expect(withdrawal).toEqual({

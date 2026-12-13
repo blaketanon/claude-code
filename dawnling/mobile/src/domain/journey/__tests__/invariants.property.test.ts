@@ -8,7 +8,7 @@
 // generated logs are identical in both twins.
 import * as fc from 'fast-check';
 
-import { ABSTINENCE_MODES, BOND_DAILY_CAP, EVERY_LOGGED_DAY_MODES, PARITY_MODES, ROOTS_DAILY_CAP } from '@/contracts/constants';
+import { BOND_DAILY_CAP, EVERY_LOGGED_DAY_MODES, PARITY_MODES, ROOTS_DAILY_CAP, WITHDRAWAL_RISK_SKIPPED_STRETCH_THRESHOLDS, ceremonyId } from '@/contracts/constants';
 import type { DeriveInput } from '@/contracts/ports/rules';
 import { EventDraftSchema, findLogIssue } from '@/contracts/schemas/events';
 import { DRAFT_TRIAGE_CONFIG, RED_OUTCOME } from '@/contracts/testing/fixtures';
@@ -234,6 +234,45 @@ describe('named invariants (spec 12.9)', () => {
     );
   });
 
+  it('R-KEEP-2 / R-FLAG-8 / R-CB-5 (property): at no step of any log is a 1-, 3- or 7-day stretch ceremony owed while the withdrawal-risk flag holds, nor a cut-back plan measured while no drinking target may be shown', () => {
+    let flaggedSteps = 0;
+    let noTargetSteps = 0;
+    const check = (log: GeneratedLog): void => {
+      const afterEach = (current: Sim): void => {
+        const state = current.state();
+        const stretch = state.pendingCeremonies.map((id) => ceremonyId.parse(id)).flatMap((ref) => (ref !== null && ref.kind === 'stretch' ? [ref] : []));
+        if (state.risk.withdrawalRisk) {
+          flaggedSteps += 1;
+          // 11.2: "no 1-, 3- or 7-day milestone at all"; 10.4: no ceremony in the quiet window. Whenever the flag was set.
+          expect(stretch.filter((ref) => WITHDRAWAL_RISK_SKIPPED_STRETCH_THRESHOLDS.includes(ref.days))).toEqual([]);
+          // R-CB-4: a flagged user's plan is never evaluated.
+          expect(state.onPlanRun).toBe(0);
+          if (state.week !== null) expect(state.week.evaluated).toBe(false);
+        }
+        if (state.risk.noDrinkingTargets) {
+          noTargetSteps += 1;
+          // R-CB-5: no drinking target anywhere: no budget, no gauge, no on-plan run, no "on plan" verdict.
+          expect(state.week).toBeNull();
+          expect(state.onPlanRun).toBe(0);
+          expect(journeyRules.onPlan(current.input(), state.today)).toBeNull();
+          if (state.goal.mode === 'cut_back') expect(stretch).toEqual([]);
+        }
+      };
+      const sim = foldUserLog(log.events, { afterEach });
+      sim.at(log.end.now).travel(log.end.tzOffsetMin, log.end.tz);
+      sim.settle();
+      afterEach(sim);
+    };
+    // Any log (flags, modes and retakes changing over time) ...
+    fc.assert(fc.property(arbGeneratedLog(SIZE), check), { numRuns: RUNS });
+    // ... users who are stopping, where the flag arrives after keepsakes were earned ...
+    fc.assert(fc.property(arbGeneratedLog({ ...SIZE, modes: ['alcohol_free', 'break'], maxGapDays: 1 }), check), { numRuns: RUNS });
+    // ... and cut-back plans, where a retake can set `noDrinkingTargets` under an existing plan.
+    fc.assert(fc.property(arbGeneratedLog({ ...SIZE, modes: ['cut_back', 'alcohol_free'], maxGapDays: 1 }), check), { numRuns: RUNS });
+    expect(flaggedSteps).toBeGreaterThan(0);
+    expect(noTargetSteps).toBeGreaterThan(0);
+  });
+
   it('I-PAUSE: appending pause_set or pause_ended at any point, and any wait while paused, lowers nothing, ends no chapter, produces no drinking day and removes no keepsake', () => {
     fc.assert(
       fc.property(
@@ -440,8 +479,7 @@ describe('named invariants (spec 12.9)', () => {
         for (const total of rootsByDay.values()) expect(total).toBeLessThanOrEqual(ROOTS_DAILY_CAP);
         for (const total of bondByDay.values()) expect(total).toBeLessThanOrEqual(BOND_DAILY_CAP);
         for (const count of petting.values()) expect(count).toBeLessThanOrEqual(3);
-        // A drinking day never carries more than an alcohol-free day would have: 6 is the ceiling for both.
-        expect(ABSTINENCE_MODES).toHaveLength(2);
+        // (That a drinking day never carries more than an alcohol-free day would have is I-HONEST, above.)
       }),
       { numRuns: RUNS }
     );

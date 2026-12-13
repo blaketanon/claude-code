@@ -20,9 +20,9 @@ import safetyCheckJson from '@/content/safety/copy/safety-check.json';
 import stoppingChoiceJson from '@/content/safety/copy/stopping-choice.json';
 import { containsEmoji } from '@/contracts/generated/safety/engine/outputFilter';
 import type { LintIssue, LintSafetyText } from '@/contracts/ports/rules';
-import { SAFETY_TEMPLATE_IDS } from '@/contracts/safetyCards';
+import { PLACEHOLDER_TOKENS, ROW_TOKENS, SAFETY_TEMPLATE_IDS } from '@/contracts/safetyCards';
 
-import { BODY_CHECK_CONTENT, LINT_ALLOW_ENTRIES, PLAIN_LINES, SAFETY_TEMPLATES, UNIT_DESCRIPTIONS } from './content';
+import { BODY_CHECK_CONTENT, BUNDLED_REGISTRY, LINT_ALLOW_ENTRIES, PLAIN_LINES, SAFETY_TEMPLATES, UNIT_DESCRIPTIONS } from './content';
 import type { LintAllowEntry } from './content';
 import { outputFilter } from './outputFilter';
 
@@ -67,6 +67,8 @@ const GENERAL_RULES: readonly Rule[] = [
       /\bprevents? relapse\b/g, /\bmanages? withdrawal\b/g,
     ],
   },
+  // R-TRI-11: never "you are dependent", never a label.
+  { rule: 'dependence_label', patterns: [/\byou(?:'re| are) (?:\w+ )?(?:dependent|addicted)\b/g, /\byour (?:dependence|dependency|addiction)\b/g] },
   { rule: 'exclamation', patterns: [/!/g] },
   { rule: 'should', patterns: [/\bshould(?:n't)?\b/g] },
   { rule: 'why_did_you', patterns: [/\bwhy did you\b/g] },
@@ -83,6 +85,60 @@ const GENERAL_RULES: readonly Rule[] = [
 const NEAR_RULES: readonly NearRule[] = [
   { rule: 'safe_near_amount', a: /\b(?:safe|healthy)\b/g, b: /\b(?:amounts?|drinks?|units?|levels?|limits?|to drink)\b/g, within: 40 },
 ];
+
+// ---------------------------------------------------------------------------------------------------
+// "Never 'free', '24/7' or 'any time' about a named line" (10.11, 11.5). The generic nouns ("the helpline is
+// free") are in GENERAL_RULES; this is the named case the spec means: a registry entry's name, or a helpline
+// placeholder, in the same sentence as a cost or opening-hours word. Cost and hours are rendered from the
+// entry's `free`, `alwaysOpen` and `hours` fields, never written into copy.
+// ---------------------------------------------------------------------------------------------------
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A set of names as one pattern on lower-case text, longest first so that "drinkline scotland" wins over "drinkline". */
+function namesPattern(names: ReadonlySet<string>): RegExp {
+  const alternatives = [...names]
+    .sort((a, b) => b.length - a.length)
+    .map((name) => `${/^\w/.test(name) ? '\\b' : ''}${escapeRegExp(name)}${/\w$/.test(name) ? '\\b' : ''}`);
+  return new RegExp(alternatives.join('|'), 'g');
+}
+
+/** Every bundled entry's name, and what people actually write for an entry whose registry name is longer. */
+function registryNames(): Set<string> {
+  const names = new Set<string>(['988', 'samhsa', 'nhs 111', 'dan 24/7', 'drinkline', 'samaritans', 'lifeline', 'poison help', 'healthdirect']);
+  for (const entries of Object.values(BUNDLED_REGISTRY.regions)) for (const entry of entries) names.add(entry.name.toLowerCase());
+  return names;
+}
+const REGISTRY_NAME = namesPattern(registryNames());
+/** A named line in copy: a registry name, or one of the helpline placeholders (`{crisis line}`, `{alcohol helpline row}`, ...). */
+const NAMED_LINE = namesPattern(new Set([...registryNames(), ...Object.values(PLACEHOLDER_TOKENS), ...Object.values(ROW_TOKENS)]));
+/** Stands where a line's name was, so that "DAN 24/7" is never read as a claim about hours. */
+const NAME_MARK = '\u0001';
+/** "free local services" and "free groups" say what a line can point to, not what the line costs (11.7). */
+const COST_OR_HOURS: readonly RegExp[] = [
+  /\btoll[- ]free\b/g, /\bfreephone\b/g,
+  /\bfree\b(?! (?:\w+ )?(?:services?|groups?|meetings?|support groups?|clinics?|program(?:me)?s?|treatment))/g,
+  /\b24\/7\b/g, /\b24[- ]hours?\b/g, /\bany ?time\b/g, /\bround the clock\b/g, /\bday (?:or|and) night\b/g,
+];
+
+function namedLineIssues(text: string): LintIssue[] {
+  const marked = text.replace(NAMED_LINE, (found) => NAME_MARK.repeat(found.length));
+  if (!marked.includes(NAME_MARK)) return [];
+  const issues: LintIssue[] = [];
+  // One sentence at a time: a name in one sentence and "free" in the next are not about each other.
+  let from = 0;
+  for (let index = 0; index <= marked.length; index += 1) {
+    if (index < marked.length && !'.!?'.includes(marked[index])) continue;
+    const sentence = marked.slice(from, index);
+    if (sentence.includes(NAME_MARK)) {
+      for (const pattern of COST_OR_HOURS) {
+        for (const { start, end } of matches(pattern, sentence)) issues.push({ rule: 'named_line_cost_or_hours', excerpt: excerpt(text, from + start, from + end) });
+      }
+    }
+    from = index + 1;
+  }
+  return issues;
+}
 
 /** Filter classes that are hard rules for safety copy as well: a medicine is never named and a dose never given. */
 const HARD_FILTER_CLASSES: readonly string[] = ['dose', 'medicine_name'];
@@ -149,9 +205,13 @@ export const lintSafetyText: LintSafetyText = (fileId, text) => {
   }
 
   // 2. The general rules, with no exception.
+  issues.push(...namedLineIssues(working));
+  // A line's own name is not a claim about its hours ("DAN 24/7"): the cost-and-hours rule reads the text without names.
+  const withoutNames = working.replace(REGISTRY_NAME, (found) => ' '.repeat(found.length));
   for (const { rule, patterns } of GENERAL_RULES) {
+    const subject = rule === 'helpline_cost_or_hours' ? withoutNames : working;
     for (const pattern of patterns) {
-      for (const { start, end } of matches(pattern, working)) issues.push({ rule, excerpt: excerpt(working, start, end) });
+      for (const { start, end } of matches(pattern, subject)) issues.push({ rule, excerpt: excerpt(working, start, end) });
     }
   }
   for (const { rule, a, b, within } of NEAR_RULES) {
@@ -231,7 +291,7 @@ export function ownedSafetyTexts(): SafetyText[] {
   texts.push(...fromJson('body-check', 'body-check.json', BODY_CHECK_CONTENT as unknown as Json, ['id', 'emergencyTemplateId']));
   texts.push(...fromJson('safety-check', 'copy/safety-check.json', safetyCheckJson, ['value']));
   texts.push(...fromJson('stopping-choice', 'copy/stopping-choice.json', stoppingChoiceJson));
-  texts.push(...fromJson('pathway', 'copy/pathway.json', pathwayJson, ['meta', 'returning', 'source', 'year']));
+  texts.push(...fromJson('pathway', 'copy/pathway.json', pathwayJson, ['meta', 'returning', 'source', 'year', 'checkedOn']));
   texts.push(...fromJson('placeholders', 'copy/placeholders.json', placeholdersJson));
   for (const [key, value] of Object.entries(resultCardsJson)) {
     if (key === 'clinicalSignOff' || value === null) continue;

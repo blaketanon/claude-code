@@ -39,9 +39,15 @@ const PRIORITY: Record<NotificationCategory, number> = {
 };
 
 /**
- * R-NOT-5: the number of days from `state.today` to the day the next stretch threshold would be crossed if
- * the stretch simply continues, with that threshold; null when none is within reach or praise is blocked
- * (a withdrawal-risk user, getting-ready and tracking modes, any quiet window).
+ * R-NOT-5: the number of days from `state.today` to the first day on which the next stretch ceremony could
+ * run if the stretch simply continues, with its threshold; null when none is within reach or praise is
+ * blocked (a withdrawal-risk user, getting-ready and tracking modes, any quiet window), and for a cut-back
+ * plan that is not evaluated (R-CB-4, R-CB-5: `week` is then unevaluated or null).
+ *
+ * The N-day ceremony needs N COMPLETE, confirmed days (R-CER-1), so it can first run on the day after the
+ * N-th day of the stretch, at the one-tap confirmation. The note lands on that day, never on the N-th day
+ * itself: "I made you something" must be true when it is read (5.8, Example 1: Three Stones on the day
+ * after the third day).
  */
 function upcomingMilestone(state: JourneyState): { inDays: number; threshold: number } | null {
   if (state.flags.stopPraiseBlocked) return null;
@@ -52,7 +58,8 @@ function upcomingMilestone(state: JourneyState): { inDays: number; threshold: nu
   } else if (state.goal.mode === 'cut_back' && state.week !== null && state.week.evaluated) throughYesterday = state.onPlanRun;
   else return null;
   for (const threshold of STRETCH_THRESHOLDS) {
-    const inDays = threshold - throughYesterday - 1;
+    // Through yesterday the stretch holds `throughYesterday` days; its N-th day is complete N - that many days from today.
+    const inDays = threshold - throughYesterday;
     if (inDays >= 1 && inDays <= MILESTONE_NOTE_WITHIN_DAYS) return { inDays, threshold };
   }
   return null;
@@ -79,11 +86,20 @@ function chooseLine(input: PlanNotificationsInput, candidate: Candidate): Notifi
 
 export function planNotifications(input: PlanNotificationsInput): PlannedNotification[] {
   const { prefs, state, tzOffsetMin } = input;
-  // R-NOT-4: paused means nothing at all, including "wake me". Without permission nothing can be scheduled.
-  if (prefs.permission !== 'granted' || state.flags.paused) return [];
+  // Without permission nothing can be scheduled.
+  if (prefs.permission !== 'granted') return [];
+  // R-NOT-4: while paused nothing at all is planned for the days of the pause, a "wake me" dated inside it
+  // included. The one note that is planned during a TIMED pause is the nudge the user asked for when setting
+  // it ("Nudge me on that day?" sets `wakeMeOn` to the day the pause ends), or a "wake me" for a later date:
+  // a pause that runs out by itself triggers no re-plan, so a note for that day has to be planned now or it
+  // is never delivered. An "until I return" pause has no such day, and plans nothing.
+  const paused = state.flags.paused;
+  if (paused && state.flags.pausedUntil === null) return [];
 
   const nowMs = instantMs(input.now);
   const day0 = localDateIndexOfMs(nowMs, tzOffsetMin);
+  /** While paused: the local date the pause ends on. Nothing dated before it is planned. */
+  const pauseEndsOn = paused && state.flags.pausedUntil !== null ? localDateIndexOfMs(instantMs(state.flags.pausedUntil), tzOffsetMin) : null;
   const noteAt = parseClock(prefs.dailyNoteAt);
   const quietFrom = parseClock(prefs.quiet.from) ?? parseClock(DEFAULT_QUIET_HOURS.from) ?? 0;
   const quietTo = parseClock(prefs.quiet.to) ?? parseClock(DEFAULT_QUIET_HOURS.to) ?? 0;
@@ -107,7 +123,7 @@ export function planNotifications(input: PlanNotificationsInput): PlannedNotific
   };
 
   // ---- R-NOT-1: the decay ladder, measured from the last open; each rung holds exactly one note ----
-  if (noteAt !== null) {
+  if (noteAt !== null && !paused) {
     for (const offset of NOTIFICATION_LADDER_DAYS) {
       const date = day0 + offset;
       const fireMs = instantOfLocalMs(date, noteAt, tzOffsetMin);
@@ -124,7 +140,7 @@ export function planNotifications(input: PlanNotificationsInput): PlannedNotific
 
   // ---- R-NOT-6: tricky-time notes, for at most 7 days after the last open ----
   const trickyAt = prefs.trickyTime === null ? null : parseClock(prefs.trickyTime.at);
-  if (prefs.categories.trickyTime && prefs.trickyTime !== null && trickyAt !== null) {
+  if (prefs.categories.trickyTime && prefs.trickyTime !== null && trickyAt !== null && !paused) {
     for (let offset = 0; offset <= TRICKY_TIME_MAX_DAYS; offset += 1) {
       const fireMs = instantOfLocalMs(day0 + offset, trickyAt, tzOffsetMin);
       if (!prefs.trickyTime.days.includes(weekdayOfIndex(day0 + offset)) || fireMs - nowMs > TRICKY_TIME_MAX_DAYS * MS_PER_DAY || calmAt(fireMs)) continue;
@@ -132,11 +148,13 @@ export function planNotifications(input: PlanNotificationsInput): PlannedNotific
     }
   }
 
-  // ---- R-NOT-7: "wake me", one note on the user's chosen date, the only item allowed after the ladder ends ----
+  // ---- R-NOT-7: "wake me", one note on the user's chosen date, the only item allowed after the ladder ends,
+  // and the only item planned during a timed pause (when its date is the day the pause ends or a later one) ----
   if (prefs.wakeMeOn !== null) {
     const offset = dayIndex(prefs.wakeMeOn) - day0;
     const minutes = noteAt ?? quietTo;
-    if (offset >= 0 && offset <= WAKE_ME_MAX_DAYS_AHEAD && !calmAt(instantOfLocalMs(day0 + offset, minutes, tzOffsetMin))) offer('wake_me', offset, minutes);
+    const afterPause = pauseEndsOn === null || day0 + offset >= pauseEndsOn;
+    if (offset >= 0 && offset <= WAKE_ME_MAX_DAYS_AHEAD && afterPause && !calmAt(instantOfLocalMs(day0 + offset, minutes, tzOffsetMin))) offer('wake_me', offset, minutes);
   }
 
   // ---- R-NOT-8: text from the fixed deck only; a candidate with no usable line is not planned ----

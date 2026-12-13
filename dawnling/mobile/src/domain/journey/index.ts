@@ -31,8 +31,10 @@ export const journeyRules: JourneyRules = {
   onPlan,
   checkGoal,
   filterOffers,
-  // The frozen signature carries no country: R-ESC-2 then compares with the lowest bundled reference.
-  // A caller that knows the country uses `escalationFor(input, lastOffered, country)`.
+  // The frozen `DueEscalation` signature carries no country, so through this member R-ESC-2 can only compare
+  // the budget with the LOWEST bundled reference (it errs towards offering, never towards silence). That
+  // over-offers for a plan between that figure and the user's own country reference. The weekly reflection
+  // must therefore call `escalationFor(input, lastOffered, settings.country)` (exported below), which is exact.
   escalation: (input, lastOffered) => escalationFor(input, lastOffered),
   keepsakes: foldKeepsakes,
   breakSummary,

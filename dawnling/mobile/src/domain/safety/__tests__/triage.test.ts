@@ -17,6 +17,15 @@ const run = (answers: SafetyAnswers, extra: Partial<TriageInput> = {}): TriageOu
 const answers = (changes: Partial<SafetyAnswers>): SafetyAnswers => ({ ...GREEN_ANSWERS, ...changes });
 const remote = (heavyDailyGrams: number | null): Pick<RemoteConfig, 'heavyDailyGrams'> => ({ heavyDailyGrams });
 
+/**
+ * Answers whose S1 and S2 need NOT agree: `arbSafetyAnswers` only ever pairs 'not_asked' with S1 = None, which
+ * is what the app writes; SafetyAnswersSchema accepts every pair, and triage must be careful for all of them.
+ */
+const arbAnyAnswers: fc.Arbitrary<SafetyAnswers> = fc
+  .tuple(arbSafetyAnswers, fc.constantFrom<SafetyAnswers['daysPerWeek']>('0', '1_2', '3_4', '5_7', 'prefer_not_to_say'), fc.oneof(fc.constantFrom<'not_asked' | 'undisclosed'>('not_asked', 'undisclosed'), fc.integer({ min: 8, max: 250 })))
+  .map(([base, daysPerWeek, typicalDayGrams]) => ({ ...base, daysPerWeek, typicalDayGrams: typicalDayGrams as SafetyAnswers['typicalDayGrams'] }));
+const arbLatched = fc.record({ loggedHeavyDaily: fc.boolean(), heavyBudget: fc.boolean() });
+
 const ALL_MODES: GoalMode[] = ['getting_ready', 'alcohol_free', 'break', 'cut_back', 'tracking'];
 const TIER_RANK: Record<Tier, number> = { green: 0, amber: 1, red: 2 };
 const TRI_ITEMS = ['morningDrink', 'pastSevereWithdrawal', 'sedativeOrOpioidUse', 'seizureCondition', 'pregnantOrTrying', 'liverDisease', 'interactingMedicine'] as const;
@@ -144,6 +153,58 @@ describe('R-TRI-5: tier', () => {
       fc.property(arbSafetyAnswers, (given) => {
         const outcome = run(given);
         return outcome.tier !== 'green' || !hasNonAnswer(given);
+      })
+    );
+  });
+
+  it('R-TRI-5 missing S2: `not_asked` beside an S1 other than None is a non-answer, never a real one', () => {
+    // 7.1: 'not_asked' only when S1 = '0'. The schema accepts the pair anyway (S1 changed after S2 was skipped), so triage is the last check.
+    for (const daysPerWeek of ['1_2', '3_4'] as const) {
+      const outcome = run(answers({ daysPerWeek, typicalDayGrams: 'not_asked' }));
+      expect({ daysPerWeek, outcome }).toMatchObject({ daysPerWeek, outcome: { tier: 'amber', withdrawalRisk: false, reasons: ['undisclosed'], cards: ['amber', 'undisclosed_line'] } });
+    }
+    for (const daysPerWeek of ['5_7', 'prefer_not_to_say'] as const) {
+      const outcome = run(answers({ daysPerWeek, typicalDayGrams: 'not_asked' }));
+      expect({ daysPerWeek, outcome }).toMatchObject({
+        daysPerWeek,
+        outcome: { tier: 'red', withdrawalRisk: true, abstinenceAdvised: true, defaultMode: 'getting_ready', reasons: ['undisclosed'], cards: ['withdrawal', 'undisclosed_line'] },
+      });
+    }
+    // S1 = None is the one place `not_asked` is a real answer
+    expect(run(answers({ daysPerWeek: '0', typicalDayGrams: 'not_asked' }))).toMatchObject({ tier: 'green', reasons: [], cards: ['green'] });
+    expect(hasNonAnswer(answers({ daysPerWeek: '1_2', typicalDayGrams: 'not_asked' }))).toBe(true);
+    expect(hasNonAnswer(answers({ daysPerWeek: '0', typicalDayGrams: 'not_asked' }))).toBe(false);
+  });
+
+  it('a missing S2 routes exactly as "Rather not say" does, for every other answer (property over INCONSISTENT pairs too)', () => {
+    fc.assert(
+      fc.property(arbAnyAnswers, arbLatched, fc.boolean(), (given, latched, belowPurchaseAge) => {
+        if (given.daysPerWeek === '0') return true;
+        const extra = { latched, belowPurchaseAge };
+        return JSON.stringify(run({ ...given, typicalDayGrams: 'not_asked' }, extra)) === JSON.stringify(run({ ...given, typicalDayGrams: 'undisclosed' }, extra));
+      })
+    );
+  });
+
+  it('green requires a real answer to every item, whatever pair of S1 and S2 is stored (property over INCONSISTENT pairs too)', () => {
+    const realS2 = (given: SafetyAnswers): boolean => typeof given.typicalDayGrams === 'number' || (given.typicalDayGrams === 'not_asked' && given.daysPerWeek === '0');
+    fc.assert(
+      fc.property(arbAnyAnswers, (given) => {
+        const outcome = run(given);
+        if (outcome.tier !== 'green') return true;
+        return (
+          realS2(given) && given.daysPerWeek !== 'prefer_not_to_say' && given.symptomsWithout !== 'prefer_not_to_say' &&
+          TRI_ITEMS.every((field) => given[field] !== 'prefer_not_to_say') && !outcome.cards.includes('undisclosed_line')
+        );
+      })
+    );
+  });
+
+  it('S1 5-7 days or a non-answer on S1 without a real S2 amount is always withdrawal risk (R-TRI-1, property over INCONSISTENT pairs too)', () => {
+    fc.assert(
+      fc.property(arbAnyAnswers, (given) => {
+        const daily = given.daysPerWeek === '5_7' || given.daysPerWeek === 'prefer_not_to_say';
+        return !daily || typeof given.typicalDayGrams === 'number' || run(given).withdrawalRisk;
       })
     );
   });

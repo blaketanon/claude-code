@@ -70,14 +70,24 @@ function resolveSupporter(supporters: readonly Supporter[], surface: ResolveCont
   };
 }
 
+/** An entry a person can call or text; an entry with neither is treated as missing. */
+function reachable(entry: ResourceEntry | null): ResourceEntry | null {
+  return entry !== null && (entry.call !== null || entry.sms !== null) ? entry : null;
+}
+
 /**
+ * `{youth line}` without a `youth` entry: "the `crisis_line` rules above apply" (10.11). The region's crisis
+ * line stands in (its row, its call and text buttons), so the under-18 card always shows a number wherever
+ * the region has a crisis line; only when that is missing too do the words "a crisis line" and
+ * [Find a helpline] take its place. The result keeps `kind: 'youth'`; `entry.kind` says which entry it is.
+ *
  * `text` is what replaces the placeholder in running copy: the number for `{emergency}` ("Call 911 now."),
  * the entry's name for every other kind ("contact NHS 111 today"), or the fallback words of the 10.11 table.
  */
 export const resolveResource: ResolveResource = (kind, context) => {
   if (kind === 'support_person') return resolveSupporter(context.supporters, context.surface);
-  const entry = findEntry(context.registry, kind, context.region);
-  if (entry !== null && (entry.call !== null || entry.sms !== null)) {
+  const entry = reachable(findEntry(context.registry, kind, context.region)) ?? (kind === 'youth' ? reachable(findEntry(context.registry, 'crisis_line', context.region)) : null);
+  if (entry !== null) {
     const text = kind === 'emergency' ? (entry.call ?? entry.name) : entry.name;
     return { kind, text, entry, supporter: null, call: entry.call, sms: entry.sms, fallback: null };
   }

@@ -46,7 +46,9 @@ describe('renderLine: registry placeholders (10.11)', () => {
     expect(render('contact {urgent advice} today', 'US')).toBe('contact your doctor or local urgent care today');
     expect(render('ask {alcohol helpline}', 'CA')).toBe('ask a local alcohol service');
     expect(render('ask {alcohol helpline}', 'AU')).toBe('ask National Alcohol and Other Drug Hotline');
-    expect(render('try {youth line}', 'US')).toBe('try a crisis line');
+    // no youth entry: the crisis_line rules apply, so the region's crisis line is named; with no crisis line either, the fallback words
+    expect(render('try {youth line}', 'US')).toBe('try 988 Suicide and Crisis Lifeline');
+    expect(render('try {youth line}', 'ZZ')).toBe('try a crisis line');
   });
 
   it('fallback words take a capital at the start of a sentence; a name is left as written', () => {

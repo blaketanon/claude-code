@@ -127,6 +127,17 @@ describe('R-AGE-3 and R-AGE-4: minor signals', () => {
     // once set it is never unset, whatever happens later
     expect(onMinorSignal({ minorSignalAt: [], aiPermanentlyOff: true, now: NOW }).aiPermanentlyOff).toBe(true);
   });
+
+  it('R-AGE-4: a signal stamped ahead of the clock (the clock was set back) still counts, so the second one switches chat off', () => {
+    // the first signal was written on "8 March" while the device clock was ahead; the clock now says 6 March
+    const ahead = at('2027-03-08T20:00:00.000Z');
+    expect(minorSignalCount([ahead], at('2027-03-06T21:00:00.000Z'))).toBe(1);
+    const second = onMinorSignal({ minorSignalAt: [ahead], aiPermanentlyOff: false, now: at('2027-03-06T21:00:00.000Z') });
+    expect(second).toMatchObject({ aiPermanentlyOff: true, recheckPending: true });
+    expect(second.minorSignalAt).toHaveLength(2);
+    // far ahead or just ahead makes no difference; only signals older than 30 days drop out
+    expect(minorSignalCount([at('2028-01-01T00:00:00.000Z'), at('2027-01-01T00:00:00.000Z')], NOW)).toBe(1);
+  });
 });
 
 describe('R-TRI-10: legal purchase age', () => {

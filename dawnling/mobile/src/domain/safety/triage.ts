@@ -19,13 +19,23 @@ const REASON_ORDER: readonly TriageReason[] = [
 const notNo = (answer: Tri): boolean => answer !== 'no';
 
 /**
- * True when any item had a non-answer: "Prefer not to say" on S1 or S3-S10, "Rather not say" on S2.
- * "Not sure" and "I haven't gone a day without" on S4 are real answers.
+ * S2 has no real answer: "Rather not say", or `not_asked` although S1 is not None. S2 is skipped only when
+ * S1 = None (7.1), so a `not_asked` beside any other S1 is a missing answer (S1 was changed after S2 was
+ * skipped, or the stored answers are stale) and routes exactly as "Rather not say" does. Nothing here trusts
+ * the caller to have kept the two items consistent: the schema accepts the pair, so triage is the last check.
+ */
+export function amountUndisclosed(answers: Pick<SafetyAnswers, 'daysPerWeek' | 'typicalDayGrams'>): boolean {
+  return answers.typicalDayGrams === 'undisclosed' || (answers.typicalDayGrams === 'not_asked' && answers.daysPerWeek !== '0');
+}
+
+/**
+ * True when any item had a non-answer: "Prefer not to say" on S1 or S3-S10, "Rather not say" (or no answer
+ * at all, see `amountUndisclosed`) on S2. "Not sure" and "I haven't gone a day without" on S4 are real answers.
  */
 export function hasNonAnswer(answers: SafetyAnswers): boolean {
   return (
     answers.daysPerWeek === 'prefer_not_to_say' ||
-    answers.typicalDayGrams === 'undisclosed' ||
+    amountUndisclosed(answers) ||
     answers.morningDrink === 'prefer_not_to_say' ||
     answers.symptomsWithout === 'prefer_not_to_say' ||
     answers.pastSevereWithdrawal === 'prefer_not_to_say' ||
@@ -67,7 +77,7 @@ function assess(answers: SafetyAnswers, config: TriageConfig, belowPurchaseAge: 
   const item = (answer: Tri, reason: TriageReason): boolean => add(answer === 'yes', reason) || answer === 'prefer_not_to_say';
 
   const grams = answers.typicalDayGrams;
-  const amountUndisclosed = grams === 'undisclosed';
+  const noAmount = amountUndisclosed(answers);
   const amount = typeof grams === 'number' ? grams : null;
   // S1: "prefer not to say" routes as 5-7 days.
   const dailyOrUnsaid = answers.daysPerWeek === '5_7' || answers.daysPerWeek === 'prefer_not_to_say';
@@ -81,7 +91,7 @@ function assess(answers: SafetyAnswers, config: TriageConfig, belowPurchaseAge: 
   const sedatives = item(answers.sedativeOrOpioidUse, 'sedatives');
   const seizures = item(answers.seizureCondition, 'seizures');
   const heavyDaily = add(dailyOrUnsaid && amount !== null && amount >= config.heavyDailyGrams, 'heavy_daily');
-  const dailyUndisclosed = dailyOrUnsaid && amountUndisclosed;
+  const dailyUndisclosed = dailyOrUnsaid && noAmount;
   // R-TRI-9
   const audit = add(answers.licensedAuditTotal !== undefined && answers.licensedAuditTotal >= AUDIT_WITHDRAWAL_RISK_TOTAL, 'audit_20_plus');
   // R-TRI-13: a log-derived condition that still holds keeps the flag, whatever the new answers say.
@@ -102,7 +112,7 @@ function assess(answers: SafetyAnswers, config: TriageConfig, belowPurchaseAge: 
 
   // R-TRI-5. The two amber reasons explain an amber tier, so they are recorded only when the tier is amber.
   const raised = amount !== null && amount >= config.amberTypicalDayGrams;
-  const tier: Tier = abstinenceAdvised ? 'red' : dailyOrUnsaid || raised || amountUndisclosed ? 'amber' : 'green';
+  const tier: Tier = abstinenceAdvised ? 'red' : dailyOrUnsaid || raised || noAmount ? 'amber' : 'green';
   if (tier === 'amber') {
     add(answers.daysPerWeek === '5_7', 'daily_drinking');
     add(raised, 'raised_amount');

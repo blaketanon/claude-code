@@ -1,6 +1,6 @@
 {
   "meta": {
-    "status": "DRAFT-CLIN: unsigned. Guidance sources and years are search-checked only and need the clinical owner's review.",
+    "status": "DRAFT-CLIN: unsigned. Guidance sources and years are search-checked only and need the clinical owner's review. The US reference sentence holds only what the specification supplies (the 8-drink figure and the label of heavyWeeklyReference.US, R-TRI-7); its `year` is empty until the clinical owner has read the source, and `checkedOn` is the date of the web search, not the source's date.",
     "reviewer": "",
     "date": ""
   },
@@ -42,9 +42,10 @@
       },
       "US": {
         "text": "Less is better.",
-        "reference": "For reference, NIAAA describes 8 or more drinks a week for women, or 15 or more for men, as heavy drinking.",
+        "reference": "For reference, 8 US standard drinks a week is the level NIAAA describes as heavy drinking.",
         "source": "NIAAA, Understanding alcohol drinking patterns",
-        "year": "2026"
+        "year": "",
+        "checkedOn": "2026-12-13"
       }
     },
     "abstinenceAdvised": "For answers like yours, not drinking is the usual advice. Your doctor or pharmacist can talk it through with you.",

@@ -4,6 +4,13 @@
 // enters it: not the value of any day report, not a run of alcohol-free days, not clinician contact.
 // `withdrawalRisk(d)` comes from flag events and `mode(d)` from `goal_set` events, so flipping a report
 // between 'af' and 'drank' can never change it (I-HONEST, I-PARITY).
+//
+// A cut-back plan is EVALUATED on a day only when a drinking target may be measured there: not with the
+// withdrawal-risk flag (R-CB-4) and not while `noDrinkingTargets` holds (R-CB-5: "no drinking target appears
+// anywhere", 10.12). The spec gives no rule for a plan that already exists when a retake (or a region change)
+// sets `noDrinkingTargets`, so until the owner decides, the careful reading applies: the plan is kept as the
+// user's own record but nothing measures, rewards or celebrates it, and a goal day there is a confirmed
+// alcohol-free day, as in alcohol-free mode. A drinking day "within budget" is never credited as on plan.
 import { ABSTINENCE_MODES, EVERY_LOGGED_DAY_MODES, PARITY_MODES } from '@/contracts/constants';
 import type { Goal, Grams } from '@/contracts/types';
 
@@ -16,7 +23,7 @@ export type CutBackGoal = Extract<Goal, { mode: 'cut_back' }>;
 export interface GoalModel {
   /** R-GOAL-1. */
   parity(day: number): boolean;
-  /** R-CB-4: cut-back mode on a day without the withdrawal-risk flag. */
+  /** R-CB-4 / R-CB-5: cut-back mode on a day with neither the withdrawal-risk flag nor `noDrinkingTargets`. */
   evaluatedCutBack(day: number): boolean;
   /** R-GOAL-3: true / false for an evaluated day; null when the day is not evaluated. */
   onPlan(day: number): boolean | null;
@@ -33,6 +40,8 @@ export interface GoalModel {
   readonly derivedGoalDaysTotal: number;
   /** R-STR-6: maximal runs of consecutive evaluated on-plan days (unknown days skipped), oldest first. */
   readonly onPlanRuns: readonly (readonly number[])[];
+  /** For each run of `onPlanRuns`: the over-plan day that ended it; null for the open run. */
+  readonly onPlanRunEnds: readonly (number | null)[];
   /** The run that ends at the latest evaluated day; empty when that day was over plan or there is none. */
   readonly openRun: readonly number[];
   readonly derivedLongestOnPlanRun: number;
@@ -42,7 +51,8 @@ export function buildGoalModel(days: DayModel): GoalModel {
   const { view } = days;
 
   const parity = (day: number): boolean => view.withdrawalRiskAt(day) && PARITY_MODES.includes(view.modeAt(day));
-  const evaluatedCutBack = (day: number): boolean => view.modeAt(day) === 'cut_back' && !view.withdrawalRiskAt(day);
+  const evaluatedCutBack = (day: number): boolean =>
+    view.modeAt(day) === 'cut_back' && !view.withdrawalRiskAt(day) && !view.noDrinkingTargetsAt(day);
 
   /** Grams of an evaluated drinking day; null when it is not one or no amount was given. */
   const evaluatedGrams = (day: number): Grams | null => {
@@ -83,10 +93,15 @@ export function buildGoalModel(days: DayModel): GoalModel {
     const mode = view.modeAt(day);
     if (parity(day)) return days.reported(day);
     if (ABSTINENCE_MODES.includes(mode)) return days.statusOf(day) === 'af';
-    // R-GOAL-3. A "0 so far" answer is not yet an evaluated on-plan day (R-DAY-7), but it is credited as a
-    // goal day once the day is complete: a drinking report made the same evening is taken at its word then,
-    // and a dry day must never earn less than that (I-HONEST).
-    if (mode === 'cut_back') return onPlan(day) === true || (evaluatedCutBack(day) && days.soFar(day));
+    if (mode === 'cut_back') {
+      // R-CB-5 (parity was ruled out above, so this is `noDrinkingTargets`): no plan to be on. A goal day is a
+      // confirmed alcohol-free day, exactly as in alcohol-free mode; a drinking day never earns the credit.
+      if (!evaluatedCutBack(day)) return days.statusOf(day) === 'af';
+      // R-GOAL-3. A "0 so far" answer is not yet an evaluated on-plan day (R-DAY-7), but it is credited as a
+      // goal day once the day is complete: a drinking report made the same evening is taken at its word then,
+      // and a dry day must never earn less than that (I-HONEST).
+      return onPlan(day) === true || days.soFar(day);
+    }
     return EVERY_LOGGED_DAY_MODES.includes(mode) && days.reported(day);
   };
 
@@ -97,28 +112,28 @@ export function buildGoalModel(days: DayModel): GoalModel {
     return evaluatedCutBack(day) && onPlan(day) === false;
   };
 
-  // ---- R-GOAL-5: complete days only, never while the clock is suspect beyond the last trusted day ----
+  // ---- R-GOAL-5: complete days only; while the clock is suspect, only days before the last trusted day ----
   const goalDays: number[] = [];
   const onPlanRuns: number[][] = [];
+  const onPlanRunEnds: (number | null)[] = [];
   let run: number[] = [];
+  const endRun = (endedBy: number | null): void => {
+    onPlanRuns.push(run);
+    onPlanRunEnds.push(endedBy);
+    run = [];
+  };
   for (let day = view.onboardingDay; day < view.horizon; day += 1) {
     if (isGoalDay(day)) goalDays.push(day);
     if (!evaluatedCutBack(day)) continue;
     const plan = onPlan(day);
     if (plan === true) run.push(day);
-    else if (plan === false && run.length > 0) {
-      onPlanRuns.push(run);
-      run = [];
-    }
+    else if (plan === false && run.length > 0) endRun(day);
   }
   // An over-plan report for today ends the run at once: waiting for the rollover would only make the number
   // drop later with nothing new said (I-ABSENCE). Today's own on-plan day is counted once it is complete.
-  if (!view.clockSuspect && run.length > 0 && evaluatedCutBack(view.today) && onPlan(view.today) === false) {
-    onPlanRuns.push(run);
-    run = [];
-  }
+  if (!view.clockSuspect && run.length > 0 && evaluatedCutBack(view.today) && onPlan(view.today) === false) endRun(view.today);
   const openRun = run;
-  if (run.length > 0) onPlanRuns.push(run);
+  if (run.length > 0) endRun(null);
   let derivedLongestOnPlanRun = 0;
   for (const candidate of onPlanRuns) if (candidate.length > derivedLongestOnPlanRun) derivedLongestOnPlanRun = candidate.length;
 
@@ -133,6 +148,7 @@ export function buildGoalModel(days: DayModel): GoalModel {
     goalDaySet: new Set(goalDays),
     derivedGoalDaysTotal: goalDays.length + days.preInstallDays,
     onPlanRuns,
+    onPlanRunEnds,
     openRun,
     derivedLongestOnPlanRun,
   };

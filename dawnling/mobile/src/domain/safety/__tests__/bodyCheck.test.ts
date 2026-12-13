@@ -96,14 +96,18 @@ describe('R-BC-2: driven by bodyCheckWatch, not by the declared mode', () => {
   it('R-BC-2 (b) watch: on a later day, at the first open at least 6 hours after the previous check', () => {
     const events = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T22:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T23:30:00.000Z', check('stop_moment')]);
     // 05:00 the next journey day: only 5 h 30 min after the stop-moment check
-    expect(due(watching('2027-03-07'), events, '2027-03-07T05:00:00.000Z')).toEqual(NOTHING);
+    expect(due(watching('2027-03-07'), events, '2027-03-07T05:00:00.000Z').due).toBeNull();
     // 05:30: six hours exactly
     expect(due(watching('2027-03-07'), events, '2027-03-07T05:30:00.000Z').due).toBe('watch');
     expect(due(watching('2027-03-07'), events, '2027-03-07T18:00:00.000Z').due).toBe('watch');
   });
 
   it('R-BC-2 (b): one watch check a day, on each of days 1 to 5', () => {
-    const base: [string, EventDraft][] = [['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T12:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T12:01:00.000Z', check('stop_moment')]];
+    const base: [string, EventDraft][] = [
+      ['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T12:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T12:01:00.000Z', check('stop_moment')],
+      // the one repeat of the screen, seen on the evening of the stop day
+      ['2027-03-06T19:00:00.000Z', seen('chose_to_stop')],
+    ];
     const days = ['2027-03-07', '2027-03-08', '2027-03-09', '2027-03-10', '2027-03-11'];
     const done: [string, EventDraft][] = [];
     for (const today of days) {
@@ -120,11 +124,48 @@ describe('R-BC-2: driven by bodyCheckWatch, not by the declared mode', () => {
       ['2027-03-07T03:00:00.000Z', check('help')]
     );
     // the Help check was at 03:00, still journey day 6 March: at 08:00 on the 7th it is only 5 hours old
-    expect(due(watching('2027-03-07'), events, '2027-03-07T08:00:00.000Z')).toEqual(NOTHING);
+    expect(due(watching('2027-03-07'), events, '2027-03-07T08:00:00.000Z').due).toBeNull();
     expect(due(watching('2027-03-07'), events, '2027-03-07T09:00:00.000Z').due).toBe('watch');
   });
 
-  it('10.4 quiet window: the screen is repeated once, with the first watch check, and not again', () => {
+  it('a check stamped ahead of the clock (the clock was set back) does not hold the next watch check back', () => {
+    // stop on 6 March; `today` is held at 10 March (R-T4); the last check was stamped 9 March 12:00 while the clock was ahead
+    const events = log(
+      ['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T12:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T12:01:00.000Z', check('stop_moment')],
+      ['2027-03-06T19:00:00.000Z', seen('chose_to_stop')], ['2027-03-09T12:00:00.000Z', check('watch')]
+    );
+    for (const now of ['2027-03-07T10:00:00.000Z', '2027-03-08T10:00:00.000Z', '2027-03-09T10:00:00.000Z', '2027-03-09T11:59:00.000Z']) {
+      expect({ now, due: due(watching('2027-03-10'), events, now).due }).toEqual({ now, due: 'watch' });
+    }
+    // an ordinary gap still applies once the clock has passed the stamp: 5 h 59 min after it nothing is owed, at 6 h it is
+    expect(due(watching('2027-03-10'), events, '2027-03-09T17:59:00.000Z').due).toBeNull();
+    expect(due(watching('2027-03-10'), events, '2027-03-09T18:00:00.000Z').due).toBe('watch');
+  });
+
+  it('a logged_no_alcohol showing stamped ahead of the clock does not use up the 7-day allowance of a new stop', () => {
+    const events = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-20T12:00:00.000Z', seen('logged_no_alcohol')]).map((event) =>
+      event.type === 'stopping_now_seen' ? { ...event, day: day('2027-03-01') } : event
+    );
+    expect(due(watching('2027-03-06'), events, '2027-03-06T20:00:00.000Z')).toEqual({ due: 'stop_moment', showStoppingNowScreen: true, stoppingNowContext: 'logged_no_alcohol' });
+  });
+
+  it('10.4 quiet window: the screen is repeated once, at the first open at least 6 hours after it was shown, on the stop day itself', () => {
+    const events = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T08:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T08:01:00.000Z', check('stop_moment')]);
+    // 13:59 the same day: not yet six hours
+    expect(due(watching('2027-03-06'), events, '2027-03-06T13:59:00.000Z')).toEqual(NOTHING);
+    // 14:00 and 20:00 the same day: the repeat, with no check owed (a watch check belongs to a later day)
+    expect(due(watching('2027-03-06'), events, '2027-03-06T14:00:00.000Z')).toEqual({ due: null, showStoppingNowScreen: true, stoppingNowContext: 'chose_to_stop' });
+    expect(due(watching('2027-03-06'), events, '2027-03-06T20:00:00.000Z')).toEqual({ due: null, showStoppingNowScreen: true, stoppingNowContext: 'chose_to_stop' });
+    // once the repeat is recorded it is not owed again, that day or any later one
+    const repeated = log(
+      ['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T08:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T08:01:00.000Z', check('stop_moment')],
+      ['2027-03-06T20:00:00.000Z', seen('chose_to_stop')]
+    );
+    expect(due(watching('2027-03-06'), repeated, '2027-03-06T23:00:00.000Z')).toEqual(NOTHING);
+    expect(due(watching('2027-03-07'), repeated, '2027-03-07T09:00:00.000Z')).toEqual({ due: 'watch', showStoppingNowScreen: false, stoppingNowContext: null });
+  });
+
+  it('10.4 quiet window: a repeat not yet seen comes with the first watch check, and not again after that', () => {
     const first = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T12:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T12:01:00.000Z', check('stop_moment')]);
     expect(due(watching('2027-03-07'), first, '2027-03-07T09:00:00.000Z')).toEqual({ due: 'watch', showStoppingNowScreen: true, stoppingNowContext: 'chose_to_stop' });
     const repeated = log(
@@ -132,14 +173,39 @@ describe('R-BC-2: driven by bodyCheckWatch, not by the declared mode', () => {
       ['2027-03-07T09:00:00.000Z', seen('chose_to_stop')], ['2027-03-07T09:01:00.000Z', check('watch')]
     );
     expect(due(watching('2027-03-08'), repeated, '2027-03-08T09:00:00.000Z')).toEqual({ due: 'watch', showStoppingNowScreen: false, stoppingNowContext: null });
+    // the repeat can be owed on a later day while no check is: 05:00 is 7 hours after the screen, 5 h 30 min after the check
+    const late = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T22:00:00.000Z', seen('clinician_plan')], ['2027-03-06T23:30:00.000Z', check('stop_moment')]);
+    expect(due(watching('2027-03-07'), late, '2027-03-07T05:00:00.000Z')).toEqual({ due: null, showStoppingNowScreen: true, stoppingNowContext: 'clinician_plan' });
   });
 
-  it('10.4 quiet window: the repeat never becomes a second logged_no_alcohol showing inside 7 days', () => {
-    const events = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T12:00:00.000Z', seen('logged_no_alcohol')], ['2027-03-06T12:01:00.000Z', check('stop_moment')]);
-    expect(due(watching('2027-03-07'), events, '2027-03-07T09:00:00.000Z')).toEqual({ due: 'watch', showStoppingNowScreen: false, stoppingNowContext: null });
-    // after onboarding (context `onboarding`) the one repeat is still owed
+  it('10.4 quiet window: the repeat is owed in every context, logged_no_alcohol (the Getting-ready / tracking / cut-back path) included', () => {
+    for (const context of ['logged_no_alcohol', 'chose_to_stop', 'clinician_plan', 'flag_set_while_stopped'] as const) {
+      const events = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T08:00:00.000Z', seen(context)], ['2027-03-06T08:01:00.000Z', check('stop_moment')]);
+      expect({ context, got: due(watching('2027-03-06'), events, '2027-03-06T20:00:00.000Z') }).toEqual({ context, got: { due: null, showStoppingNowScreen: true, stoppingNowContext: context } });
+      expect({ context, got: due(watching('2027-03-07'), events, '2027-03-07T10:00:00.000Z') }).toEqual({ context, got: { due: 'watch', showStoppingNowScreen: true, stoppingNowContext: context } });
+      expect({ context, got: due(watching('2027-03-11'), events, '2027-03-11T10:00:00.000Z') }).toEqual({ context, got: { due: 'watch', showStoppingNowScreen: true, stoppingNowContext: context } });
+    }
+    // after onboarding (context `onboarding`) the repeat uses the logged_no_alcohol wording
     const onboarding = log(['2027-03-06T12:00:00.000Z', redCheck], ['2027-03-06T12:05:00.000Z', seen('onboarding')], ['2027-03-06T12:06:00.000Z', check('stop_moment')]);
     expect(due(watching('2027-03-07'), onboarding, '2027-03-07T09:00:00.000Z')).toEqual({ due: 'watch', showStoppingNowScreen: true, stoppingNowContext: 'logged_no_alcohol' });
+  });
+
+  it('10.4 quiet window: no screen at this stop moment (the 7-day limit), so nothing to repeat; and the 7-day limit never cancels a repeat', () => {
+    // the screen was shown for an earlier stop four days ago, so this stop moment was the check alone
+    const capped = log(
+      ['2027-03-01T09:00:00.000Z', redCheck], ['2027-03-02T12:00:00.000Z', seen('logged_no_alcohol')], ['2027-03-02T12:01:00.000Z', check('stop_moment')],
+      ['2027-03-06T08:00:00.000Z', check('stop_moment')]
+    );
+    expect(due(watching('2027-03-06'), capped, '2027-03-06T20:00:00.000Z')).toEqual(NOTHING);
+    expect(due(watching('2027-03-07'), capped, '2027-03-07T10:00:00.000Z')).toEqual({ due: 'watch', showStoppingNowScreen: false, stoppingNowContext: null });
+    // a screen this stop did show is repeated although it is, by definition, a logged_no_alcohol showing inside 7 days
+    const shown = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T12:00:00.000Z', seen('logged_no_alcohol')], ['2027-03-06T12:01:00.000Z', check('stop_moment')]);
+    expect(due(watching('2027-03-06'), shown, '2027-03-06T18:00:00.000Z')).toEqual({ due: null, showStoppingNowScreen: true, stoppingNowContext: 'logged_no_alcohol' });
+  });
+
+  it('10.4 quiet window: a screen stamped ahead of the clock is repeated at the next open rather than held back', () => {
+    const events = log(['2027-03-05T09:00:00.000Z', redCheck], ['2027-03-06T23:00:00.000Z', seen('chose_to_stop')], ['2027-03-06T08:01:00.000Z', check('stop_moment')]);
+    expect(due(watching('2027-03-06'), events, '2027-03-06T09:00:00.000Z')).toEqual({ due: null, showStoppingNowScreen: true, stoppingNowContext: 'chose_to_stop' });
   });
 
   it('R-BC-2 (c): the goal mode and what the user recorded about seeing a clinician change nothing', () => {

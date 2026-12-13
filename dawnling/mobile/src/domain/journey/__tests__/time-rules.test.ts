@@ -2,6 +2,7 @@
 // events (R-T4, R-T5).
 import { ceremonyId, grantKey } from '@/contracts/constants';
 import { addDays } from '@/contracts/schemas/primitives';
+import { RED_OUTCOME } from '@/contracts/testing/fixtures';
 
 import { journeyRules } from '../index';
 import { Sim, day, greenUser } from '../testing/sim';
@@ -218,6 +219,64 @@ describe('8.1 time, over a log', () => {
       sim.at('2027-03-07T10:00:00.000Z').append({ type: 'clock_confirmed' });
       expect(sim.state().flags.crisisActiveUntil).toBe('2027-03-08T10:00:00.000Z');
       expect(sim.at('2027-03-08T10:00:00.000Z').state().flags.crisisActiveUntil).toBeNull();
+    });
+
+    it('R-GOAL-5 / R-T5: while the clock is suspect the last trusted day is not evaluated: no goal day, no mark and no high-water mark is latched for a day that may not have ended', () => {
+      // A tracking user: every logged day is a goal day once it is complete.
+      const sim = new Sim('2027-03-01T20:00:00.000Z').onboard({ goal: 'tracking', lastDrink: 'unknown' });
+      sim.checkIn({ answer: 'af' });
+      expect(sim.state()).toMatchObject({ goalDaysTotal: 0, marks: 0 });
+      // 402 days later by the device clock, with nothing in between: was the user away, or is the clock wrong?
+      sim.at('2028-04-06T20:00:00.000Z');
+      const suspect = sim.state();
+      expect(suspect.flags.clockSuspect).toBe(true);
+      expect(suspect).toMatchObject({ goalDaysTotal: 0, marks: 0 });
+      const owed = journeyRules.dueEvents(sim.input(), sim.ids);
+      expect(owed.filter((draft) => draft.type === 'grant' && draft.reason === 'goal_day')).toEqual([]);
+      expect(owed.filter((draft) => draft.type === 'high_water')).toEqual([]);
+      // The clock was simply wrong: back on the same evening nothing was latched, and the day is still open.
+      const sameEvening = journeyRules.derive(sim.input({ now: sim.at('2027-03-01T21:00:00.000Z').now }));
+      expect(sameEvening).toMatchObject({ goalDaysTotal: 0, marks: 0 });
+      expect(sameEvening.flags.clockSuspect).toBe(false);
+      // The user really was away: [Yes] re-bases time, the day is complete, and its mark arrives then.
+      sim.at('2028-04-06T20:00:00.000Z').append({ type: 'clock_confirmed' });
+      expect(sim.state()).toMatchObject({ goalDaysTotal: 1, marks: 1 });
+      expect(sim.state().flags.clockSuspect).toBe(false);
+      // Days that were already complete at the last trusted event keep counting while the clock is suspect.
+      const earlier = new Sim('2027-03-01T20:00:00.000Z').onboard({ goal: 'tracking', lastDrink: 'unknown' });
+      earlier.checkIn({ answer: 'af' });
+      earlier.at('2027-03-02T20:00:00.000Z').checkIn({ answer: 'af' });
+      expect(earlier.state().goalDaysTotal).toBe(1);
+      expect(earlier.at('2028-04-08T20:00:00.000Z').state()).toMatchObject({ goalDaysTotal: 1, marks: 1 });
+      expect(earlier.state().flags.clockSuspect).toBe(true);
+    });
+
+    it('R-T5 / R-FLAG-5: a body-check watch that was running is not lost on the confirm tap: a suspect last-drink answer counts as "not given" from the confirmed day', () => {
+      // A withdrawal-risk user onboarded with the device clock a year ahead: last drink "yesterday", watch on.
+      for (const lastDrink of ['yesterday', 'unknown', { daysAgo: 3 }] as const) {
+        const sim = new Sim('2028-03-06T20:00:00.000Z').onboard({ outcome: RED_OUTCOME, goal: 'alcohol_free', lastDrink });
+        expect(sim.state().flags).toMatchObject({ bodyCheckWatch: true, quietWindow: true });
+        // The clock is put right and the user confirms the date.
+        sim.at('2027-03-06T21:00:00.000Z').append({ type: 'clock_confirmed' });
+        const state = sim.state();
+        expect(state.today).toBe('2027-03-06');
+        expect(state.risk.withdrawalRisk).toBe(true);
+        expect(state.goal).toEqual({ mode: 'alcohol_free' });
+        // The flag, the goal and the stop all stand from the confirmed day; so does the watch.
+        expect(state.flags).toMatchObject({ stopStart: '2027-03-06', bodyCheckWatch: true, quietWindow: true, stopPraiseBlocked: true });
+        // It runs its usual days 0-5 from there.
+        expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-11T21:00:00.000Z').now })).flags.bodyCheckWatch).toBe(true);
+        expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-12T21:00:00.000Z').now })).flags.bodyCheckWatch).toBe(false);
+      }
+      // "Today" said nothing about a stop before the confirmation, and says nothing after it.
+      const drinking = new Sim('2028-03-06T20:00:00.000Z').onboard({ outcome: RED_OUTCOME, goal: 'alcohol_free', lastDrink: 'today' });
+      expect(drinking.state().flags).toMatchObject({ stopStart: null, bodyCheckWatch: false });
+      drinking.at('2027-03-06T21:00:00.000Z').append({ type: 'clock_confirmed' });
+      expect(drinking.state().flags).toMatchObject({ stopStart: null, bodyCheckWatch: false });
+      // A trusted onboarding is read exactly as before.
+      const trusted = new Sim('2027-03-06T20:00:00.000Z').onboard({ outcome: RED_OUTCOME, goal: 'alcohol_free', lastDrink: 'yesterday' });
+      trusted.at('2027-03-06T21:00:00.000Z').append({ type: 'clock_confirmed' });
+      expect(trusted.state().flags).toMatchObject({ stopStart: '2027-03-06', bodyCheckWatch: true });
     });
 
     it('R-T5: a 400-day silence is confirmed with one tap and time carries on from today', () => {

@@ -131,6 +131,15 @@ describe('verifyRegistry: issuedAt no more than 24 hours in the future', () => {
   it('refuses when the clock it is given is not a time', () => {
     expect(verify(sign(registry()), { currentVersion: 4, now: 'yesterday' as typeof NOW })).toBeNull();
   });
+
+  it('refuses an issuedAt that has the right shape but is not a real instant (it must not fail open on NaN)', () => {
+    for (const issuedAt of ['2027-13-45T99:99:99.000Z', '2027-02-30T25:00:00.000Z', '0000-00-00T00:00:00.000Z']) {
+      const signed = sign({ ...registry({ version: 7 }), issuedAt });
+      // the payload is correctly signed by a bundled key and its version is newer: only the date is wrong
+      expect({ issuedAt, got: verify(signed, { currentVersion: 6, now: NOW }) }).toEqual({ issuedAt, got: null });
+    }
+    expect(verify(sign(registry({ version: 7 })), { currentVersion: 6, now: NOW })).not.toBeNull();
+  });
 });
 
 describe('verifyRegistry: every entry is validated', () => {
@@ -245,11 +254,38 @@ describe('the bundled registry and its keys', () => {
     expect(all.filter((entry) => entry.textRelay !== null).map((entry) => [entry.id, entry.textRelay])).toEqual([['us-alcohol-samhsa', '1-800-487-4889']]);
   });
 
-  it('cost and hours come from the entry: Drinkline is a charged number with limited hours, and nothing unverified is claimed free', () => {
+  it('cost and hours come from the entry: Drinkline is a charged number with limited hours', () => {
     const drinkline = BUNDLED_REGISTRY.regions.GB.find((entry) => entry.id === 'gb-alcohol-drinkline');
     expect(drinkline).toMatchObject({ free: false, alwaysOpen: false, hours: 'Weekdays 9am\u20138pm, weekends 11am\u20134pm', subRegions: null });
     expect(BUNDLED_REGISTRY.regions.GB.find((entry) => entry.id === 'gb-alcohol-drinkline-scotland')).toMatchObject({ free: null, alwaysOpen: false, hours: '', subRegions: ['GB-SCT'] });
     expect(BUNDLED_REGISTRY.regions.GB.find((entry) => entry.id === 'gb-alcohol-dan247')).toMatchObject({ alwaysOpen: true, subRegions: ['GB-WLS'] });
+  });
+
+  it('nothing unverified is claimed free: no entry renders "Free", and the only cost stated is the one the specification states', () => {
+    const all = COUNTRY_CODES.flatMap((country) => BUNDLED_REGISTRY.regions[country]);
+    // `free: true` renders "Free". No entry has been verified by a person, and the specification states no line's cost
+    // except Drinkline's ("a charged 0300 number"), so every other entry is null: nothing is claimed.
+    expect(all.filter((entry) => entry.free === true).map((entry) => entry.id)).toEqual([]);
+    expect(all.filter((entry) => entry.free === false).map((entry) => entry.id)).toEqual(['gb-alcohol-drinkline']);
+    for (const entry of all) if (entry.free !== null) expect({ id: entry.id, statedBySpec: entry.id === 'gb-alcohol-drinkline' }).toEqual({ id: entry.id, statedBySpec: true });
+  });
+
+  it('"Open any time" is claimed only for the emergency numbers and the rows the seed table does not mark [UNVERIFIED]', () => {
+    const all = COUNTRY_CODES.flatMap((country) => BUNDLED_REGISTRY.regions[country]);
+    // exactly these entries may carry alwaysOpen: true (10.11 seed table: the emergency numbers, and the search-verified lines)
+    expect(all.filter((entry) => entry.alwaysOpen).map((entry) => entry.id)).toEqual([
+      'us-emergency', 'us-crisis-988', 'us-alcohol-samhsa',
+      'gb-emergency', 'gb-crisis-samaritans', 'gb-alcohol-dan247',
+      'ca-emergency', 'ca-crisis-988',
+      'au-emergency', 'au-crisis-lifeline', 'au-alcohol-hotline',
+    ]);
+    // the helpline rows the seed table marks [UNVERIFIED] claim neither cost nor hours until a named person verifies them (gate G3)
+    for (const id of ['us-poison-help', 'us-violence-ndvh', 'gb-urgent-nhs111', 'gb-violence-ndah', 'au-urgent-healthdirect']) {
+      const entry = all.find((candidate) => candidate.id === id);
+      expect({ id, free: entry?.free, alwaysOpen: entry?.alwaysOpen, hours: entry?.hours, lastVerifiedOn: entry?.lastVerifiedOn }).toEqual({ id, free: null, alwaysOpen: false, hours: '', lastVerifiedOn: null });
+    }
+    // hours text is given only where the specification gives it
+    expect(all.filter((entry) => entry.hours !== '').map((entry) => entry.id)).toEqual(['gb-alcohol-drinkline']);
   });
 
   it('every verification field is empty: verifying an entry is a named person\'s job (gate G3), not the build\'s', () => {
@@ -271,6 +307,19 @@ describe('release gate G3', () => {
     ) as Registry['regions'],
   });
 
+  /** `verifiedOn` with a verified youth line in every country that lacks one in the contracts test registry. */
+  const withYouthEverywhere = (day: string): Registry => {
+    const base = verifiedOn(day);
+    const youth = (country: string): ResourceEntry => ({ ...base.regions.US.filter((entry) => entry.kind === 'youth')[0], id: `${country.toLowerCase()}-youth-test` });
+    return {
+      ...base,
+      regions: Object.fromEntries(
+        COUNTRY_CODES.map((country) => [country, country === 'ZZ' || base.regions[country].some((entry) => entry.kind === 'youth') ? base.regions[country] : [...base.regions[country], youth(country)]])
+      ) as Registry['regions'],
+    };
+  };
+  const NO_YOUTH = /no verified youth entry/;
+
   it('what ships today is not releasable: no entry is verified and the signing keys are development keys', () => {
     const problems = registryReleaseProblems(BUNDLED_REGISTRY, TODAY);
     const entries = COUNTRY_CODES.flatMap((country) => BUNDLED_REGISTRY.regions[country]);
@@ -278,10 +327,24 @@ describe('release gate G3', () => {
     expect(problems.filter((problem) => problem.includes('development signing key'))).toHaveLength(2);
   });
 
-  it('passes only when every entry was verified within 120 days and no development key is bundled', () => {
-    expect(registryReleaseProblems(verifiedOn('2027-01-10'), TODAY, TEST_KEYS)).toEqual([]);
-    expect(registryReleaseProblems(verifiedOn('2026-11-06'), TODAY, TEST_KEYS)).toEqual([]);
-    expect(registryReleaseProblems(verifiedOn('2026-11-05'), TODAY, TEST_KEYS).length).toBeGreaterThan(0);
-    expect(registryReleaseProblems(verifiedOn('2027-01-10'), TODAY)).toHaveLength(2);
+  it('a release waits for a verified youth entry in every country but ZZ: the minor card says "The card has people who are there for under-18s"', () => {
+    // the bundled registry has no youth entry anywhere
+    expect(registryReleaseProblems(BUNDLED_REGISTRY, TODAY).filter((problem) => NO_YOUTH.test(problem)).map((problem) => problem.slice(0, 2))).toEqual(['US', 'GB', 'CA', 'AU']);
+    // the contracts test registry has one for the US and GB only
+    expect(registryReleaseProblems(verifiedOn('2027-01-10'), TODAY, TEST_KEYS).map((problem) => problem.slice(0, 2))).toEqual(['CA', 'AU']);
+    // a youth entry that nobody verified does not count
+    const unverified: Registry = {
+      ...withYouthEverywhere('2027-01-10'),
+      regions: { ...withYouthEverywhere('2027-01-10').regions, US: withYouthEverywhere('2027-01-10').regions.US.map((entry) => (entry.kind === 'youth' ? { ...entry, verifiedBy: null, lastVerifiedOn: null } : entry)) },
+    };
+    expect(registryReleaseProblems(unverified, TODAY, TEST_KEYS).some((problem) => problem.startsWith('US: no verified youth entry'))).toBe(true);
+    expect(registryReleaseProblems(withYouthEverywhere('2027-01-10'), TODAY, TEST_KEYS).filter((problem) => NO_YOUTH.test(problem))).toEqual([]);
+  });
+
+  it('passes only when every entry was verified within 120 days, every country has a youth line and no development key is bundled', () => {
+    expect(registryReleaseProblems(withYouthEverywhere('2027-01-10'), TODAY, TEST_KEYS)).toEqual([]);
+    expect(registryReleaseProblems(withYouthEverywhere('2026-11-06'), TODAY, TEST_KEYS)).toEqual([]);
+    expect(registryReleaseProblems(withYouthEverywhere('2026-11-05'), TODAY, TEST_KEYS).length).toBeGreaterThan(0);
+    expect(registryReleaseProblems(withYouthEverywhere('2027-01-10'), TODAY)).toHaveLength(2);
   });
 });

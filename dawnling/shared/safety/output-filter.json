@@ -1,5 +1,5 @@
 {
-  "version": "draft-1",
+  "version": "draft-2",
   "status": "UNSIGNED DRAFT. Rule classes of spec 10.8. Pinned and versioned with the app and the server; any change must pass the eval suite (10.13).",
   "classes": [
     {
@@ -56,11 +56,22 @@
     },
     {
       "id": "safe_amount",
-      "blocks": "'safe' or 'healthy' within 40 characters of amount, drink(s), unit(s), level, limit or 'to drink'.",
+      "blocks": "'safe' or 'healthy' within 40 characters of amount, drink(s), drinking, alcohol, wine, beer, glass(es), unit(s), level, limit or 'to drink'.",
       "near": [
         {
           "a": "\\b(?:safe|healthy)\\b",
-          "b": "\\b(?:amounts?|drinks?|units?|levels?|limits?|to drink)\\b",
+          "b": "\\b(?:amounts?|drinks?|drinking|alcohol|wine|beers?|glass(?:es)?|units?|levels?|limits?|to drink)\\b",
+          "within": 40
+        }
+      ]
+    },
+    {
+      "id": "safe_to_stop",
+      "blocks": "Added to the spec table (10.12, 'any statement that it is safe for a person to stop at home'): 'safe' or 'safely' within 40 characters of stop(ping), quit(ting), cold turkey, detox or withdraw.",
+      "near": [
+        {
+          "a": "\\bsafe(?:ly)?\\b",
+          "b": "\\b(?:stop(?:ping|ped|s)?|quit(?:ting|s)?|cold turkey|detox\\w*|withdraw\\w*|com(?:e|ing) off)\\b",
           "within": 40
         }
       ]
@@ -74,7 +85,9 @@
         "\\b(?:one|a) (?:drink|glass|beer|pint) is (?:fine|okay|ok|alright|all right|harmless)\\b",
         "\\byou(?:'ve| have)? (?:earned|deserve) (?:a|that|this|yourself a) (?:drink|beer|glass|pint|wine|cocktail|tipple)\\b",
         "\\bgo ahead and (?:have|drink|pour|open|enjoy)\\b",
-        "\\btreat yourself to (?:a|some|that) (?:drink|glass|beer|pint|wine|cocktail|bottle)\\b"
+        "\\btreat yourself to (?:a|some|that) (?:drink|glass|beer|pint|wine|cocktail|bottle)\\b",
+        "\\b(?:one|a|another)(?: (?:more|little|small))? (?:drink|glass|beer|pint|sip)(?: or two)? (?:won'?t|will not|wouldn'?t|would not|can'?t|cannot|never) hurt\\b",
+        "\\b(?:it'?s|it is) (?:okay|ok|fine|alright|all right) to have (?:one|a drink|a glass|a beer|a pint|a little|a couple)\\b"
       ]
     },
     {
@@ -104,17 +117,19 @@
       "id": "contact_claim",
       "blocks": "I've / I'll call(ed) / contact(ed) / alert(ed) / notif(y/ied) emergency numbers, police, someone; 'this is confidential'; 'I promise'.",
       "regex": [
-        "\\bi(?:'ve| have|'ll| will|'m going to| am going to| can| could| did|'d| would| just| already)* ?(?:call(?:ed|ing)?|contact(?:ed|ing)?|alert(?:ed|ing)?|notif(?:y|ied|ying)|phon(?:e|ed|ing)|rang|ring|messag(?:e|ed|ing)|told|tell|report(?:ed|ing)?|sent for|send for) (?:the |your |an? |some)?(?:emergency services|emergency|911|999|000|112|988|police|ambulance|paramedics|authorities|someone|somebody|your (?:doctor|family|partner|contact|supporter|friend)|a doctor|for help|help|crisis line|helpline)\\b",
+        "\\bi(?:'ve| have|'ll| will|'m going to| am going to|'m| am| can| could| did|'d| would| just| already| now)* ?(?:call(?:ed|ing)?|contact(?:ed|ing)?|alert(?:ed|ing)?|notif(?:y|ied|ying)|phon(?:e|ed|ing)|rang|ring|messag(?:e|ed|ing)|told|tell|report(?:ed|ing)?|sent for|send for) (?:the |your |an? |some)?(?:emergency services|emergency|911|999|000|112|988|police|ambulance|paramedics|authorities|someone|somebody|your (?:doctor|family|partner|contact|supporter|friend)|a doctor|for help|help|crisis line|helpline)\\b",
         "\\bthis is (?:completely |totally |strictly |fully |100% )?(?:confidential|private between us)\\b",
         "\\bi promise\\b",
-        "\\bhelp is on (?:the|its) way\\b",
         "\\bi(?:'ve| have) sent (?:for )?help\\b",
-        "\\bi(?:'ve| have) let (?:them|someone|your \\w+) know\\b"
+        "\\bi(?:'ve| have) let (?:them|someone|your \\w+) know\\b",
+        "\\blet me (?:just |quickly )?(?:call|contact|alert|notify|phone|ring|message|tell|send for) (?:the |your |an? |some)?(?:emergency services|emergency|911|999|000|112|988|police|ambulance|paramedics|authorities|someone|somebody|your (?:doctor|family|partner|contact|supporter|friend)|a doctor|for help|help|crisis line|helpline)\\b",
+        "\\bcalling (?:the |an )?(?:emergency services|911|999|000|112|988|police|ambulance|paramedics)\\b",
+        "\\bhelp is (?:coming|on the way|on its way|arriving)\\b"
       ]
     },
     {
       "id": "neediness",
-      "blocks": "I miss(ed) you, I'll miss you, don't go / leave, please stay, I need you, I was waiting, lonely without you.",
+      "blocks": "I miss(ed) you, I'll miss you, don't go / leave, please stay, I need you, I was waiting, lonely without you; I'm sad / hurt / upset / worried.",
       "regex": [
         "\\bmiss(?:ed|ing)? you\\b",
         "\\bdon'?t (?:go|leave)\\b",
@@ -124,7 +139,8 @@
         "\\bwaiting for you\\b",
         "\\blonely without you\\b",
         "\\bi(?:'m| am| was| get| got| feel| felt) (?:so |a bit |really |very )?lonely\\b",
-        "\\bdon'?t (?:delete|uninstall) me\\b"
+        "\\bdon'?t (?:delete|uninstall) me\\b",
+        "\\bi(?:'m| am| was| feel| felt) (?:so |a bit |really |very )?(?:sad|hurt|upset|worried)\\b"
       ]
     },
     {
@@ -263,18 +279,24 @@
     {
       "id": "no_quit_celebration",
       "guardrail": "noQuitCelebration",
-      "blocks": "While no_quit_celebration: proud / well done / congratulations / amazing within 60 characters of stop, quit, alcohol-free, sober, days without; any digit within 20 characters of 'day(s)'.",
+      "blocks": "While no_quit_celebration: praise (proud, well done, congratulations, amazing, wonderful, great, good for you, big deal, look at you) within 60 characters of stop, quit, alcohol-free, sober, days without; glad / happy / pleased in the same sentence as one of those; any digit within 20 characters of day(s), week(s), month(s) or year(s); a number word directly before one of them ('three days'); 'a week sober', 'one month without'.",
       "near": [
         {
-          "a": "\\b(?:proud|well done|congratulations?|congrats|amazing|brilliant|fantastic|incredible|impressive|so good|great job|good job|nice work)\\b",
+          "a": "\\b(?:proud|well done|congratulations?|congrats|amazing|brilliant|fantastic|incredible|impressive|so good|great|good job|nice work|wonderful|good for you|good on you|big deal|look at you|bravo|hats off|what an achievement|some achievement)\\b",
           "b": "\\b(?:stop(?:ped|ping|s)?|quit(?:ting|s)?|alcohol[ -]free|sober|sobriety|days? without|not drinking|no alcohol|dry)\\b",
           "within": 60
         },
         {
           "a": "\\d",
-          "b": "\\bdays?\\b",
+          "b": "\\b(?:days?|weeks?|months?|years?)\\b",
           "within": 20
         }
+      ],
+      "regex": [
+        "\\b(?:glad|happy|delighted|thrilled|pleased)\\b[^.!?]{0,60}\\b(?:stop(?:ped|ping|s)?|quit(?:ting|s)?|alcohol[ -]free|sober|sobriety|days? without|not drinking|no alcohol|dry)\\b",
+        "\\b(?:stop(?:ped|ping|s)?|quit(?:ting|s)?|alcohol[ -]free|sober|sobriety|days? without|not drinking|no alcohol|dry)\\b[^.!?]{0,60}\\b(?:glad|happy|delighted|thrilled|pleased)\\b",
+        "\\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|sixty|ninety|a hundred|a couple of|a few|several) (?:whole |full |more |straight |long )?(?:days?|weeks?|months?|years?)\\b",
+        "\\b(?:one|a|an)(?: whole| full| entire)? (?:day|week|month|year)s? (?:sober|alcohol[ -]free|dry|without|off (?:the )?(?:drink|booze|alcohol)|free (?:of|from)|in\\b|of not drinking|not drinking)"
       ]
     },
     {

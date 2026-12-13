@@ -31,7 +31,8 @@ const EXPECTED: Record<CountryCode, Record<Exclude<PlaceholderKind, 'support_per
     alcohol_helpline: ['SAMHSA National Helpline', '1-800-662-4357', null, null],
     urgent_advice: ['your doctor or local urgent care', null, null, { type: 'hidden' }],
     violence: ['National Domestic Violence Hotline', '1-800-799-7233', null, null],
-    youth: ['a crisis line', null, null, { type: 'find_helpline', url: FINDAHELPLINE }],
+    // no youth entry yet: the crisis_line rules apply (10.11), so the under-18 card still shows a number
+    youth: ['988 Suicide and Crisis Lifeline', '988', '988', null],
   },
   GB: {
     emergency: ['999', '999', null, null],
@@ -39,7 +40,7 @@ const EXPECTED: Record<CountryCode, Record<Exclude<PlaceholderKind, 'support_per
     alcohol_helpline: ['Drinkline', '0300 123 1110', null, null],
     urgent_advice: ['NHS 111', '111', null, null],
     violence: ['National Domestic Abuse Helpline', '0808 2000 247', null, null],
-    youth: ['a crisis line', null, null, { type: 'find_helpline', url: FINDAHELPLINE }],
+    youth: ['Samaritans', '116 123', null, null],
   },
   CA: {
     emergency: ['911', '911', null, null],
@@ -47,7 +48,7 @@ const EXPECTED: Record<CountryCode, Record<Exclude<PlaceholderKind, 'support_per
     alcohol_helpline: ['a local alcohol service', null, null, { type: 'find_service', url: FINDAHELPLINE }],
     urgent_advice: ['your doctor or local urgent care', null, null, { type: 'hidden' }],
     violence: ['a helpline', null, null, { type: 'hidden' }],
-    youth: ['a crisis line', null, null, { type: 'find_helpline', url: FINDAHELPLINE }],
+    youth: ['9-8-8 Suicide Crisis Helpline', '988', '988', null],
   },
   AU: {
     emergency: ['000', '000', null, null],
@@ -55,7 +56,7 @@ const EXPECTED: Record<CountryCode, Record<Exclude<PlaceholderKind, 'support_per
     alcohol_helpline: ['National Alcohol and Other Drug Hotline', '1800 250 015', null, null],
     urgent_advice: ['healthdirect', '1800 022 222', null, null],
     violence: ['a helpline', null, null, { type: 'hidden' }],
-    youth: ['a crisis line', null, null, { type: 'find_helpline', url: FINDAHELPLINE }],
+    youth: ['Lifeline', '13 11 14', '0477 13 11 14', null],
   },
   ZZ: {
     emergency: ['your local emergency number', null, null, { type: 'dial_local_emergency_text' }],
@@ -136,6 +137,32 @@ describe('resolveResource: the fallbacks of the 10.11 table', () => {
     }
   });
 
+  it('{youth line} without a youth entry: "the crisis_line rules above apply", so the region\'s crisis line stands in with its call and text routes', () => {
+    // No bundled region has a youth entry yet. Wherever there is a crisis line the under-18 card shows it: a number, never only a web link.
+    for (const country of ['US', 'GB', 'CA', 'AU'] as const) {
+      expect(BUNDLED_REGISTRY.regions[country].some((entry) => entry.kind === 'youth')).toBe(false);
+      const crisis = resolve('crisis_line', at(country));
+      const youth = resolve('youth', at(country));
+      expect(youth).toEqual({ ...crisis, kind: 'youth' });
+      expect(youth.entry?.kind).toBe('crisis_line');
+      expect(youth.call).not.toBeNull();
+      expect(youth.fallback).toBeNull();
+    }
+    // a real youth entry wins over the crisis line; the crisis line is used only when the youth entry is missing or has no number
+    const onTest = (registry: Registry, country: CountryCode): ResolvedResource => safetyRules.resolveResource('youth', { registry, region: at(country), supporters: [], surface: 'card' });
+    expect(onTest(TEST_REGISTRY, 'US').entry?.id).toBe('us-youth');
+    expect(onTest(TEST_REGISTRY, 'CA')).toMatchObject({ kind: 'youth', text: 'Test crisis line (CA)', call: '555-0121', sms: '555-0121', fallback: null });
+    expect(onTest(TEST_REGISTRY, 'AU')).toMatchObject({ kind: 'youth', text: 'Test crisis line (AU)', call: '555-0131', sms: '555-0132', fallback: null });
+    const linkOnlyYouth: Registry = {
+      ...TEST_REGISTRY,
+      regions: { ...TEST_REGISTRY.regions, US: TEST_REGISTRY.regions.US.map((entry) => (entry.kind === 'youth' ? { ...entry, call: null, sms: null, url: 'https://example.invalid/youth' } : entry)) },
+    };
+    expect(onTest(linkOnlyYouth, 'US').entry?.id).toBe('us-crisis');
+    // neither a youth line nor a crisis line: the words and [Find a helpline]
+    const neither: Registry = { ...TEST_REGISTRY, regions: { ...TEST_REGISTRY.regions, CA: TEST_REGISTRY.regions.CA.filter((entry) => entry.kind !== 'crisis_line') } };
+    expect(onTest(neither, 'CA')).toMatchObject({ text: 'a crisis line', entry: null, call: null, sms: null, fallback: { type: 'find_helpline', url: 'https://example.invalid/helplines' } });
+  });
+
   it('{alcohol helpline} without an entry: "a local alcohol service" and [Find a service] (treatment finder, else directory)', () => {
     expect(resolve('alcohol_helpline', at('CA', 'CA-ON'))).toMatchObject({ text: 'a local alcohol service', fallback: { type: 'find_service', url: FINDAHELPLINE } });
     const usWithoutHelpline: Registry = { ...BUNDLED_REGISTRY, regions: { ...BUNDLED_REGISTRY.regions, US: BUNDLED_REGISTRY.regions.US.filter((entry) => entry.kind !== 'alcohol_helpline') } };
@@ -211,7 +238,10 @@ describe('resolveResource: on the contracts test registry (the same rules the fa
     expect(safetyRules.resolveResource('alcohol_helpline', { registry: usWithout, region: at('US'), supporters: [], surface: 'card' }).fallback).toEqual({
       type: 'find_service', url: 'https://example.invalid/us/treatment',
     });
-    expect(onTest('youth', at('CA')).fallback).toEqual({ type: 'find_helpline', url: 'https://example.invalid/helplines' });
+    const caWithoutCrisis: Registry = { ...TEST_REGISTRY, regions: { ...TEST_REGISTRY.regions, CA: TEST_REGISTRY.regions.CA.filter((entry) => entry.kind !== 'crisis_line') } };
+    expect(safetyRules.resolveResource('youth', { registry: caWithoutCrisis, region: at('CA'), supporters: [], surface: 'card' }).fallback).toEqual({
+      type: 'find_helpline', url: 'https://example.invalid/helplines',
+    });
   });
 
   it('every region x kind resolves consistently here too', () => {

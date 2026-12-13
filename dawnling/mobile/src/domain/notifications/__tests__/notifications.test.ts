@@ -107,7 +107,7 @@ describe('8.9 notification planning', () => {
     expect(sydney.every((note) => localMinutesOfMs(instantMs(note.fireAt), 600) === 9 * 60)).toBe(true);
   });
 
-  it('R-NOT-4: soft landing or gentle day: one calm note a day and nothing else; crisis: nothing for 24 h; paused: nothing at all', () => {
+  it('R-NOT-4: soft landing or gentle day: one calm note a day and nothing else; crisis: nothing for 24 h; paused: nothing at all, except the nudge asked for on the day a timed pause ends', () => {
     const tricky = { trickyTime: { days: [0, 1, 2, 3, 4, 5, 6], at: '18:00' }, categories: { ...PREFS.categories, trickyTime: true }, maxPerDay: 2 as const };
     for (const flag of ['softLandingUntil', 'gentleDayUntil'] as const) {
       const until = '2027-03-09T12:00:00.000Z' as IsoInstant;
@@ -124,22 +124,65 @@ describe('8.9 notification planning', () => {
     expect(crisis.every((note) => note.fireAt >= '2027-03-07T20:00:00.000Z')).toBe(true);
     expect(crisis.length).toBeGreaterThan(0);
     expect(crisis.some((note) => offsetOf(note) === 1)).toBe(false);
-    // Paused: nothing at all, including "wake me".
-    expect(plan({ state: PAUSED }, { ...tricky, wakeMeOn: '2027-03-20' as LocalDay })).toEqual([]);
+    // Paused: nothing at all: no ladder, no tricky-time note, and no "wake me" dated inside the pause.
+    // (The PAUSED fixture's timed pause ends on 17 Mar at 09:00.)
+    expect(PAUSED.flags).toMatchObject({ paused: true, pausedUntil: '2027-03-17T09:00:00.000Z' });
+    expect(plan({ state: PAUSED }, tricky)).toEqual([]);
+    expect(plan({ state: PAUSED }, { ...tricky, wakeMeOn: '2027-03-10' as LocalDay })).toEqual([]);
+    expect(plan({ state: PAUSED }, { ...tricky, wakeMeOn: '2027-03-16' as LocalDay })).toEqual([]);
+    // "Nudge me on that day?" sets wakeMeOn to the day the pause ends. A pause that runs out by itself
+    // triggers no re-plan, so that one note is planned while the pause is still running, and nothing else is.
+    expect(plan({ state: PAUSED }, { ...tricky, wakeMeOn: '2027-03-17' as LocalDay })).toEqual([
+      { id: 'wake_me:2027-03-17', fireAt: '2027-03-17T09:00:00.000Z', category: 'wake_me', title: 'Pebb', body: 'You asked me for a nudge today. Here it is.', lineId: 'wake.1' },
+    ]);
+    expect(plan({ state: PAUSED }, { ...tricky, wakeMeOn: '2027-03-20' as LocalDay })).toMatchObject([{ category: 'wake_me', id: 'wake_me:2027-03-20', fireAt: '2027-03-20T09:00:00.000Z' }]);
+    // The reviewer's case: a 7-day pause set at 20:00 ends at 20:00 a week later; the nudge for that day is kept.
+    const sevenDays = journeyState(MID_STRETCH, { flags: { paused: true, pausedUntil: '2027-03-13T20:00:00.000Z' as IsoInstant } });
+    for (const wakeMeOn of ['2027-03-13', '2027-03-14', '2027-03-25'] as LocalDay[]) {
+      expect(plan({ state: sevenDays }, { wakeMeOn }).map((note) => note.id)).toEqual([`wake_me:${wakeMeOn}`]);
+    }
+    expect(plan({ state: sevenDays }, { wakeMeOn: '2027-03-12' as LocalDay })).toEqual([]);
+    // It still obeys the other rules: quiet hours drop it, and without the request there is nothing.
+    expect(plan({ state: sevenDays }, { wakeMeOn: '2027-03-13' as LocalDay, dailyNoteAt: '07:00' })).toEqual([]);
+    expect(plan({ state: sevenDays }, { wakeMeOn: null })).toEqual([]);
+    // "Until I return" has no end day: nothing at all, "wake me" included.
     expect(plan({ state: journeyState(MID_STRETCH, { flags: { paused: true, pausedUntil: null } }) }, { wakeMeOn: '2027-03-20' as LocalDay })).toEqual([]);
+    expect(plan({ state: journeyState(MID_STRETCH, { flags: { paused: true, pausedUntil: null } }) }, tricky)).toEqual([]);
   });
 
   it('R-NOT-5: a milestone note only when the threshold would be crossed within 3 days of the last open, never while praise is blocked, and its text reveals nothing', () => {
-    // Five confirmed days and today "so far": day 7 falls tomorrow.
+    // Five confirmed days and today (6 Mar) "so far": tomorrow is the seventh day of the stretch, still in
+    // progress. Seven Mornings can first run on 8 Mar, once the seventh day is over and confirmed, so that is
+    // the day of the note: "I made you something" must be true when it is read.
     const close = journeyState(GREEN_NEW_USER, { thisStretchDays: 6, pendingDays: 1, completedStretchDays: 5, dayStatus: { '2027-03-06': 'presumed' } });
     const notes = plan({ state: close });
-    expect(notes[0]).toMatchObject({ category: 'milestone', id: 'milestone:2027-03-07', lineId: 'milestone.1', body: "Today's a day worth marking. Come and see what I made." });
+    expect(notes[0]).toMatchObject({ category: 'daily_note', id: 'daily_note:2027-03-07' });
+    expect(notes[1]).toMatchObject({ category: 'milestone', id: 'milestone:2027-03-08', fireAt: '2027-03-08T09:00:00.000Z', lineId: 'milestone.1', body: "Today's a day worth marking. Come and see what I made." });
     expect(notes.filter((note) => note.category === 'milestone')).toHaveLength(1);
     expect(notes.map(offsetOf)).toEqual([1, 2, 3, 5, 7, 10, 14, 21, 28]);
+    // Six days complete and today the seventh: the ceremony can run tomorrow.
+    const tomorrow = journeyState(GREEN_NEW_USER, { thisStretchDays: 7, pendingDays: 1, completedStretchDays: 6, dayStatus: { '2027-03-06': 'presumed' } });
+    expect(plan({ state: tomorrow }).filter((note) => note.category === 'milestone').map(offsetOf)).toEqual([1]);
+    // Seven complete: the ceremony is waiting in the app today, and no note is planned for it.
+    const reached = journeyState(GREEN_NEW_USER, { thisStretchDays: 8, pendingDays: 1, completedStretchDays: 7, dayStatus: { '2027-03-06': 'presumed' } });
+    expect(plan({ state: reached }).some((note) => note.category === 'milestone')).toBe(false);
     // Three days out is still planned; four is not (and day 4 is not on the ladder anyway).
-    const three = journeyState(GREEN_NEW_USER, { thisStretchDays: 4, pendingDays: 1, completedStretchDays: 3, dayStatus: { '2027-03-06': 'presumed' } });
+    const three = journeyState(GREEN_NEW_USER, { thisStretchDays: 5, pendingDays: 1, completedStretchDays: 4, dayStatus: { '2027-03-06': 'presumed' } });
     expect(plan({ state: three }).filter((note) => note.category === 'milestone').map(offsetOf)).toEqual([3]);
+    const four = journeyState(GREEN_NEW_USER, { thisStretchDays: 4, pendingDays: 1, completedStretchDays: 3, dayStatus: { '2027-03-06': 'presumed' } });
+    expect(plan({ state: four }).some((note) => note.category === 'milestone')).toBe(false);
     expect(plan().some((note) => note.category === 'milestone')).toBe(false);
+    // The same count without a report for today (a morning open): five days through yesterday, the note in two days.
+    const morning = journeyState(GREEN_NEW_USER, { thisStretchDays: 5, pendingDays: 0, completedStretchDays: 5, dayStatus: {} });
+    expect(plan({ state: morning, now: '2027-03-06T08:00:00.000Z' as IsoInstant }).filter((note) => note.category === 'milestone').map((note) => note.id)).toEqual(['milestone:2027-03-08']);
+    // Spec 5.8, Example 1: on the install evening (one day "so far") the next ceremony is First Light on 7 Mar;
+    // on 7 Mar (one confirmed, today "so far") it is Three Stones on 9 Mar, "when 8 Mar is confirmed as the third day".
+    const installEvening = journeyState(GREEN_NEW_USER, { thisStretchDays: 1, pendingDays: 1, completedStretchDays: 0, dayStatus: { '2027-03-06': 'presumed' } });
+    expect(plan({ state: installEvening }).filter((note) => note.category === 'milestone').map((note) => note.id)).toEqual(['milestone:2027-03-07']);
+    const secondEvening = journeyState(GREEN_NEW_USER, {
+      today: '2027-03-07' as LocalDay, thisStretchDays: 2, pendingDays: 1, completedStretchDays: 1, dayStatus: { '2027-03-06': 'af', '2027-03-07': 'presumed' },
+    });
+    expect(plan({ state: secondEvening, now: '2027-03-07T21:00:00.000Z' as IsoInstant }).filter((note) => note.category === 'milestone').map((note) => note.id)).toEqual(['milestone:2027-03-09']);
     // Never while stopPraiseBlocked: a withdrawal-risk user, getting-ready or tracking mode, any quiet window.
     for (const blocked of [
       journeyState(close, { flags: { stopPraiseBlocked: true } }),
@@ -151,15 +194,20 @@ describe('8.9 notification planning', () => {
     }
     // The category can be switched off; with discreet mode off the count line may be used, with its number.
     expect(plan({ state: close }, { categories: { ...PREFS.categories, milestones: false } }).some((note) => note.category === 'milestone')).toBe(false);
-    const open = Array.from({ length: 40 }, (_, seed) => plan({ state: close, seed }, { discreet: false })[0]);
+    const open = Array.from({ length: 40 }, (_, seed) => plan({ state: close, seed }, { discreet: false })[1]);
     expect(open.every((note) => note.category === 'milestone')).toBe(true);
     expect(new Set(open.map((note) => note.body))).toEqual(new Set(["Today's a day worth marking. Come and see what I made.", '7 days. I made you something.']));
-    // An evaluated cut-back plan counts its on-plan run.
+    // An evaluated cut-back plan counts its on-plan run (complete days): 12 on plan, the 14th is complete in two days.
     const cutBack = journeyState(close, {
       goal: { mode: 'cut_back', weeklyBudgetGrams: 100, dryDaysPerWeek: 2, perOccasionCapGrams: null, weekStartsOn: 1 },
       onPlanRun: 12, week: { budgetGrams: 100, usedGrams: 0, dryDays: 0, dryDaysTarget: 2, evaluated: true },
     });
-    expect(plan({ state: cutBack }).filter((note) => note.category === 'milestone').map(offsetOf)).toEqual([1]);
+    expect(plan({ state: cutBack }).filter((note) => note.category === 'milestone').map(offsetOf)).toEqual([2]);
+    expect(plan({ state: journeyState(cutBack, { onPlanRun: 13 }) }).filter((note) => note.category === 'milestone').map(offsetOf)).toEqual([1]);
+    // A plan that is not evaluated has no milestone: a withdrawal-risk user's (R-CB-4: `evaluated` false) and
+    // one kept by a user with `noDrinkingTargets` (R-CB-5: no `week` at all).
+    expect(plan({ state: journeyState(cutBack, { week: { budgetGrams: 100, usedGrams: 0, dryDays: 0, dryDaysTarget: 2, evaluated: false } }) }).some((note) => note.category === 'milestone')).toBe(false);
+    expect(plan({ state: journeyState(cutBack, { week: null }) }).some((note) => note.category === 'milestone')).toBe(false);
   });
 
   it('R-NOT-6: tricky-time notes for at most 7 days after the last open; the weekly-reflection note replaces that day\'s daily note', () => {
@@ -246,6 +294,8 @@ describe('8.9 notification planning', () => {
       gentleHours: arbUntil,
       crisisHours: arbUntil,
       paused: fc.boolean(),
+      // A timed pause ends this many hours from now; null is "until I return".
+      pauseHours: fc.option(fc.integer({ min: 1, max: 100 * 24 }), { nil: null }),
       stopPraiseBlocked: fc.boolean(),
     });
 
@@ -267,15 +317,24 @@ describe('8.9 notification planning', () => {
           week: shape.mode === 'cut_back' ? { budgetGrams: 100, usedGrams: 0, dryDays: 0, dryDaysTarget: 2, evaluated: !shape.stopPraiseBlocked } : null,
           flags: {
             softLandingUntil: until(shape.softHours), gentleDayUntil: until(shape.gentleHours), crisisActiveUntil: until(shape.crisisHours),
-            paused: shape.paused, stopPraiseBlocked: shape.stopPraiseBlocked,
+            paused: shape.paused, pausedUntil: shape.paused ? until(shape.pauseHours) : null, stopPraiseBlocked: shape.stopPraiseBlocked,
           },
         });
         const notes = planNotifications({ now, tzOffsetMin, prefs, state, deck: DECK, petName: 'Pebb', seed, recoveryActionToday });
 
-        // Nothing without permission; nothing at all while paused (R-NOT-4).
-        if (prefs.permission !== 'granted' || shape.paused) {
+        // Nothing without permission; nothing at all during an "until I return" pause (R-NOT-4).
+        if (prefs.permission !== 'granted' || (shape.paused && shape.pauseHours === null)) {
           expect(notes).toEqual([]);
           return;
+        }
+        // A timed pause: at most the one "wake me" the user asked for, dated on or after the day the pause ends.
+        if (shape.paused && shape.pauseHours !== null) {
+          expect(notes.length).toBeLessThanOrEqual(1);
+          const pauseEndsOn = localDateIndexOfMs(nowMs + shape.pauseHours * 3_600_000, tzOffsetMin);
+          for (const note of notes) {
+            expect(note.category).toBe('wake_me');
+            expect(localDateIndexOfMs(instantMs(note.fireAt), tzOffsetMin)).toBeGreaterThanOrEqual(pauseEndsOn);
+          }
         }
         const quietFrom = parseClock(prefs.quiet.from) as number;
         const quietTo = parseClock(prefs.quiet.to) as number;

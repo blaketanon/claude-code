@@ -115,10 +115,68 @@ describe('8.6 keepsakes', () => {
     }
     // On plan Mon-Wed (a planned drink within the cap is a success), over the cap on Thu, on plan again on Fri.
     expect([sim.tallyOf('First Light'), sim.tallyOf('Three Stones')]).toEqual([2, 1]);
-    expect(owed[2]).toEqual([ceremonyId.stretch(day('2027-03-08'), 1), ceremonyId.stretch(day('2027-03-08'), 3)]);
-    // Once a run has ended its ceremonies are no longer owed (the keepsakes stay); the new run starts its own.
-    expect(owed[3]).toEqual([]);
-    expect(owed[4]).toEqual([ceremonyId.stretch(day('2027-03-12'), 1)]);
+    const firstRun = [ceremonyId.stretch(day('2027-03-08'), 1), ceremonyId.stretch(day('2027-03-08'), 3)];
+    expect(owed[2]).toEqual(firstRun);
+    // The over-plan day ends the run and arms a gentle day. What was already owed and not yet seen is HELD
+    // (R-CER-2), not dropped; the new run starts its own.
+    expect(owed[3]).toEqual(firstRun);
+    expect(owed[4]).toEqual([...firstRun, ceremonyId.stretch(day('2027-03-12'), 1)]);
+    // Held for at most 7 days from the day each became owed (9 Mar and 11 Mar), and gone once seen.
+    expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-16T09:00:00.000Z').now })).pendingCeremonies.filter((id) => firstRun.includes(id))).toEqual(firstRun);
+    expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-17T09:00:00.000Z').now })).pendingCeremonies.filter((id) => firstRun.includes(id))).toEqual([firstRun[1]]);
+    expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-19T09:00:00.000Z').now })).pendingCeremonies.filter((id) => firstRun.includes(id))).toEqual([]);
+    sim.at('2027-03-13T09:00:00.000Z').seen(firstRun[0]).seen(firstRun[1]);
+    expect(stretchIds(sim)).toEqual([ceremonyId.stretch(day('2027-03-12'), 1)]);
+  });
+
+  it('R-KEEP-1: a threshold counts when it is FIRST reached in a chapter: changing from alcohol-free to a cut-back plan with no drinking day engraves no "second time"', () => {
+    const plan: Goal = { mode: 'cut_back', weeklyBudgetGrams: 30, dryDaysPerWeek: 5, perOccasionCapGrams: 20, weekStartsOn: 1 };
+    const sim = greenUser();
+    sim.checkIn({ answer: null });
+    mornings(sim, 3); // 6-8 Mar confirmed in alcohol-free mode; today 9 Mar
+    expect([sim.tallyOf('First Light'), sim.tallyOf('Three Stones')]).toEqual([1, 1]);
+    for (const id of stretchIds(sim)) sim.seen(id);
+    sim.setGoal(plan); // from 9 Mar
+    mornings(sim, 4); // 9-12 Mar dry, each reported the next morning: four on-plan days; today 13 Mar
+    const state = sim.state();
+    expect(state.chapters).toEqual([{ startDay: '2027-03-06', endDay: null, confirmedDays: 7 }]);
+    expect(state.onPlanRun).toBe(4);
+    // One unbroken chapter, no drink reported: 1 and 3 were reached once, by the chapter's own count.
+    expect([sim.tallyOf('First Light'), sim.tallyOf('Three Stones')]).toEqual([1, 1]);
+    expect(sim.events.filter((event) => event.type === 'keepsake_updated')).toEqual([]);
+    expect(stretchIds(sim)).toEqual([]);
+    // What the chapter had not reached is still ahead: the 7th on-plan day (15 Mar) brings Seven Mornings, once.
+    mornings(sim, 3);
+    expect(sim.state().onPlanRun).toBe(7);
+    expect([sim.tallyOf('First Light'), sim.tallyOf('Three Stones'), sim.tallyOf('Seven Mornings')]).toEqual([1, 1, 1]);
+    expect(stretchIds(sim)).toEqual([ceremonyId.stretch(day('2027-03-09'), 7)]);
+
+    // A run that starts with a drink within the plan closes the chapter: that is a new first day, and it counts.
+    const drinker = greenUser();
+    drinker.checkIn({ answer: null });
+    mornings(drinker, 3);
+    drinker.setGoal(plan);
+    drinker.at('2027-03-10T08:00:00.000Z').checkIn({ about: 'yesterday', answer: { status: 'drank', grams: 10 } });
+    expect(drinker.state().chapters).toHaveLength(2);
+    expect(drinker.tallyOf('First Light')).toBe(2);
+    // A dry first day is still the old chapter (no second First Light); a drink within the plan on the second
+    // closes it, and the third on-plan day in a row is then a stretch of its own.
+    const mixed = greenUser();
+    mixed.checkIn({ answer: null });
+    mornings(mixed, 3);
+    mixed.setGoal(plan);
+    mornings(mixed, 1); // 9 Mar dry
+    expect(mixed.tallyOf('First Light')).toBe(1);
+    mixed.at('2027-03-11T08:00:00.000Z').checkIn({ about: 'yesterday', answer: { status: 'drank', grams: 10 } });
+    mixed.at('2027-03-12T08:00:00.000Z').checkIn({ about: 'yesterday', answer: 'af' });
+    expect(mixed.state().onPlanRun).toBe(3);
+    expect([mixed.tallyOf('First Light'), mixed.tallyOf('Three Stones')]).toEqual([1, 2]);
+    // The other way round needs no rule: on-plan days in cut-back mode are never the chapter's abstinence count.
+    const reverse = new Sim('2027-03-08T07:00:00.000Z').safetyCheck(GREEN_OUTCOME, { ...GREEN_ANSWERS, daysPerWeek: '5_7', typicalDayGrams: 60 }).setGoal(plan).start('unknown');
+    mornings(reverse, 3);
+    reverse.setGoal('alcohol_free');
+    mornings(reverse, 4);
+    expect([reverse.tallyOf('First Light'), reverse.tallyOf('Three Stones'), reverse.tallyOf('Seven Mornings')]).toEqual([1, 1, 1]);
   });
 
   it('R-KEEP-2: no stretch keepsake in tracking or getting-ready modes, nor for an unevaluated cut-back plan', () => {
@@ -270,6 +328,61 @@ describe('8.6 keepsakes', () => {
     }
   });
 
+  it('R-KEEP-4: a walk back that a lapse started is never completed by days on which every logged day is a goal day (the flag latching, a retake, a change to tracking)', () => {
+    const nothing = { lanterns: 0, notches: 0, beat2CeremonyId: null };
+    // W1: a green alcohol-free user taps "I drank" every evening. The fifth unknown-amount day latches the
+    // withdrawal-risk flag (R-TRI-LIVE); from then on every logged day is a goal day (parity).
+    const daily = greenUser();
+    for (let d = 6; d <= 15; d += 1) daily.at(`2027-03-${String(d).padStart(2, '0')}T20:00:00.000Z`).checkIn({ answer: 'drank' });
+    daily.at('2027-03-16T09:00:00.000Z').settle();
+    expect(daily.events.filter((event) => event.type === 'risk_flag_set').map((event) => event.day)).toEqual(['2027-03-10']);
+    expect(daily.state().goalDaysTotal).toBe(6); // 10-15 Mar, credited by parity
+    // Ten drinking days: no lantern on the day the flag latched, no notch three days later, no keepsake.
+    expect(journeyRules.wayBack(daily.input())).toEqual(nothing);
+    expect(daily.state().comebacks).toBe(0);
+    expect(daily.keepsakeTitles()).not.toContain('The Way Back');
+    expect(daily.state().pendingCeremonies.filter((id) => id.startsWith('way_back:'))).toEqual([]);
+
+    // W3: one lapse, then a change to tracking, then four logged drinking days.
+    const tracker = greenUser();
+    tracker.checkIn({ answer: 'drank' }); // 6 Mar: the lapse
+    tracker.at('2027-03-07T09:00:00.000Z').setGoal('tracking');
+    for (let d = 7; d <= 10; d += 1) tracker.at(`2027-03-${String(d).padStart(2, '0')}T20:00:00.000Z`).checkIn({ answer: { status: 'drank', grams: 60 } });
+    tracker.at('2027-03-11T09:00:00.000Z').settle();
+    expect(tracker.state().goalDaysTotal).toBe(4);
+    expect(journeyRules.wayBack(tracker.input())).toEqual(nothing);
+    expect(tracker.keepsakeTitles()).not.toContain('The Way Back');
+
+    // W4: one lapse, then a retake sets the flag, then four drinking days.
+    const retaken = greenUser();
+    retaken.checkIn({ answer: 'drank' });
+    retaken.at('2027-03-07T09:00:00.000Z').safetyCheck(RED_OUTCOME);
+    for (let d = 7; d <= 10; d += 1) retaken.at(`2027-03-${String(d).padStart(2, '0')}T20:00:00.000Z`).checkIn({ answer: 'drank' });
+    retaken.at('2027-03-11T09:00:00.000Z').settle();
+    expect(journeyRules.wayBack(retaken.input())).toEqual(nothing);
+    expect(retaken.state().comebacks).toBe(0);
+    // Alcohol-free answers on those days advance it no more than drinking ones (I-PARITY: the flip changes nothing).
+    const dry = greenUser();
+    dry.checkIn({ answer: 'drank' });
+    dry.at('2027-03-07T09:00:00.000Z').safetyCheck(RED_OUTCOME);
+    for (let d = 7; d <= 10; d += 1) dry.at(`2027-03-${String(d).padStart(2, '0')}T20:00:00.000Z`).checkIn({ answer: 'af' });
+    dry.at('2027-03-11T09:00:00.000Z').settle();
+    expect(journeyRules.wayBack(dry.input())).toEqual(nothing);
+
+    // The walk is paused, not lost: once the days are ordinary again (the flag cleared by a later retake),
+    // three goal days complete it. (Small logged amounts, so the log itself latches nothing.)
+    const cleared = greenUser();
+    cleared.checkIn({ answer: { status: 'drank', grams: 20 } });
+    cleared.at('2027-03-07T09:00:00.000Z').safetyCheck(RED_OUTCOME);
+    for (let d = 7; d <= 10; d += 1) cleared.at(`2027-03-${String(d).padStart(2, '0')}T20:00:00.000Z`).checkIn({ answer: { status: 'drank', grams: 20 } });
+    cleared.at('2027-03-11T09:00:00.000Z').safetyCheck(GREEN_OUTCOME);
+    expect(journeyRules.wayBack(cleared.input())).toEqual(nothing);
+    mornings(cleared, 4); // 11-14 Mar confirmed alcohol-free
+    expect(cleared.state().risk.withdrawalRisk).toBe(false);
+    expect(journeyRules.wayBack(cleared.input())).toMatchObject({ lanterns: 1, notches: 1 });
+    expect(cleared.tallyOf('The Way Back')).toBe(1);
+  });
+
   it('R-KEEP-4: an over-plan day in evaluated cut-back is a lapse; an absence of 14+ days opens the same way back to everyone', () => {
     const plan: Goal = { mode: 'cut_back', weeklyBudgetGrams: 300, dryDaysPerWeek: 2, perOccasionCapGrams: 30, weekStartsOn: 1 };
     const sim = new Sim('2027-03-08T07:00:00.000Z').safetyCheck(GREEN_OUTCOME, { ...GREEN_ANSWERS, daysPerWeek: '5_7', typicalDayGrams: 60 }).setGoal(plan).start('unknown');
@@ -397,6 +510,48 @@ describe('8.6 ceremonies', () => {
     expect(seen.keepsakeTitles()).toContain('First Light');
   });
 
+  it('R-CER-2: a ceremony that was owed when the drink was reported is held behind the soft landing for its 7 days, not dropped; one confirmed only afterwards is never owed', () => {
+    const sim = greenUser();
+    sim.checkIn({ answer: null });
+    mornings(sim, 6); // 6-11 Mar confirmed; today 12 Mar
+    for (const id of stretchIds(sim)) sim.seen(id);
+    // The evening check-in on 13 Mar asks the confirming rows first, then today's answer.
+    sim.at('2027-03-13T20:00:00.000Z').confirm('2027-03-12');
+    const seven = ceremonyId.stretch(day('2027-03-06'), 7);
+    expect(stretchIds(sim)).toEqual([seven]);
+    sim.checkIn({ answer: 'drank' });
+    const state = sim.state();
+    expect(state.flags.softLandingUntil).toBe('2027-03-16T20:00:00.000Z');
+    expect(state.chapters.at(-2)).toEqual({ startDay: '2027-03-06', endDay: '2027-03-13', confirmedDays: 7 });
+    expect(sim.keepsakeTitles()).toContain('Seven Mornings');
+    // Held ("I kept something for you"): still owed during the soft landing and after it, for 7 days in all.
+    expect(stretchIds(sim)).toEqual([seven]);
+    expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-17T09:00:00.000Z').now })).pendingCeremonies).toContain(seven);
+    expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-20T09:00:00.000Z').now })).pendingCeremonies).toContain(seven);
+    expect(journeyRules.derive(sim.input({ now: sim.at('2027-03-21T09:00:00.000Z').now })).pendingCeremonies).not.toContain(seven);
+    // Seen once, it is gone.
+    sim.at('2027-03-17T09:00:00.000Z').seen(seven);
+    expect(stretchIds(sim)).toEqual([]);
+
+    // Days of a closed chapter that are only confirmed AFTER the drink was told start no ceremony.
+    const late = greenUser();
+    late.checkIn({ answer: null });
+    mornings(late, 2); // 6-7 Mar confirmed; today 8 Mar
+    for (const id of stretchIds(late)) late.seen(id);
+    late.at('2027-03-09T20:00:00.000Z').checkIn({ answer: 'drank' }); // 8 Mar was never confirmed
+    late.report('2027-03-08', 'af', 'correction');
+    expect(late.tallyOf('Three Stones')).toBe(1); // the keepsake is earned, quietly
+    expect(stretchIds(late)).toEqual([]);
+    // A change of goal away from stopping ends the hold: nothing about a stop is celebrated in tracking mode.
+    const moved = greenUser();
+    moved.checkIn({ answer: null });
+    mornings(moved, 3);
+    moved.at('2027-03-09T20:00:00.000Z').checkIn({ answer: 'drank' });
+    expect(stretchIds(moved)).toEqual([1, 3].map((n) => ceremonyId.stretch(day('2027-03-06'), n)));
+    moved.setGoal('tracking');
+    expect(stretchIds(moved)).toEqual([]);
+  });
+
   it('R-CER-2 / R-PAUSE-4: resuming from a pause confirms nothing, so no ceremony becomes owed at that moment', () => {
     const sim = greenUser();
     sim.checkIn({ answer: 'af' });
@@ -417,6 +572,15 @@ describe('8.6 ceremonies', () => {
     red.checkIn({ answer: null });
     mornings(red, 4);
     expect(stretchIds(red)).toEqual([]);
+    // Nor does a user who was flagged after earning one: on the day the flag holds, the 1- and 3-day ceremonies
+    // (and the body check in front of them) are not owed; their body checks come from the watch (R-BC-2).
+    const flaggedLater = greenUser();
+    flaggedLater.checkIn({ answer: null });
+    mornings(flaggedLater, 3);
+    expect(stretchIds(flaggedLater).filter(ceremonyNeedsBodyCheck)).toHaveLength(2);
+    flaggedLater.advance({ days: 1 }).append({ type: 'risk_flag_set', reason: 'logged_heavy_daily' });
+    expect(stretchIds(flaggedLater)).toEqual([]);
+    expect(flaggedLater.state().flags).toMatchObject({ bodyCheckWatch: true, quietWindow: true });
   });
 
   it('R-CER-4: Trail ceremonies run in every mode and tier, for every structure, and are owed like any other', () => {

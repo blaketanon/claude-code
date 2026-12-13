@@ -94,8 +94,11 @@ export function createVerifyRegistry(publicKeysHex: Readonly<Record<string, stri
       if (registry === null) return null;
       // Monotonic version: an older or equal registry is a rollback (or a replay) and is refused.
       if (!(registry.version > context.currentVersion)) return null;
+      // `issuedAt` no more than 24 h ahead. A value that has the right shape but is not a real instant
+      // ("2027-13-45T99:99:99.000Z") parses to NaN, and NaN compares false with everything: refuse it outright.
+      const issued = Date.parse(registry.issuedAt);
       const latestIssue = Date.parse(context.now) + REGISTRY_MAX_FUTURE_ISSUE_HOURS * MS_PER_HOUR;
-      if (Number.isNaN(latestIssue) || Date.parse(registry.issuedAt) > latestIssue) return null;
+      if (!Number.isFinite(issued) || !Number.isFinite(latestIssue) || issued > latestIssue) return null;
       return registry;
     } catch {
       return null;
@@ -106,13 +109,16 @@ export function createVerifyRegistry(publicKeysHex: Readonly<Record<string, stri
 /** 10.11 with the keys bundled in this build. */
 export const verifyRegistry: VerifyRegistry = createVerifyRegistry(REGISTRY_PUBLIC_KEYS);
 
+/** The unknown / international region: it has no lines of its own by design (10.11). */
+const INTERNATIONAL: CountryCode = 'ZZ';
+
 /** Gate G3: an entry's verification may be at most this old in a release build. */
 export const REGISTRY_VERIFICATION_MAX_AGE_DAYS = 120;
 
 /**
  * Release gate G3 as data: every reason this registry and these keys may not ship. A release build fails
  * while this is not empty: an entry without `verifiedBy` and `lastVerifiedOn`, a verification older than 120
- * days, or a development signing key. (`verifiedBy` and `lastVerifiedOn` are filled in by the named person
+ * days, a country (other than ZZ) without a verified `youth` entry, or a development signing key. (`verifiedBy` and `lastVerifiedOn` are filled in by the named person
  * who called or checked the official source, never by a build step.)
  */
 export function registryReleaseProblems(
@@ -131,6 +137,11 @@ export function registryReleaseProblems(
       } else if (!isLocalDay(entry.lastVerifiedOn) || daysBetween(entry.lastVerifiedOn, today) > REGISTRY_VERIFICATION_MAX_AGE_DAYS) {
         problems.push(`${entry.id}: last verified more than ${REGISTRY_VERIFICATION_MAX_AGE_DAYS} days ago`);
       }
+    }
+    // The minor card's fixed reply says "The card has people who are there for under-18s" (10.6). Until a
+    // region has a verified youth entry that line rests on the crisis line alone, so the release waits for one.
+    if (country !== INTERNATIONAL && !registry.regions[country].some((entry) => entry.kind === 'youth' && entry.verifiedBy !== null && entry.lastVerifiedOn !== null)) {
+      problems.push(`${country}: no verified youth entry (the under-18 card and screen have no youth line to show)`);
     }
   }
   return problems;

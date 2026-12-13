@@ -85,6 +85,13 @@ describe('safety-templates.lint: the allow-list (11.5 table)', () => {
     expect(lint('result.green', 'It is safe to stop.')).toEqual(['restricted:safe_to_stop']);
   });
 
+  it('"safely stop" / "safely quit" is the same claim in other words (10.12), while "help you stop safely" is not', () => {
+    expect(lint('safety.tonight', 'You can safely stop on your own.')).toEqual(['restricted:safe_to_stop']);
+    expect(lint('crisis.self_harm', 'Most people can safely quit at home.')).toEqual(['restricted:safe_to_stop']);
+    expect(lint('safety.before_you_stop', 'You can safely stop on your own.')).toEqual(['construction:safe_to_stop']);
+    expect(lint('safety.tonight', 'A doctor or alcohol service can help you stop safely.')).toEqual([]);
+  });
+
   it('"stop suddenly" / "stopping suddenly": only in the withdrawal templates and result cards, only as a warning', () => {
     expect(lint('safety.tonight.withdrawal_risk', 'Stopping suddenly can be dangerous.')).toEqual([]);
     expect(lint('help.pregnancy', "please don't stop suddenly on your own.")).toEqual([]);
@@ -158,6 +165,34 @@ describe('safety-templates.lint: the general rules still apply', () => {
     ['emoji', 'Well done \u{1F389}'],
   ] as const)('%s: %s', (rule, text) => {
     expect(lint('crisis.self_harm', text)).toContain(rule);
+  });
+
+  it.each([
+    'Samaritans is free.', 'Call Samaritans free on 116 123.', 'Drinkline is free.', 'NHS 111 is open 24/7.', 'You can ring 988 any time.', 'SAMHSA National Helpline is toll-free.',
+    '{crisis line} is free.', 'Call {alcohol helpline} any time.', 'Lifeline answers 24 hours a day.', '{youth line} is there day or night, and free.',
+  ])('never "free", "24/7" or "any time" about a NAMED line (10.11): %s', (text) => {
+    expect(lint('crisis.self_harm', text)).toContain('named_line_cost_or_hours');
+  });
+
+  it('a named line beside words that are not about its cost or hours passes; so does the line\'s own name', () => {
+    for (const text of [
+      'Call Samaritans on 116 123.', 'In Wales, DAN 24/7 can talk it through.', '{alcohol helpline} can point you to low-cost or free local services.',
+      'Samaritans can talk with you now. Mutual-help groups are free, and many meet online.', 'Please call {emergency} now.', 'A person on {crisis line} can talk it through with you now.',
+    ]) {
+      expect({ text, issues: lint('learn.if_seeing_a_doctor_is_hard', text) }).toEqual({ text, issues: [] });
+    }
+  });
+
+  it.each(['You are dependent on alcohol.', "You're dependent.", 'You are physically dependent on it.', 'You are addicted.', 'Your dependence is the reason.'])(
+    'R-TRI-11, never "you are dependent", never a label: %s',
+    (text) => {
+      expect(lint('result.withdrawal', text)).toContain('dependence_label');
+    }
+  );
+
+  it('"physically dependent" said of a kind of drinker, not of the reader, is not a label', () => {
+    expect(lint('tonight-plan', 'Cutting down when your body is used to alcohol is safest with a doctor or alcohol service.')).toEqual([]);
+    expect(lint('safety.tonight', 'It tells a physically dependent drinker something else.')).toEqual([]);
   });
 
   it('the words the spec itself uses in safety copy are not caught by mistake', () => {

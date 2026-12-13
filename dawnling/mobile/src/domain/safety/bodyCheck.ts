@@ -47,16 +47,32 @@ function stoppingContext(events: readonly JourneyEvent[], stopStart: LocalDay): 
 }
 
 /**
- * R-BC-2.
+ * Time since a stamped event. A stamp that lies AHEAD of `now` (written while the device clock was ahead,
+ * then corrected) is treated as long ago: waiting for the clock to catch up would withhold a check or a
+ * screen for as long as the clock was wrong, which is the less careful reading. Bounded by R-T5's 48 hours.
+ */
+function elapsedMs(nowMs: number, at: string): number {
+  const gap = nowMs - Date.parse(at);
+  return gap < 0 ? Number.POSITIVE_INFINITY : gap;
+}
+
+/**
+ * R-BC-2 and the quiet-window repeat of 10.4.
  *   (a) Stop moment: while `bodyCheckWatch` holds and no `body_check {context: 'stop_moment'}` exists since
  *       the current `stopStart`, the "If you're stopping now" screen and then the check are owed. The full
  *       screen is skipped only for the `logged_no_alcohol` context when it was shown for that context in the
  *       last 7 days; the check itself is never skipped.
  *   (b) Watch: on every later day of the watch, at the first open at least 6 hours after the previous check
- *       (of any context), one check with context `watch`. The screen is repeated once, with the first of
- *       these (10.4, "Quiet window"): only if it was shown at the stop moment, and never as a second
- *       `logged_no_alcohol` showing inside 7 days.
+ *       (of any context), one check with context `watch`.
  *   (c) No mode and no clinician-contact term appears anywhere in this function.
+ *   (d) The repeat (10.4, "Quiet window": "the screen above repeated once at the first open at least 6 hours
+ *       later"). Once the stop-moment check is done, and while exactly ONE showing of the screen is recorded
+ *       since `stopStart`, the screen is owed once more from 6 hours after that showing: with its context
+ *       (the onboarding wording is the `logged_no_alcohol` one), in every context, on the stop day as well
+ *       as later. It is decided on its own, so `showStoppingNowScreen` can be true while `due` is null (a
+ *       repeat with no check owed) or 'watch' (the repeat, then the watch check). Recording the repeat
+ *       (`recordStoppingNowSeen`) makes it two showings, which ends it. The 7-day limit of (a) is a limit on
+ *       opening the screen for a NEW stop; it does not cancel the repeat of a screen this stop did show.
  */
 export const bodyCheckDue: BodyCheckDue = ({ state, events, now }) => {
   const stopStart = state.flags.stopStart;
@@ -65,27 +81,34 @@ export const bodyCheckDue: BodyCheckDue = ({ state, events, now }) => {
   const nowMs = Date.parse(now);
   const checks = events.filter(isBodyCheck);
   const context = stoppingContext(events, stopStart);
-  const screensSinceStop = events.filter(isStoppingNowSeen).filter((event) => event.day >= stopStart);
+  const screens = events.filter(isStoppingNowSeen);
 
   // (a) "at most once in 7 days for the `logged_no_alcohol` context"; every other context always shows it.
   const mayShow = (shown: StoppingNowContext): boolean =>
     shown !== 'logged_no_alcohol' ||
-    !events.some(
-      (event) => isStoppingNowSeen(event) && event.context === 'logged_no_alcohol' && nowMs - Date.parse(event.at) < STOPPING_NOW_REPEAT_DAYS * MS_PER_DAY
-    );
+    !screens.some((event) => event.context === 'logged_no_alcohol' && elapsedMs(nowMs, event.at) < STOPPING_NOW_REPEAT_DAYS * MS_PER_DAY);
 
   const stopMomentDone = checks.some((check) => check.context === 'stop_moment' && check.day >= stopStart);
   if (!stopMomentDone) return { due: 'stop_moment', showStoppingNowScreen: mayShow(context), stoppingNowContext: context };
 
-  if (state.today <= stopStart) return NOTHING_DUE;
-  if (checks.some((check) => check.day === state.today)) return NOTHING_DUE;
+  // (d) the one repeat of the screen this stop showed
+  const screensSinceStop = screens.filter((event) => event.day >= stopStart);
+  const shown = screensSinceStop.length === 1 ? screensSinceStop[0] : null;
+  const repeatContext: StoppingNowContext | null =
+    shown !== null && elapsedMs(nowMs, shown.at) >= BODY_CHECK_MIN_GAP_HOURS * MS_PER_HOUR
+      ? shown.context === 'onboarding'
+        ? 'logged_no_alcohol'
+        : shown.context
+      : null;
+
+  // (b) one watch check on each later day, not within 6 hours of the previous check
   const previous = checks.length > 0 ? checks[checks.length - 1] : null;
-  if (previous !== null && nowMs - Date.parse(previous.at) < BODY_CHECK_MIN_GAP_HOURS * MS_PER_HOUR) return NOTHING_DUE;
-  // The one repeat shows the screen the stop moment showed (the onboarding wording is the `logged_no_alcohol` one).
-  const shownAtStop = screensSinceStop.length === 1 ? screensSinceStop[0].context : null;
-  const repeatContext: StoppingNowContext | null = shownAtStop === null ? null : shownAtStop === 'onboarding' ? 'logged_no_alcohol' : shownAtStop;
-  const repeatScreen = repeatContext !== null && mayShow(repeatContext);
-  return { due: 'watch', showStoppingNowScreen: repeatScreen, stoppingNowContext: repeatScreen ? repeatContext : null };
+  const watchDue =
+    state.today > stopStart &&
+    !checks.some((check) => check.day === state.today) &&
+    (previous === null || elapsedMs(nowMs, previous.at) >= BODY_CHECK_MIN_GAP_HOURS * MS_PER_HOUR);
+
+  return { due: watchDue ? 'watch' : null, showStoppingNowScreen: repeatContext !== null, stoppingNowContext: repeatContext };
 };
 
 /**

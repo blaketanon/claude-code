@@ -109,13 +109,14 @@ export function ageSignalUnknownRule(
   return jurisdictionFor(region, list)?.onUnknown ?? null;
 }
 
-/** R-AGE-4: the number of minor signals within the last 30 days. */
+/**
+ * R-AGE-4: the number of minor signals within the last 30 days. An entry stamped LATER than `now` (written
+ * while the device clock was ahead, then corrected) still counts: dropping it would let a second signal pass
+ * as a first one, which is the less careful reading of a clock nobody can vouch for.
+ */
 export function minorSignalCount(minorSignalAt: readonly IsoInstant[], now: IsoInstant): number {
   const from = Date.parse(now) - MINOR_SIGNAL.windowDays * MS_PER_DAY;
-  return minorSignalAt.filter((at) => {
-    const ms = Date.parse(at);
-    return ms > from && ms <= Date.parse(now);
-  }).length;
+  return minorSignalAt.filter((at) => Date.parse(at) > from).length;
 }
 
 /**

@@ -95,7 +95,11 @@ export function deriveFrom(analysis: Analysis): JourneyState {
   }));
 
   const goal = view.goal;
-  const week = goal.mode === 'cut_back' ? currentWeek(days, goals, goal) : null;
+  const risk = effectiveRisk(analysis);
+  // R-CB-5: "no drinking target appears anywhere" for a user with `noDrinkingTargets`. A cut-back plan that
+  // was saved before the flag was set stays in `goal` (the log is never rewritten), but the state carries no
+  // budget, no gauge and no evaluation for it: `week` is null, exactly as outside cut-back mode.
+  const week = goal.mode === 'cut_back' && !risk.noDrinkingTargets ? currentWeek(days, goals, goal) : null;
   const wayBackKeepsake = findKeepsake(analysis.folded, 'way_back');
   const clinician: EventOf<'clinician_contact'> | null = latest(analysis, 'clinician_contact');
   const choice: EventOf<'stopping_choice'> | null = latest(analysis, 'stopping_choice');
@@ -105,7 +109,7 @@ export function deriveFrom(analysis: Analysis): JourneyState {
     today: dayFromIndex(view.today),
     goal,
     triage: view.triage,
-    risk: effectiveRisk(analysis),
+    risk,
     clinicianContact: clinician === null ? 'not_yet' : clinician.status,
     stoppingChoice: choice === null ? null : choice.choice,
     dayStatus,

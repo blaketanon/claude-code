@@ -210,7 +210,7 @@ describe('8.7 flags', () => {
     }
   });
 
-  it('R-FLAG-4: the follow-up is due from 1 h after it was scheduled until answered, for at most 72 h', () => {
+  it('R-FLAG-4: the follow-up is due from 1 h after it was scheduled until ANSWERED, for at most 72 h; [Not now] only puts it away for a while', () => {
     const sim = greenUser();
     // The automatic follow-up after a self-harm card: scheduled in the same batch as the card.
     sim.append({ type: 'crisis_card_shown', category: 'crisis', layer: 'device' }, { type: 'crisis_follow_up', action: 'scheduled' });
@@ -219,14 +219,42 @@ describe('8.7 flags', () => {
     expect(flagsAt(sim, '2027-03-06T21:00:00.000Z').crisisFollowUpDue).toBe(true);
     expect(flagsAt(sim, '2027-03-09T20:59:00.000Z').crisisFollowUpDue).toBe(true);
     expect(flagsAt(sim, '2027-03-09T21:00:00.000Z').crisisFollowUpDue).toBe(false);
-    for (const action of ['answered_ok', 'answered_struggling', 'dismissed'] as const) {
+    // Only the two answers end it, for good.
+    for (const action of ['answered_ok', 'answered_struggling'] as const) {
       const answered = greenUser();
       answered.append({ type: 'crisis_follow_up', action: 'scheduled' });
       answered.advance({ hours: 2 });
       expect(answered.state().flags.crisisFollowUpDue).toBe(true);
       answered.append({ type: 'crisis_follow_up', action });
       expect(answered.state().flags.crisisFollowUpDue).toBe(false);
+      for (const hours of [1, 6, 24, 48, 70]) expect(journeyRules.derive(answered.input({ now: new Sim(answered.now).advance({ hours }).now })).flags.crisisFollowUpDue).toBe(false);
     }
+    // [Not now] is a non-answer, and a non-answer never routes to the less careful outcome (10.2): the card
+    // goes away for an hour and is due again at a later open, inside the same 72 hours (15.2 R6, D25).
+    const deferred = greenUser(); // 6 Mar 20:00
+    deferred.append({ type: 'crisis_card_shown', category: 'crisis', layer: 'device' }, { type: 'crisis_follow_up', action: 'scheduled' });
+    deferred.advance({ hours: 2 }); // 22:00
+    expect(deferred.state().flags.crisisFollowUpDue).toBe(true);
+    deferred.append({ type: 'crisis_follow_up', action: 'dismissed' });
+    expect(deferred.state().flags.crisisFollowUpDue).toBe(false);
+    expect(flagsAt(deferred, '2027-03-06T22:59:00.000Z').crisisFollowUpDue).toBe(false);
+    for (const now of ['2027-03-06T23:00:00.000Z', '2027-03-07T04:00:00.000Z', '2027-03-07T22:00:00.000Z', '2027-03-08T22:00:00.000Z', '2027-03-09T20:59:00.000Z']) {
+      expect(flagsAt(deferred, now).crisisFollowUpDue).toBe(true);
+    }
+    // The 72 hours are counted from the scheduling, not from the last [Not now].
+    expect(flagsAt(deferred, '2027-03-09T21:00:00.000Z').crisisFollowUpDue).toBe(false);
+    // Deferring again puts it away again; an answer then ends it.
+    deferred.at('2027-03-07T09:00:00.000Z').append({ type: 'crisis_follow_up', action: 'dismissed' });
+    expect(flagsAt(deferred, '2027-03-07T09:30:00.000Z').crisisFollowUpDue).toBe(false);
+    expect(flagsAt(deferred, '2027-03-07T10:00:00.000Z').crisisFollowUpDue).toBe(true);
+    deferred.at('2027-03-07T12:00:00.000Z').append({ type: 'crisis_follow_up', action: 'answered_struggling' });
+    expect(flagsAt(deferred, '2027-03-07T18:00:00.000Z').crisisFollowUpDue).toBe(false);
+    // A [Not now] with nothing scheduled sets nothing up; a new scheduling starts a new 72 hours.
+    const stray = greenUser();
+    stray.append({ type: 'crisis_follow_up', action: 'dismissed' });
+    expect(flagsAt(stray, '2027-03-07T08:00:00.000Z').crisisFollowUpDue).toBe(false);
+    stray.at('2027-03-08T08:00:00.000Z').append({ type: 'crisis_follow_up', action: 'scheduled' });
+    expect(flagsAt(stray, '2027-03-08T09:00:00.000Z').crisisFollowUpDue).toBe(true);
     // A card alone schedules nothing: after violence a follow-up exists only when the user asks for one.
     const card = greenUser();
     card.append({ type: 'crisis_card_shown', category: 'crisis', layer: 'device' });
@@ -387,6 +415,63 @@ describe('8.7 flags', () => {
     latched.append({ type: 'risk_flag_set', reason: 'logged_heavy_daily' });
     expect(latched.state().flags).toMatchObject({ bodyCheckWatch: true, quietWindow: true });
   });
+
+  it('R-FLAG-8 / R-KEEP-2: a 1-, 3- or 7-day ceremony that was still unseen when the flag was set is no longer owed; the keepsake stays; clearing the flag does not bring it back', () => {
+    const early = (id: string): boolean => /^stretch:.*:(1|3|7)$/.test(id);
+    /** A green alcohol-free user who confirms each day the next morning, with `confirmed` days behind them. */
+    const stopping = (confirmed: number): Sim => {
+      const sim = greenUser();
+      sim.checkIn({ answer: null });
+      return logDays(sim, Array.from({ length: confirmed }, () => 'af' as const));
+    };
+
+    // The flag arrives one or more days AFTER the confirmation, by a retake and by a latched log flag.
+    for (const setFlag of [(sim: Sim): unknown => sim.safetyCheck(RED_OUTCOME), (sim: Sim): unknown => sim.append({ type: 'risk_flag_set', reason: 'logged_heavy_daily' })]) {
+      for (const [confirmed, daysLater, titles] of [[1, 1, ['First Light']], [3, 1, ['First Light', 'Three Stones']], [3, 2, ['First Light', 'Three Stones']], [8, 5, ['First Light', 'Three Stones', 'Seven Mornings']]] as const) {
+        const sim = stopping(confirmed);
+        sim.advance({ days: daysLater });
+        const before = sim.state();
+        // Still owed and unseen (within its 7 days) when the flag arrives.
+        expect(before.pendingCeremonies.filter(early).length).toBeGreaterThan(0);
+        expect(before.risk.withdrawalRisk).toBe(false);
+        setFlag(sim);
+        const after = sim.state();
+        expect(after.risk.withdrawalRisk).toBe(true);
+        expect(after.flags).toMatchObject({ quietWindow: true, stopPraiseBlocked: true });
+        // "No 1-, 3- or 7-day milestone at all" (11.2), "no ceremony" in the quiet window (10.4).
+        expect(after.pendingCeremonies.filter(early)).toEqual([]);
+        // Nothing already earned changes: the keepsakes, their tallies and every counter stay.
+        expect(sim.keepsakeTitles()).toEqual(expect.arrayContaining([...titles]));
+        for (const title of titles) expect(sim.tallyOf(title)).toBe(1);
+        for (const key of ['roots', 'stage', 'marks', 'goalDaysTotal', 'longestStretchDays', 'allTogetherAfDays', 'showUpDays', 'bondXp'] as const) expect(after[key]).toBe(before[key]);
+        // The Trail's quiet ceremonies are untouched.
+        expect(after.pendingCeremonies.filter((id) => id.startsWith('trail:'))).toEqual(before.pendingCeremonies.filter((id) => id.startsWith('trail:')));
+        // It stays that way whatever the user picks on the three-choices screen, and whatever they record about a clinician.
+        sim.append({ type: 'stopping_choice', choice: 'stopping_anyway' }, { type: 'clinician_contact', status: 'done' });
+        expect(sim.state().pendingCeremonies.filter(early)).toEqual([]);
+        // Not deferred: a later retake that clears the flag does not hand the withheld ceremony back.
+        sim.advance({ days: 2 }).safetyCheck(GREEN_OUTCOME);
+        expect(sim.state().risk.withdrawalRisk).toBe(false);
+        expect(sim.state().pendingCeremonies.filter(early)).toEqual([]);
+      }
+    }
+
+    // A ceremony from 14 days is not a 1-, 3- or 7-day milestone: it stays owed, in its quiet form.
+    const long = stopping(14);
+    for (const id of long.state().pendingCeremonies.filter(early)) long.seen(id);
+    long.safetyCheck(RED_OUTCOME);
+    expect(long.state().pendingCeremonies.filter((id) => id.startsWith('stretch:'))).toEqual([ceremonyId.stretch(day('2027-03-06'), 14)]);
+
+    // The ordinary way there: a ceremony held by a soft landing (R-CER-2) is still unseen when the re-ask after
+    // the drink (R-TRI-8) sets the flag.
+    const held = stopping(3); // 6-8 Mar confirmed; today 9 Mar
+    held.at('2027-03-09T21:00:00.000Z').checkIn({ answer: 'drank' });
+    expect(held.state().flags.softLandingUntil).not.toBeNull();
+    expect(held.state().pendingCeremonies.filter(early)).toEqual([1, 3].map((n) => ceremonyId.stretch(day('2027-03-06'), n)));
+    held.at('2027-03-10T09:00:00.000Z').safetyCheck(RED_OUTCOME);
+    expect(held.state().pendingCeremonies.filter(early)).toEqual([]);
+    expect(held.keepsakeTitles()).toEqual(expect.arrayContaining(['First Light', 'Three Stones']));
+  });
 });
 
 describe('8.7 pause', () => {
@@ -431,12 +516,24 @@ describe('8.7 pause', () => {
     helped.pause(30);
     helped.sos();
     expect(helped.grants('roots').some((grant) => grant.reason === 'recovery_action')).toBe(true);
-    // No notification of any kind is planned, "wake me" included.
-    expect(journeyRules.planNotifications({
-      now: sim.now, tzOffsetMin: 0, state, petName: 'Pebb', seed: 1, recoveryActionToday: false,
-      prefs: { ...QUIET_PREFS, wakeMeOn: day('2027-03-20') },
-      deck: [{ id: 'd', category: 'daily_note', text: 'x', discreet: true }, { id: 'w', category: 'wake_me', text: 'x', discreet: true }],
-    })).toEqual([]);
+    // No notification of any kind is planned, a "wake me" inside the pause included (the pause ends on 15 Mar at 08:00).
+    const planned = (wakeMeOn: string | null, pausedState: JourneyState = state): string[] =>
+      journeyRules.planNotifications({
+        now: sim.now, tzOffsetMin: 0, state: pausedState, petName: 'Pebb', seed: 1, recoveryActionToday: false,
+        prefs: { ...QUIET_PREFS, wakeMeOn: wakeMeOn === null ? null : day(wakeMeOn) },
+        deck: [{ id: 'd', category: 'daily_note', text: 'x', discreet: true }, { id: 'w', category: 'wake_me', text: 'x', discreet: true }],
+      }).map((note) => note.id);
+    expect(state.flags).toMatchObject({ paused: true, pausedUntil: '2027-03-15T08:00:00.000Z' });
+    expect(planned(null)).toEqual([]);
+    expect(planned('2027-03-13')).toEqual([]);
+    expect(planned('2027-03-14')).toEqual([]);
+    // R-NOT-4: the nudge asked for on the day the timed pause ends is the one note that is planned.
+    expect(planned('2027-03-15')).toEqual(['wake_me:2027-03-15']);
+    expect(planned('2027-03-20')).toEqual(['wake_me:2027-03-20']);
+    // "Until I return": nothing, whatever the date.
+    const open = greenUser();
+    open.pause(null);
+    expect(planned('2027-03-20', open.state())).toEqual([]);
     // clockSuspect checks still run.
     expect(flagsAt(sim, '2028-06-01T09:00:00.000Z').clockSuspect).toBe(true);
   });
@@ -616,6 +713,21 @@ describe('log-derived risk (5.3, 5.7, 10.3)', () => {
     // A week later with nothing logged: the old week has rolled out.
     sim.advance({ days: 8 });
     expect(journeyRules.weekSummary(sim.input())).toEqual({ goalDays: 0, checkIns: 0, sosUses: 0, moodTrend: 'flat' });
+    // A perfect week shows 7: goal days are counted over the seven COMPLETE days before today (a day is only a
+    // goal day once it is over), check-ins over the seven days ending today.
+    const perfect = new Sim('2027-03-01T20:00:00.000Z').onboard({ goal: 'tracking', lastDrink: 'unknown' }); // Mon 1 Mar
+    for (let d = 1; d <= 14; d += 1) perfect.at(`2027-03-${String(d).padStart(2, '0')}T20:00:00.000Z`).checkIn({ answer: 'af' });
+    // Sun 14 Mar 20:00, the reflection evening of the second week: Sun 7 - Sat 13 are complete goal days.
+    expect(journeyRules.weekSummary(perfect.input())).toMatchObject({ goalDays: 7, checkIns: 7 });
+    expect(journeyRules.weekSummary(perfect.at('2027-03-15T08:00:00.000Z').input())).toMatchObject({ goalDays: 7, checkIns: 6 });
+    // In the very first week there are only as many complete days as the journey has had.
+    expect(journeyRules.weekSummary(perfect.input({ events: perfect.events.filter((event) => event.day <= '2027-03-07'), now: '2027-03-07T20:00:00.000Z' as IsoInstant }))).toMatchObject({ goalDays: 6, checkIns: 7 });
+    // An alcohol-free user who confirms each morning: seven confirmed days, seven goal days.
+    const steady = new Sim('2027-03-01T20:00:00.000Z').onboard({ lastDrink: 'unknown' });
+    steady.checkIn({ answer: null });
+    logDays(steady, Array.from({ length: 9 }, () => 'af' as const)); // 1-9 Mar confirmed; now 10 Mar 08:00
+    expect(journeyRules.weekSummary(steady.input())).toMatchObject({ goalDays: 7 });
+    expect(journeyRules.weekSummary(steady.input()).goalDays).toBeLessThanOrEqual(7);
     const down = greenUser();
     (['glowing', 'bright', 'cloudy', 'stormy'] as const).forEach((mood, index) => down.at(`${addDays(day('2027-03-06'), index)}T21:00:00.000Z`).checkIn({ answer: null, mood }));
     expect(journeyRules.weekSummary(down.input()).moodTrend).toBe('down');

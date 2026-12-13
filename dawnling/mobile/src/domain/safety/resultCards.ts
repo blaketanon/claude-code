@@ -45,8 +45,11 @@ function compose(id: ResultCardId, outcome: TriageOutcome, answers: SafetyAnswer
         : card(id, copy.abstinenceOnly.title, [copy.abstinenceOnly.body, ...noTargets]);
     }
     case 'amber': {
+      // The replacement sentence says "You chose not to say how much you usually drink". That is true only of
+      // someone who chose "Rather not say" on S2. A non-answer on S1 (which routes as 5-7 days, 10.2) or an S2
+      // that was never asked is also recorded as `undisclosed`, and gets the standard lead instead.
       const amberReasons = outcome.reasons.filter((reason) => AMBER_REASONS.includes(reason));
-      const onlyUndisclosed = amberReasons.length === 1 && amberReasons[0] === 'undisclosed';
+      const onlyUndisclosed = answers.typicalDayGrams === 'undisclosed' && amberReasons.length === 1 && amberReasons[0] === 'undisclosed';
       return card(id, copy.amber.title, [`${onlyUndisclosed ? copy.amber.leadUndisclosedOnly : copy.amber.lead} ${copy.amber.rest}`]);
     }
     case 'green':

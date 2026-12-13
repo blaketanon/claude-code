@@ -1,4 +1,5 @@
 // Spec 8.4 (goal days and the parity rule), 5.7 (cut-back guardrails, offers, escalation): one test per rule id.
+import { DEFAULT_NOTIFICATION_PREFS } from '@/contracts/defaults';
 import { addDays } from '@/contracts/schemas/primitives';
 import type { OfferId } from '@/contracts/ports/rules';
 import { DRAFT_TRIAGE_CONFIG, GREEN_ANSWERS, GREEN_OUTCOME, PREGNANCY_OUTCOME, RED_OUTCOME } from '@/contracts/testing/fixtures';
@@ -132,6 +133,40 @@ describe('8.4 goal days', () => {
     over.settle();
     expect(over.state().goalDaysTotal).toBe(0);
     expect(dry.state().roots).toBeGreaterThan(over.state().roots);
+  });
+
+  it('R-DAY-7 in evaluated cut-back (the chosen reading, pending the owner): the +3 for a "0 so far" day lands at rollover, the one-tap confirmation adds no second credit, and a later "Not quite" takes nothing back', () => {
+    // R-DAY-7 and 3.2 step 6 read literally would hold this +3 until the confirmation, and would then pay a
+    // same-evening drink within plan 3 Roots more than a same-evening zero until the user came back: the
+    // release-gating invariant I-HONEST (R-GROW-3) would fail for that pair. This module keeps I-HONEST.
+    const sim = new Sim('2027-03-08T19:00:00.000Z').onboard({ goal: cutBack(112, 28), lastDrink: 'unknown' });
+    sim.checkIn({ answer: 'af' }); // Mon 8 Mar, "0 so far"
+    const goalDayGrants = (): string[] => sim.grants('roots').filter((grant) => grant.reason === 'goal_day').map((grant) => grant.key);
+    // Not before the day is complete (R-GOAL-5).
+    expect(goalDayGrants()).toEqual([]);
+    expect(sim.state().goalDaysTotal).toBe(0);
+    // At rollover, with nothing confirmed: the credit lands, and the day still reads "to confirm" everywhere else.
+    sim.at('2027-03-09T04:00:00.000Z').settle();
+    expect(goalDayGrants()).toEqual(['2027-03-08:goal_day']);
+    const landed = sim.state();
+    expect(landed).toMatchObject({ goalDaysTotal: 1, marks: 1, onPlanRun: 0, allTogetherAfDays: 0, completedStretchDays: 0, pendingDays: 1 });
+    expect(landed.dayStatus['2027-03-08']).toBe('presumed');
+    expect(journeyRules.onPlan(sim.input(), day('2027-03-08'))).toBeNull();
+    expect(journeyRules.checkInQuestion(sim.input()).confirmDay).toBe('2027-03-08');
+    expect(sim.keepsakeTitles()).not.toContain('First Light');
+    // The confirmation makes it an evaluated on-plan day (run, keepsake, ceremony) and earns no second +3.
+    const confirmed = new Sim('2027-03-08T19:00:00.000Z').onboard({ goal: cutBack(112, 28), lastDrink: 'unknown' });
+    confirmed.checkIn({ answer: 'af' });
+    confirmed.at('2027-03-09T08:00:00.000Z').confirmYesterday();
+    expect(confirmed.grants('roots').filter((grant) => grant.reason === 'goal_day')).toHaveLength(1);
+    expect(confirmed.state()).toMatchObject({ goalDaysTotal: 1, onPlanRun: 1, roots: landed.roots });
+    expect(journeyRules.onPlan(confirmed.input(), day('2027-03-08'))).toBe(true);
+    expect(confirmed.keepsakeTitles()).toContain('First Light');
+    // "Not quite, 60 g" instead: the day is over plan from now on; the grant and the mark stay (grants are never revoked, I-MONO).
+    sim.at('2027-03-09T08:00:00.000Z').report('2027-03-08', { status: 'drank', grams: 60 }, 'correction');
+    expect(journeyRules.onPlan(sim.input(), day('2027-03-08'))).toBe(false);
+    expect(sim.state()).toMatchObject({ goalDaysTotal: 1, marks: 1, roots: landed.roots, onPlanRun: 0 });
+    expect(goalDayGrants()).toEqual(['2027-03-08:goal_day']);
   });
 
   it('R-GOAL-3 / R-T7: the weekly budget is counted over the 7 journey days from weekStartsOn', () => {
@@ -274,6 +309,104 @@ describe('5.7 cut-back guardrails', () => {
     }
   });
 
+  it('R-CB-5: a cut-back plan that already exists when noDrinkingTargets is set is no longer evaluated, rewarded or celebrated anywhere', () => {
+    const PLAN = cutBack(112, 28);
+    const deck = [
+      { id: 'daily.1', category: 'daily_note' as const, text: 'daily', discreet: true },
+      { id: 'milestone.1', category: 'milestone' as const, text: 'milestone', discreet: true },
+    ];
+    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, permission: 'granted' as const, dailyNoteAt: '09:00', categories: { dailyNote: true, trickyTime: false, milestones: true, weeklyReflection: false } };
+    const planned = (sim: Sim): string[] =>
+      journeyRules.planNotifications({ now: sim.now, tzOffsetMin: 0, prefs, state: sim.state(), deck, petName: 'Pebb', seed: 3, recoveryActionToday: false }).map((note) => note.category);
+    const goalDayKeys = (sim: Sim): string[] => sim.grants('roots').filter((grant) => grant.reason === 'goal_day').map((grant) => grant.key);
+    /** A green user on an evaluated plan from Sun 7 Mar: 7 Mar dry, 8 Mar 14 g, each told the next morning. */
+    const onPlanUser = (): Sim => {
+      const sim = new Sim('2027-03-07T07:00:00.000Z').safetyCheck(GREEN_OUTCOME, { ...GREEN_ANSWERS, daysPerWeek: '5_7', typicalDayGrams: 60 }).setGoal(PLAN).start('unknown');
+      return logDays(sim, '2027-03-07', ['af', 14]);
+    };
+
+    // Before the retake the plan is evaluated: two on-plan days, the gauge, First Light, a milestone note on the way.
+    const sim = onPlanUser(); // now 9 Mar 08:00
+    const before = sim.state();
+    expect(before.week).toMatchObject({ budgetGrams: 112, usedGrams: 14, evaluated: true });
+    expect([before.onPlanRun, before.goalDaysTotal]).toEqual([2, 2]);
+    expect(sim.tallyOf('First Light')).toBe(1);
+    expect(before.pendingCeremonies).toContain('stretch:2027-03-07:1');
+    expect(planned(sim)).toContain('milestone');
+
+    // A retake with "pregnant or trying" (S8 = yes), or a non-answer on it: "We won't show drinking targets."
+    sim.safetyCheck(PREGNANCY_OUTCOME);
+    let state = sim.state();
+    expect(state.risk).toEqual({ withdrawalRisk: false, abstinenceAdvised: true, noDrinkingTargets: true });
+    // The log is not rewritten: the plan is still the goal in force. Nothing measures it any more.
+    expect(state.goal).toEqual(PLAN);
+    expect(state.week).toBeNull();
+    expect(state.onPlanRun).toBe(0);
+    expect(state.pendingCeremonies.filter((id) => id.startsWith('stretch:'))).toEqual([]);
+    expect(planned(sim)).not.toContain('milestone');
+    expect(journeyRules.checkGoal(sim.input(), cutBack(100), 'GB')).toEqual({ ok: false, reason: 'mode_not_allowed' });
+    // Nothing already earned changes (R-FLAG-8's rule for a flag set mid-journey).
+    for (const key of ['roots', 'stage', 'marks', 'goalDaysTotal', 'longestOnPlanRun', 'allTogetherAfDays', 'showUpDays', 'bondXp'] as const) expect(state[key]).toBe(before[key]);
+    expect(sim.tallyOf('First Light')).toBe(1);
+
+    // Eight more days: 9 Mar 14 g, 10 Mar dry, 11 Mar 45 g (over the old cap), 12-16 Mar 14 g or dry, all "within budget".
+    const later: ('af' | number)[] = [14, 'af', 45, 14, 'af', 14, 14, 'af'];
+    logDays(sim, '2027-03-09', later); // now 17 Mar 08:00
+    state = sim.state();
+    expect(state.week).toBeNull();
+    expect([state.onPlanRun, state.longestOnPlanRun]).toEqual([0, 2]);
+    for (let d = 9; d <= 16; d += 1) expect(journeyRules.onPlan(sim.input(), day(`2027-03-${String(d).padStart(2, '0')}`))).toBeNull();
+    // A drinking day is never credited as "on plan": only the confirmed alcohol-free days earn the goal-day
+    // credit, as in alcohol-free mode (the guidance for this user is not to drink at all).
+    expect(goalDayKeys(sim)).toEqual(['2027-03-07:goal_day', '2027-03-08:goal_day', '2027-03-10:goal_day', '2027-03-13:goal_day', '2027-03-16:goal_day']);
+    expect(state.goalDaysTotal).toBe(5);
+    // No on-plan keepsake, tally or ceremony; no low-key lapse flow and no gentle day for the "over plan" day.
+    expect(sim.keepsakeTitles()).not.toEqual(expect.arrayContaining(['Three Stones']));
+    expect(sim.keepsakeTitles()).not.toContain('Seven Mornings');
+    expect(sim.tallyOf('First Light')).toBe(1);
+    expect(sim.events.filter((event) => event.type === 'keepsake_updated')).toEqual([]);
+    expect(state.pendingCeremonies.filter((id) => id.startsWith('stretch:'))).toEqual([]);
+    expect(journeyRules.lapseContext(sim.input(), day('2027-03-11')).kind).toBe('not_a_lapse');
+    expect(sim.events.some((event) => event.type === 'day_reported' && event.forDay === '2027-03-11')).toBe(true);
+    expect(journeyRules.derive(sim.input({ now: '2027-03-12T09:00:00.000Z' as IsoInstant })).flags.gentleDayUntil).toBeNull();
+    expect(journeyRules.wayBack(sim.input())).toEqual({ lanterns: 0, notches: 0, beat2CeremonyId: null });
+    expect(planned(sim)).not.toContain('milestone');
+    // The one offer the reflection may add is never about the plan's numbers.
+    expect(journeyRules.escalation(sim.input(), {})?.offers ?? []).not.toEqual(expect.arrayContaining(['adjust_plan']));
+    for (const banned of CUT_BACK_OFFERS) expect(journeyRules.escalation(sim.input(), {})?.offers ?? []).not.toContain(banned);
+    // I-HONEST holds in this state too: the same day told as alcohol-free never earns less than told as a drink.
+    const flip = (answer: 'af' | number): number => {
+      const twin = onPlanUser();
+      twin.safetyCheck(PREGNANCY_OUTCOME);
+      logDays(twin, '2027-03-09', [answer, 'af']);
+      return twin.state().roots;
+    };
+    expect(flip('af')).toBe(flip(14) + 3);
+
+    // The purchase-age rule after a region change does the same: it arrives as data and covers the whole plan.
+    const young = onPlanUser();
+    expect(young.state().onPlanRun).toBe(2);
+    young.belowPurchaseAge = true;
+    const youngState = young.state();
+    expect(youngState.risk.noDrinkingTargets).toBe(true);
+    expect(youngState.week).toBeNull();
+    expect(youngState.onPlanRun).toBe(0);
+    expect(youngState.pendingCeremonies.filter((id) => id.startsWith('stretch:'))).toEqual([]);
+    expect(journeyRules.onPlan(young.input(), day('2027-03-08'))).toBeNull();
+    expect(planned(young)).not.toContain('milestone');
+    // Kept numbers stay (high water); nothing is taken back.
+    expect([youngState.goalDaysTotal, youngState.longestOnPlanRun, youngState.roots]).toEqual([2, 2, before.roots]);
+
+    // With withdrawal risk as well (the urgent same-day card), parity decides goal days (R-GOAL-1) and still no target is carried.
+    const urgent = onPlanUser();
+    urgent.safetyCheck({ ...RED_OUTCOME, noDrinkingTargets: true, urgentSameDay: true });
+    logDays(urgent, '2027-03-09', [14, 'af']);
+    expect(urgent.state().week).toBeNull();
+    expect(goalDayKeys(urgent).slice(-2)).toEqual(['2027-03-09:goal_day', '2027-03-10:goal_day']);
+    // A withdrawal-risk user WITHOUT that flag keeps the plain facts of R-CB-4 (their own numbers, never measured).
+    expect(redUser(PLAN).state().week).toMatchObject({ budgetGrams: 112, evaluated: false });
+  });
+
   it('R-FLAG-2 / 10.4: no goal-setting while intoxicated; a withdrawal-risk user choosing to stop sees the three choices first', () => {
     const sim = greenUser();
     sim.checkIn({ answer: { status: 'drank', grams: null, drinkingNow: true } });
@@ -390,6 +523,22 @@ describe('R-ESC: the one offer the weekly reflection may add', () => {
     expect(escalationFor(flagged.input(), NEVER, 'GB')).toEqual({ rule: 'esc_2', offers: ['talk_to_doctor_or_service', 'what_to_say_to_doctor', 'not_now'] });
     const advised = cutBackWeeks(1, () => false, ABSTINENCE_ADVISED, 300);
     expect(escalationFor(advised.input(), NEVER, 'GB')).toEqual({ rule: 'esc_2', offers: ['go_alcohol_free', 'talk_to_doctor_or_pharmacist', 'not_now'] });
+  });
+
+  it('R-ESC-2: a budget equal to the reference of the user\'s own country yields no offer; one gram above it does (every country)', () => {
+    const references: [CountryCode, number][] = [['US', 112], ['GB', 280], ['CA', 94], ['AU', 200], ['ZZ', 112]];
+    for (const [country, grams] of references) {
+      expect(DRAFT_TRIAGE_CONFIG.heavyWeeklyReference[country].grams).toBe(grams);
+      const at = cutBackWeeks(1, () => false, GREEN_OUTCOME, grams);
+      expect(escalationFor(at.input(), NEVER, country)).toBeNull();
+      // The same figure checkGoal uses for the R-CB-3 note: the two can never disagree.
+      expect(journeyRules.checkGoal(at.input(), cutBack(grams), country)).toMatchObject({ ok: true, aboveHeavyReference: null });
+      const above = cutBackWeeks(1, () => false, GREEN_OUTCOME, grams + 1);
+      expect(escalationFor(above.input(), NEVER, country)).toEqual({ rule: 'esc_2', offers: ['step_plan_down', 'talk_to_someone', 'not_now'] });
+      expect(journeyRules.checkGoal(above.input(), cutBack(grams + 1), country)).toMatchObject({ ok: true, aboveHeavyReference: { label: DRAFT_TRIAGE_CONFIG.heavyWeeklyReference[country].label } });
+    }
+    // Spec 5.8, Example 5: a US plan of 112 g is not above the US reference.
+    expect(escalationFor(cutBackWeeks(1, () => false, GREEN_OUTCOME, 112).input(), NEVER, 'US')).toBeNull();
   });
 
   it('R-ESC-2: without a country the contract signature compares with the lowest bundled reference (errs towards offering)', () => {

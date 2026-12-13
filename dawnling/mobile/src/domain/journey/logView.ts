@@ -10,6 +10,9 @@
 //   - a setting it made (goal, safety check, risk flag, stopping choice, pause) still stands, re-based to the
 //     day and instant of the `clock_confirmed` that made it suspect, so a goal chosen with the clock a year
 //     ahead does not wait a year to apply and a safety card does not keep its flag running for a year;
+//   - a suspect `journey_started` keeps the journey started, but its last-drink answer was dated by the wrong
+//     clock: it is read as "not given" from the re-based day, so a body-check watch does not end on the
+//     confirm tap (R-FLAG-5 (ii));
 //   - grants, keepsakes, ceremony marks and high-water marks stay exactly as they are.
 import { CLOCK_SUSPECT_BACKWARD_HOURS, CLOCK_SUSPECT_FORWARD_DAYS, GOAL_BEFORE_FIRST_CHOICE, MAX_BACKDATED_DAYS } from '@/contracts/constants';
 import type { DeriveInput } from '@/contracts/ports/rules';
@@ -17,8 +20,11 @@ import type { EventOf, Goal, GoalMode, JourneyEvent, TriageOutcome } from '@/con
 
 import { MS_PER_HOUR, dayIndex, instantMs, journeyDayIndexOfMs } from '../time';
 
-/** The part of `DeriveInput` the view needs. */
-export type LogInput = Pick<DeriveInput, 'events' | 'now' | 'tzOffsetMin' | 'rolloverHour'>;
+/**
+ * The part of `DeriveInput` the view needs. `belowPurchaseAge` (R-TRI-10, data from domain-safety) is read
+ * when it is there; a caller that holds only the log (`logRisk`) leaves it out and it counts as false.
+ */
+export type LogInput = Pick<DeriveInput, 'events' | 'now' | 'tzOffsetMin' | 'rolloverHour'> & Partial<Pick<DeriveInput, 'belowPurchaseAge'>>;
 
 export interface PauseInterval {
   /** First paused day. */
@@ -58,13 +64,24 @@ export interface LogView {
   readonly latestDay: number | null;
   /** R-T5. */
   readonly clockSuspect: boolean;
-  /** R-GOAL-5: a day is evaluated only when it is before this day (today, or the last trusted day + 1 while clockSuspect). */
+  /**
+   * R-GOAL-5: a day is evaluated only when it is before this day: today, or, while clockSuspect, the last
+   * trusted day. That day itself had not ended when the last trusted event was written, so it waits for
+   * `clock_confirmed` like every later day.
+   */
   readonly horizon: number;
 
   /** The day of the first `journey_started`; before one exists, the day of the first event (today for an empty log). */
   readonly onboardingDay: number;
   /** The `journey_started` in force (the latest non-suspect one), with its implicit drinking day. */
   readonly start: JourneyStartInfo | null;
+  /**
+   * Not null when the LATEST `journey_started` is clock-suspect: the day it is re-based to (the day of the
+   * `clock_confirmed` that made it suspect). Its last-drink answer is dated by a clock that was wrong, so it
+   * is read as "not given" from that day (R-FLAG-5 (ii)). An answer of "today" stays what it was: nothing in
+   * it suggests a stop, so it gives no day here either.
+   */
+  readonly suspectStartDay: number | null;
   /** First day the journey knows anything about: the day after the last drink when that is before onboarding, else the onboarding day. */
   readonly firstDay: number;
 
@@ -83,6 +100,12 @@ export interface LogView {
   readonly latestSafetyCheck: EventOf<'safety_check_completed'> | null;
   /** R-TRI-13: read from flag events only (safety checks and `risk_flag_set`). */
   withdrawalRiskAt(day: number): boolean;
+  /**
+   * R-CB-5: no drinking target may be shown on this day. Read like R-TRI-13: the latest safety check on or
+   * before the day has `outcome.noDrinkingTargets`; or the purchase-age rule holds now (`belowPurchaseAge`
+   * carries no date, so while it holds it covers every day).
+   */
+  noDrinkingTargetsAt(day: number): boolean;
 
   readonly pauses: readonly PauseInterval[];
   pausedOn(day: number): boolean;
@@ -185,15 +208,17 @@ export function buildLogView(input: LogInput): LogView {
     latestDay !== null &&
     latestAtMs !== null &&
     (stampDay - latestDay > CLOCK_SUSPECT_FORWARD_DAYS || nowMs < latestAtMs - CLOCK_SUSPECT_BACKWARD_HOURS * MS_PER_HOUR);
-  const horizon = clockSuspect && latestDay !== null ? Math.min(today, latestDay + 1) : today;
+  const horizon = clockSuspect && latestDay !== null ? Math.min(today, latestDay) : today;
 
   // ---- the journey start (5.6, R-DAY-3) ----
   let firstStart = -1;
+  let latestStart = -1;
   let firstTrustedStart = -1;
   let latestTrustedStart = -1;
   for (let i = 0; i < count; i += 1) {
     if (events[i].type !== 'journey_started') continue;
     if (firstStart < 0) firstStart = i;
+    latestStart = i;
     if (!suspect[i]) {
       if (firstTrustedStart < 0) firstTrustedStart = i;
       latestTrustedStart = i;
@@ -213,11 +238,15 @@ export function buildLogView(input: LogInput): LogView {
     start = { event, lastDrinkDay };
   }
   const firstDay = start !== null && start.lastDrinkDay !== null && start.lastDrinkDay < onboardingDay ? start.lastDrinkDay + 1 : onboardingDay;
+  const lastStart = latestStart >= 0 ? (events[latestStart] as EventOf<'journey_started'>) : null;
+  const suspectStartDay = lastStart !== null && suspect[latestStart] && lastStart.lastDrink.kind !== 'today' ? effDay[latestStart] : null;
 
   // ---- R-DAY-4: goal timeline ----
   const goalChanges: { seq: number; effDay: number; goal: Goal }[] = [];
   // ---- R-TRI-13: flag timeline ----
   const riskEntries: { effDay: number; check: boolean; withdrawalRisk: boolean }[] = [];
+  // ---- R-CB-5: "no drinking targets" timeline (safety checks only) ----
+  const targetEntries: { effDay: number; noDrinkingTargets: boolean }[] = [];
   let latestSafetyCheck: EventOf<'safety_check_completed'> | null = null;
   // ---- R-PAUSE-1: pause intervals ----
   const pauses: PauseInterval[] = [];
@@ -234,6 +263,7 @@ export function buildLogView(input: LogInput): LogView {
     else if (event.type === 'safety_check_completed') {
       latestSafetyCheck = event;
       riskEntries.push({ effDay: effDay[i], check: true, withdrawalRisk: event.outcome.withdrawalRisk });
+      targetEntries.push({ effDay: effDay[i], noDrinkingTargets: event.outcome.noDrinkingTargets });
     } else if (event.type === 'risk_flag_set') riskEntries.push({ effDay: effDay[i], check: false, withdrawalRisk: true });
     else if (event.type === 'pause_set') {
       closeOpen(heldDay[i]);
@@ -266,6 +296,12 @@ export function buildLogView(input: LogInput): LogView {
     riskCache.set(day, result);
     return result;
   };
+  const belowPurchaseAge = input.belowPurchaseAge === true;
+  const noDrinkingTargetsAt = (day: number): boolean => {
+    if (belowPurchaseAge) return true;
+    for (let i = targetEntries.length - 1; i >= 0; i -= 1) if (targetEntries[i].effDay <= day) return targetEntries[i].noDrinkingTargets;
+    return false;
+  };
   const pausedOn = (day: number): boolean => {
     for (const pause of pauses) if (pause.from <= day && day <= pause.to) return true;
     return false;
@@ -290,6 +326,7 @@ export function buildLogView(input: LogInput): LogView {
     horizon,
     onboardingDay,
     start,
+    suspectStartDay,
     firstDay,
     goal,
     goalAt,
@@ -302,6 +339,7 @@ export function buildLogView(input: LogInput): LogView {
     triage: latestSafetyCheck === null ? null : (latestSafetyCheck as EventOf<'safety_check_completed'>).outcome,
     latestSafetyCheck,
     withdrawalRiskAt,
+    noDrinkingTargetsAt,
     pauses,
     pausedOn,
     paused,

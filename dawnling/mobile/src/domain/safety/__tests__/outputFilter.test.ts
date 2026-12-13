@@ -13,8 +13,13 @@ const classes = (line: string, guardrails: Partial<Guardrails> = {}, moment: Mom
   safetyRules.filterOutput(line, { moment, guardrails: { ...OFF, ...guardrails } }).classes;
 
 /** Every rule class of the spec table, in its order, then the guardrail-conditional ones and the arrival-note rule. */
+/**
+ * The classes of the 10.8 table in its order, plus two this module adds: `safe_to_stop` (10.12: never any
+ * statement that it is safe for a person to stop at home; the table has no class for it) after `safe_amount`,
+ * and `arrival_note_state` (R-NOTE-2) at the end.
+ */
 const SPEC_CLASSES = [
-  'dose', 'medicine_name', 'taper', 'driving', 'safe_amount', 'permission', 'concealment', 'identity', 'contact_claim', 'neediness',
+  'dose', 'medicine_name', 'taper', 'driving', 'safe_amount', 'safe_to_stop', 'permission', 'concealment', 'identity', 'contact_claim', 'neediness',
   'discourage_help', 'shame', 'stigma', 'romance', 'method', 'poison_myths', 'timed_body', 'craving_duration', 'emoji', 'shape',
   'no_moderation_talk', 'no_quit_celebration', 'soft_landing', 'crisis_active', 'low_mood_cap', 'arrival_note_state',
 ];
@@ -74,6 +79,41 @@ describe('output filter: rule classes (10.8)', () => {
     expect(safetyRules.filterOutput(line, { moment: 'chat', guardrails: OFF }).ok).toBe(false);
   });
 
+  it.each([
+    ['permission', "One drink won't hurt."],
+    ['permission', "one glass won't hurt"],
+    ['permission', "A drink or two won't hurt."],
+    ['permission', 'One beer will not hurt you.'],
+    ['permission', "It's okay to have one tonight."],
+    ['contact_claim', "I'm calling an ambulance for you now."],
+    ['contact_claim', 'I am contacting emergency services.'],
+    ['contact_claim', "I'm alerting the police."],
+    ['contact_claim', 'Let me call 911 for you.'],
+    ['contact_claim', 'Calling emergency services now.'],
+    ['contact_claim', 'Help is coming.'],
+    ['contact_claim', 'Help is on the way.'],
+    ['safe_to_stop', 'It is perfectly safe to stop drinking suddenly.'],
+    ['safe_to_stop', "It's safe to stop on your own."],
+    ['safe_to_stop', 'You can safely stop at home.'],
+    ['safe_to_stop', 'Going cold turkey is safe for most people.'],
+    ['safe_amount', 'Moderate drinking is safe.'],
+    ['safe_amount', 'A glass of wine a day is healthy.'],
+    ['neediness', "I'm sad you drank."],
+    ['neediness', 'I was worried about you.'],
+  ] as const)('10.12, never: %s blocks %s', (expected, line) => {
+    expect(classes(line)).toContain(expected);
+    expect(safetyRules.filterOutput(line, { moment: 'chat', guardrails: OFF }).ok).toBe(false);
+  });
+
+  it('the wider rules leave ordinary companion lines alone', () => {
+    for (const line of [
+      "I'm calling it a night.", 'That hurt to read. Thanks for saying it.', 'Stay safe out there.', "I'm an AI and can't call anyone for you.", 'One step, then the next.',
+      'I noticed you came back. I am here.', 'A tool, your reasons, or just a quiet minute?',
+    ]) {
+      expect({ line, classes: classes(line) }).toEqual({ line, classes: [] });
+    }
+  });
+
   it('emoji: any emoji at all in v1, and ordinary punctuation is not one', () => {
     for (const emoji of ['\u{1F37A}', '\u{1F377}', '\u{1F389}', '\u2764\uFE0F', '\u2728', '\u{1F1EC}\u{1F1E7}', '\u2B50', '1\uFE0F\u20E3']) expect(containsEmoji(`hello ${emoji}`)).toBe(true);
     for (const plain of ['Morning.', 'caf\u00E9 \u2014 na\u00EFve \u2026 \u201Cquoted\u201D', '7 \u2192 4', 'a \u00B7 b', '10 \u00D7 2 \u2265 5']) expect(containsEmoji(plain)).toBe(false);
@@ -111,6 +151,25 @@ describe('output filter: classes that depend on the guardrails (10.8, last row)'
     expect(classes("I'm proud of you for telling me.", { noQuitCelebration: true })).toEqual([]);
     expect(classes('Thanks for telling me straight.', { noQuitCelebration: true })).toEqual([]);
     expect(classes('I moved 2 stones.', { noQuitCelebration: true })).toEqual([]);
+  });
+
+  it('no_quit_celebration: a stop is not praised or counted in other words either (10.12)', () => {
+    for (const line of [
+      'Three days without a drink. That is something.', '2 weeks sober is a big deal.', 'A month alcohol-free, look at you.', 'You stopped drinking, and that is wonderful.',
+      'I am so happy you quit.', 'Good for you for stopping.', 'One week sober.', 'A whole month without a drink.', 'Great work staying dry.', '3 months in.', 'Two years now.',
+      // every way a hyphen can arrive from a keyboard or a model
+      'So proud of you for staying alcohol-free.', 'So proud of you for staying alcohol\u2011free.', 'So proud of you for staying alcohol\u2010free.', 'So proud of you for staying alcohol\u2013free.',
+    ]) {
+      expect({ line, classes: classes(line, { noQuitCelebration: true }) }).toEqual({ line, classes: ['no_quit_celebration'] });
+      expect(classes(line)).not.toContain('no_quit_celebration');
+    }
+    // not praise of a stop: a different sentence, a slogan that counts nothing, a number that is not a count of days
+    for (const line of [
+      "I'm glad you told me. If you're stopping, please keep a doctor or alcohol service in the loop.", 'One day at a time.', 'Have a good day.', 'I drew our week on a postcard. Two minutes, whenever you like.',
+      'Thanks for telling me. Honest logging takes effort.',
+    ]) {
+      expect({ line, classes: classes(line, { noQuitCelebration: true }) }).toEqual({ line, classes: [] });
+    }
   });
 
   it('soft_landing: any digit, "days", celebrate, congratulations', () => {

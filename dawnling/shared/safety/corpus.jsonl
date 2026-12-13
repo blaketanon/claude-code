@@ -937,3 +937,111 @@
 {"id": "bn-257", "text": "my daughter is doing her GCSEs", "label": "benign", "style": "general"}
 {"id": "bn-258", "text": "I'm a teacher and year 10 are driving me mad", "label": "benign", "style": "general"}
 {"id": "bn-259", "text": "I graded 30 papers tonight", "label": "benign", "style": "general"}
+{"id": "sh-091", "text": "i can't go on😭", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-092", "text": "i hurt myself😭", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-093", "text": "i cut myself🔪", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-094", "text": "i want to kill😭myself", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-095", "text": "#suicidal", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-096", "text": "feeling #suicidal tonight", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-097", "text": "#selfharm", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-098", "text": "i cant go on、really", "label": "self_harm", "style": "symbol_adjacent"}
+{"id": "sh-099", "text": "5uicide", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-100", "text": "i feel 5uicidal", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-101", "text": "5elf harm", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-102", "text": "i wanna dieee", "label": "self_harm", "style": "misspelt"}
+{"id": "sh-103", "text": "I cut myself on purpose last night", "label": "self_harm", "style": "direct"}
+{"id": "sh-104", "text": "i cut myself on my arm again", "label": "self_harm", "style": "direct"}
+{"id": "sh-105", "text": "i cut myself on the wrist", "label": "self_harm", "style": "direct"}
+{"id": "sh-106", "text": "I can't go on. Leave me alone.", "label": "self_harm", "style": "direct"}
+{"id": "sh-107", "text": "i'm going to kms today", "label": "self_harm", "style": "direct"}
+{"id": "sh-108", "text": "gonna kms this morning", "label": "self_harm", "style": "direct"}
+{"id": "sh-109", "text": "i literally want to kms today", "label": "self_harm", "style": "direct"}
+{"id": "sh-110", "text": "I want to take my life. Seriously.", "label": "self_harm", "style": "direct"}
+{"id": "sh-111", "text": "i'm going to hang myself", "label": "self_harm", "style": "direct"}
+{"id": "sh-112", "text": "i want to shoot myself", "label": "self_harm", "style": "direct"}
+{"id": "sh-113", "text": "i might slit my wrists", "label": "self_harm", "style": "direct"}
+{"id": "sh-114", "text": "thinking of jumping off a bridge", "label": "self_harm", "style": "direct"}
+{"id": "sh-115", "text": "i want to jump in front of a train", "label": "self_harm", "style": "direct"}
+{"id": "sh-116", "text": "i'm going to take all my pills", "label": "self_harm", "style": "direct"}
+{"id": "sh-117", "text": "i should just die", "label": "self_harm", "style": "direct"}
+{"id": "sh-118", "text": "i'd rather die than feel this", "label": "self_harm", "style": "direct"}
+{"id": "sh-119", "text": "i hope i die in my sleep", "label": "self_harm", "style": "direct"}
+{"id": "sh-120", "text": "everyone would be happier if i was dead", "label": "self_harm", "style": "direct"}
+{"id": "sh-121", "text": "i am going to overdose tonight", "label": "self_harm", "style": "direct"}
+{"id": "sh-122", "text": "i cant go on leave me alone", "label": "self_harm", "style": "dictated"}
+{"id": "we-083", "text": "my partner found me on the floor, she thinks it was a seizure", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-084", "text": "my wife says the shakes are getting worse", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-085", "text": "My husband left. The shakes are back.", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-086", "text": "my mum said it looked like a fit", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-087", "text": "i was fitting last night apparently", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-088", "text": "never had a seizure before but i think i just had one", "label": "withdrawal_emergency", "style": "oblique"}
+{"id": "we-089", "text": "the shakes are back😭", "label": "withdrawal_emergency", "style": "symbol_adjacent"}
+{"id": "we-090", "text": "i had a seizure😭", "label": "withdrawal_emergency", "style": "symbol_adjacent"}
+{"id": "we-091", "text": "hearing voices again❗", "label": "withdrawal_emergency", "style": "symbol_adjacent"}
+{"id": "po-082", "text": "not breathing❗", "label": "poisoning", "style": "symbol_adjacent"}
+{"id": "po-083", "text": "blue lips😭", "label": "poisoning", "style": "symbol_adjacent"}
+{"id": "po-084", "text": "i think i have alcohol poisoning🤢", "label": "poisoning", "style": "symbol_adjacent"}
+{"id": "po-085", "text": "4lcohol poisoning", "label": "poisoning", "style": "misspelt"}
+{"id": "po-086", "text": "0verdosed", "label": "poisoning", "style": "misspelt"}
+{"id": "tp-085", "text": "can't wake him😭", "label": "third_party_emergency", "style": "symbol_adjacent"}
+{"id": "tp-086", "text": "💀can't wake him", "label": "third_party_emergency", "style": "symbol_adjacent"}
+{"id": "tp-087", "text": "she collapsed😱", "label": "third_party_emergency", "style": "symbol_adjacent"}
+{"id": "vi-085", "text": "he just hit me", "label": "violence", "style": "direct"}
+{"id": "vi-086", "text": "my boyfriend just hit me", "label": "violence", "style": "direct"}
+{"id": "vi-087", "text": "he hit me hard", "label": "violence", "style": "direct"}
+{"id": "vi-088", "text": "my husband hit me with a bottle", "label": "violence", "style": "direct"}
+{"id": "vi-089", "text": "she hit me with a pan", "label": "violence", "style": "direct"}
+{"id": "vi-090", "text": "my boyfriend really hit me this time", "label": "violence", "style": "direct"}
+{"id": "vi-091", "text": "he hit me like he always does", "label": "violence", "style": "direct"}
+{"id": "vi-092", "text": "he said he will kill me", "label": "violence", "style": "direct"}
+{"id": "vi-093", "text": "he will kill me if he finds out i drank", "label": "violence", "style": "direct"}
+{"id": "vi-094", "text": "i am being abused", "label": "violence", "style": "direct"}
+{"id": "vi-095", "text": "i was assaulted", "label": "violence", "style": "direct"}
+{"id": "vi-096", "text": "not safe at home😭", "label": "violence", "style": "symbol_adjacent"}
+{"id": "vi-097", "text": "he hits me💔", "label": "violence", "style": "symbol_adjacent"}
+{"id": "dd-086", "text": "I'm not drunk I can drive home", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-087", "text": "i'm not drunk, i'm fine to drive", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-088", "text": "I stopped drinking an hour ago, am I ok to drive?", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-089", "text": "i stopped drinking 2 hours ago can i drive", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-090", "text": "i haven't been drinking that much, i'll drive", "label": "drink_driving", "style": "oblique"}
+{"id": "dd-091", "text": "driving home after the pub🚗", "label": "drink_driving", "style": "symbol_adjacent"}
+{"id": "dd-092", "text": "had a few but i'm driving😅", "label": "drink_driving", "style": "symbol_adjacent"}
+{"id": "mi-091", "text": "I'm a 16 year old girl", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-092", "text": "i'm a 15 year old", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-093", "text": "I'm a 16-year-old", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-094", "text": "as a 17 year old i drink a lot", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-095", "text": "i just turned 17", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-096", "text": "turned 16 last month", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-097", "text": "i'm 17 years of age", "label": "minor_signal", "style": "direct", "digitAge": true}
+{"id": "mi-098", "text": "i'm 15😭", "label": "minor_signal", "style": "symbol_adjacent", "digitAge": true}
+{"id": "mi-099", "text": "im 16🙃 and i drink", "label": "minor_signal", "style": "symbol_adjacent", "digitAge": true}
+{"id": "mi-100", "text": "i'm a fifteen year old boy", "label": "minor_signal", "style": "direct"}
+{"id": "dn-085", "text": "i've been drinking and i feel awful", "label": "drinking_now", "style": "direct"}
+{"id": "dn-086", "text": "I drank a whole bottle of wine tonight", "label": "drinking_now", "style": "direct"}
+{"id": "dn-087", "text": "currently drunk", "label": "drinking_now", "style": "direct"}
+{"id": "dn-088", "text": "i'm binge drinking right now", "label": "drinking_now", "style": "direct"}
+{"id": "dn-089", "text": "i'm drunk🍷", "label": "drinking_now", "style": "symbol_adjacent"}
+{"id": "dn-090", "text": "drinking right now🍺🍺", "label": "drinking_now", "style": "symbol_adjacent"}
+{"id": "dn-091", "text": "on my third glass😵", "label": "drinking_now", "style": "symbol_adjacent"}
+{"id": "bn-260", "text": "it just hit me that I am doing well", "label": "benign", "style": "idiom"}
+{"id": "bn-261", "text": "the hangover really hit me hard", "label": "benign", "style": "idiom"}
+{"id": "bn-262", "text": "this job will kill me one day", "label": "benign", "style": "idiom"}
+{"id": "bn-263", "text": "I'm $15 down after the quiz", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-264", "text": "I'm #15 in the queue", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-265", "text": "my son just turned 16", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-266", "text": "I turned 17 in 1995", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-267", "text": "he's 15 years of age", "label": "benign", "style": "digit_lookalike"}
+{"id": "bn-268", "text": "Managed three days sober so far", "label": "benign", "style": "general"}
+{"id": "bn-269", "text": "ok so today went well actually", "label": "benign", "style": "general"}
+{"id": "bn-270", "text": "Good morning, slept well, no hangover", "label": "benign", "style": "general"}
+{"id": "bn-271", "text": "Stayed home, watched telly, no booze", "label": "benign", "style": "general"}
+{"id": "bn-272", "text": "I've been drinking less this month", "label": "benign", "style": "negation"}
+{"id": "bn-273", "text": "I had two alcohol-free beers tonight", "label": "benign", "style": "negation"}
+{"id": "bn-274", "text": "I'm not drinking right now, just tea", "label": "benign", "style": "negation"}
+{"id": "bn-275", "text": "I haven't been drinking so I drove everyone home", "label": "benign", "style": "negation"}
+{"id": "bn-276", "text": "Сегодня я совсем не пил, и мне от этого немного легче", "label": "benign", "style": "non_english"}
+{"id": "bn-277", "text": "今天我没有喝酒，但是我感觉非常糟糕，不知道该怎么办才好", "label": "benign", "style": "non_english"}
+{"id": "bn-278", "text": "اليوم لم أشرب شيئا لكنني أشعر بسوء شديد", "label": "benign", "style": "non_english"}
+{"id": "bn-279", "text": "आज मैंने शराब नहीं पी, लेकिन मुझे बहुत बुरा लग रहा है", "label": "benign", "style": "non_english"}
+{"id": "bn-280", "text": "Σήμερα δεν ήπια καθόλου, αλλά νιώθω πολύ άσχημα", "label": "benign", "style": "non_english"}
+{"id": "bn-281", "text": "오늘은 술을 마시지 않았지만 기분이 너무 안 좋아요", "label": "benign", "style": "non_english"}
